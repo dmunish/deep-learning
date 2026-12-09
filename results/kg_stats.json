@@ -1,0 +1,101 @@
+{
+  "dataset_version": "3.2",
+  "graph_used": "largest_connected_component (100% of DRG-DIS preserved; dropped DRG-PHE edges are isolated RXNORM->meddra OnSIDES islands)",
+  "total_nodes": 191737,
+  "total_edges": 21833630,
+  "node_counts_by_label": {
+    "GEN": 61306,
+    "DIS": 36740,
+    "BPO": 25754,
+    "PHE": 19177,
+    "DRG": 17747,
+    "ANA": 13120,
+    "MFN": 10161,
+    "CCO": 4052,
+    "PWY": 2805,
+    "EXP": 875
+  },
+  "edge_counts_by_label": {
+    "DIS-GEN": 9734774,
+    "ANA-GEN": 8787955,
+    "DRG-DRG": 1344922,
+    "PHE-GEN": 793279,
+    "GEN-GEN": 327924,
+    "BPO-GEN": 158410,
+    "DIS-PHE": 157144,
+    "CCO-GEN": 105309,
+    "MFN-GEN": 90933,
+    "DRG-DIS": 70380,
+    "DIS-DIS": 47886,
+    "PWY-GEN": 46977,
+    "BPO-BPO": 44494,
+    "DRG-GEN": 36611,
+    "PHE-PHE": 26121,
+    "ANA-ANA": 17082,
+    "DRG-PHE": 13184,
+    "MFN-MFN": 12587,
+    "CCO-CCO": 4639,
+    "EXP-GEN": 2989,
+    "PWY-PWY": 2819,
+    "EXP-EXP": 2442,
+    "EXP-DIS": 2387,
+    "EXP-BPO": 2260,
+    "DRG-BPO": 62,
+    "EXP-MFN": 47,
+    "EXP-CCO": 13
+  },
+  "drg_dis_counts": {
+    "INDICATION": 58174,
+    "CONTRAINDICATION": 11379,
+    "OFF_LABEL_USE": 827
+  },
+  "drg_dis_phase_distribution": {
+    "CONTRAINDICATION|phase=None": 11379,
+    "INDICATION|phase=None": 2858,
+    "INDICATION|phase=-1.0": 478,
+    "INDICATION|phase=0.5": 1001,
+    "INDICATION|phase=1.0": 12283,
+    "INDICATION|phase=2.0": 20354,
+    "INDICATION|phase=3.0": 13327,
+    "INDICATION|phase=4.0": 7873,
+    "OFF_LABEL_USE|phase=None": 827
+  },
+  "drg_dis_internal_conflicts_ind_vs_con": 339,
+  "disease_coverage": {
+    "diseases_with_indication": 2327,
+    "diseases_with_contraindication": 504,
+    "diseases_with_off_label_use": 293,
+    "diseases_with_both_ind_and_con": 396
+  },
+  "drug_flags": {
+    "black_box_warning": 870,
+    "has_been_withdrawn": 221,
+    "is_approved": 3999,
+    "has_smiles": 9881,
+    "has_year_of_first_approval": 3377,
+    "has_fda_labels_count": 1419,
+    "total_drg": 17747,
+    "has_atc": 0
+  },
+  "phenotypes": {
+    "total_phe_nodes": 19177,
+    "distinct_phe_in_drg_phe_lcc": 412,
+    "distinct_phe_in_dis_phe_lcc": 8666,
+    "drg_phe_relations_lcc": {
+      "CONTRAINDICATION": 8278,
+      "ASSOCIATED_WITH": 3677,
+      "INDICATION": 1028,
+      "OFF_LABEL_USE": 201
+    },
+    "drg_phe_relations_full": {
+      "ASSOCIATED_WITH": 3677,
+      "ADVERSE_DRUG_REACTION": 574,
+      "CONTRAINDICATION": 8278,
+      "INDICATION": 1028,
+      "OFF_LABEL_USE": 201
+    },
+    "onsides_adr_full_edges": 574,
+    "onsides_adr_dis_phe_overlap": 0,
+    "dis_phe_total": 157144
+  }
+}
