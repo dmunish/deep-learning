@@ -1,0 +1,31 @@
+{
+  "source_graph": "OptimusKG v3.2 LCC",
+  "dis_gen_cutoff": {
+    "field": "evidence_score",
+    "operator": ">=",
+    "value": 0.3
+  },
+  "total_nodes": 95896,
+  "total_edges": 2881436,
+  "node_counts_by_label": {
+    "DIS": 36489,
+    "GEN": 20260,
+    "PHE": 19177,
+    "DRG": 17747,
+    "PWY": 2220,
+    "BPO": 3
+  },
+  "edge_counts_by_label": {
+    "DRG-DRG": 1344922,
+    "DIS-GEN": 810225,
+    "GEN-GEN": 327924,
+    "DIS-PHE": 157144,
+    "DRG-DIS": 70380,
+    "DIS-DIS": 47886,
+    "PWY-GEN": 46977,
+    "DRG-GEN": 36611,
+    "PHE-PHE": 26121,
+    "DRG-PHE": 13184,
+    "DRG-BPO": 62
+  }
+}
