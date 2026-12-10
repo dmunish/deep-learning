@@ -12,9 +12,10 @@ Never develop features directly on `main`. Every module or discrete deliverable 
 ### Commit Discipline
 1. Keep commits focused on one module/task.
 2. Prefix commit messages with module ID when applicable: e.g., `M6: implement degree and proximity baselines`, `M1b: add harm taxonomy for OptimusKG v3.2`.
-3. Before committing:
-   - Run `pytest` on `src/test/` / `tests/`.
+3. **Validate & Test Before Proceeding:**
+   - Run `pytest` on `src/test/` / `tests/` (or report to the user if dependencies/GPU are unavailable locally and ask the teammate/human to run it).
    - If committing any `.jsonl` prediction file, run `python -m src.eval.validate_predictions <file>` first.
+   - For GPU-heavy tasks (`M2a`, `M2b`, `M8`, `M9`, `M11`, `M15`), stop and ask the user before running so it can be redirected to a teammate's GPU PC or Google Colab.
    - Verify `git status` contains **no** `.parquet`, model checkpoints, raw downloads, or `.env` files.
 
 ### PR Pairing & Code Review Rules (from `project.md`)

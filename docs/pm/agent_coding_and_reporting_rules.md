@@ -33,7 +33,28 @@ All human contributors and AI coding agents working in this repository must foll
 
 ---
 
-## 4. Documentation, Comments & Code Review Standards
+## 4. Mandatory Validation, Automated Testing & Human Escalation Rules
+1. **Test and validate before proceeding:** Never mark a module complete or move to the next dependent step until all applicable automated checks (`pytest`, `src/eval/validate_predictions.py`, leakage checks, JSON/schema checks) have been executed after the final edit and observed to pass cleanly.
+2. **Automate wherever possible, escalate what cannot be tested:**
+   - Write deterministic unit tests with synthetic fixtures for every new helper/filter/serializer (e.g., `test_metrics.py`, `test_serialize.py`, `test_crc.py`).
+   - Whenever something **cannot** be tested in the agent's local environment (e.g., missing packages/GPU, clinical/biological plausibility checks in `M4c`/`M7`/`M9`/`M10`/`M13`, private Google Drive files, DrugBank/DailyMed manual verification), **stop and explicitly ask the human** to run/verify that step and report back. Never assume a test passed if it could not run.
+
+---
+
+## 5. Mandatory GPU / Heavy-Compute Pre-Flight Check
+**STOP AND ASK THE USER FIRST before running any GPU-intensive training or large-scale inference.**
+* Tasks requiring GPU or heavy compute include:
+  - **M2a:** TxGNN checkpoint loading & inference check (2h box)
+  - **M2b:** Qwen3-8B 4-bit inference benchmark (3h box)
+  - **M8:** PyKEEN KGE training (RotatE/ComplEx, 3 seeds × 200–256 dim)
+  - **M9:** Full TxGNN test-pool inference
+  - **M11:** Full Qwen3-8B inference across 4 regimes (`Zero-shot`, `Undirected`, `Signed`, `Shuffled`)
+  - **M15:** Optional CellGemma 8B (BF16) probe
+* **Required workflow:** Implement and unit-test the code locally on tiny/synthetic CPU inputs first, then **ask the user before launching the GPU job** (stating the exact script/notebook, estimated VRAM, and estimated runtime) so the user can redirect execution to the teammate running on a local GPU PC or Google Colab.
+
+---
+
+## 6. Documentation, Comments & Code Review Standards
 1. **Docstrings & comments:** Give every new public class and function a concise docstring describing inputs, outputs, and invariants. Use inline comments to explain *why* (e.g., why `relation_conflict` must be checked inside JSON properties, or why chance fallback is `0.5`), not *what* the syntax does.
 2. **Track technical debt explicitly:** If a script has a known limitation or temporary heuristic, add `# TODO(<owner>, <module>): <reason>` and mirror it in `docs/pm/progress_and_risk_log.md`.
 3. **Decision logging:** Any threshold, cutoff, or deviation from `project.md` must be recorded in `docs/decisions.md` with rationale and owner.

@@ -47,7 +47,22 @@ Use this document to see **who owns what**, **what teammates have already comple
 
 ---
 
-## 3. "What Should I Do Right Now?" — Decision Cheat-Sheet
+## 3. GPU-Intensive Tasks (Must Ask User Before Executing)
+
+Before running any task below, the agent must build & unit-test on CPU/synthetic fixtures first, then **ask the user** whether to run locally or hand off to the teammate with a GPU PC / Google Colab:
+
+| Module | Owner | GPU Task | Why Ask First |
+|---|---|---|---|
+| **M2a** | C | TxGNN checkpoint feasibility | Requires checkpoint download + GPU inference test |
+| **M2b** | D | Qwen3-8B 4-bit inference benchmark | Requires 4-bit LLM VRAM + vLLM/llama.cpp |
+| **M8** | C | PyKEEN KGE training (`3` seeds) | ~1–2 h GPU training on `2.88M`-edge subgraph |
+| **M9** | C | TxGNN full test-pool inference | GPU inference across covered test pool (if `M2a=GO`) |
+| **M11** | D | Qwen3-8B inference (4 regimes) | Heavy LLM batch inference (`2K`–`10K+` queries/regime) |
+| **M15** | C | *(Optional)* CellGemma 8B (BF16) probe | 8B BF16 model weights + GPU inference |
+
+---
+
+## 4. "What Should I Do Right Now?" — Decision Cheat-Sheet
 
 * **If you are Person A:**
   1. **Start `M1b` (`docs/harm_taxonomy.md`) immediately.** Every downstream data task (`M4b`, `M4c`, `M7`, and all Stage 3 models) is waiting on your rules for v3.2 Tier 3, `OFF_LABEL_USE` (`phase=null`), and the `339` silent `relation_conflict` edges.
