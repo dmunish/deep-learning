@@ -17,3 +17,5 @@ data/**/*.parquet
 *.ckpt
 *.bin
 *.safetensors
+*.gguf
+*.zip

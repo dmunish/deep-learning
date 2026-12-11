@@ -16,9 +16,9 @@
 ### Gate 1 (End of Stage 1)
 - [x] `results/kg_stats.json` & `docs/schema_notes.md` committed (`M1a`, B)
 - [x] `docs/prediction_schema.md` & `src/eval/validate_predictions.py` committed (`M3`, C)
-- [ ] `environment.md`, `requirements.txt`, `docs/primer_notes.md` committed (`M0`, B/C/All)
-- [ ] `docs/harm_taxonomy.md` committed (`M1b`, A)
-- [ ] `docs/feasibility.md` completed with TxGNN GO/NO-GO (`M2a`, C) and Qwen3-8B benchmark (`M2b`, D)
+- [x] `docs/harm_taxonomy.md` & `src/data/taxonomy.py` committed on PR #2 (`M1b`, A)
+- [x] `environment.md`, `requirements.txt` committed on `Taimoor` (`M0`, Taimoor) — `docs/primer_notes.md` still pending
+- [x] `docs/feasibility.md` completed on `Taimoor` with TxGNN **CONDITIONAL GO** (`M2a`) and Qwen3-8B **GO** (`M2b`) — awaiting PR merge to `main`
 
 ### Gate 2 (End of Stage 2 — Benchmark v1 Freeze)
 - [x] Subgraph built & stats committed (`M4a`, B)
@@ -47,10 +47,14 @@
 | Area | Current Gap Observed | Recommended Improvement | Owner |
 |---|---|---|---|
 | **Notebook portability** | `B/01_m1a_optimuskg_audit.ipynb` & `B/02_m4_subgraph_and_sets.ipynb` use Colab Drive paths & `!pip install` | Extract into `src/data/audit.py`, `src/data/build_subgraph.py`, and shared `src/data/io.py` with `--data-dir` | B |
-| **Test folder consistency** | `src/test/test_metrics.py` vs `tests/` in `project.md` | Standardize on one test root (`tests/` or `src/test/`) and add `pyproject.toml` / `pytest.ini` | B / C |
-| **Validator coverage** | `validate_predictions.py` checks `--strict-pool` and split duplicates, but `test_validator_pass_and_fail` doesn't exercise `--strict-pool` | Add unit tests covering `--strict-pool`, `bool` score rejection, and missing keys | C |
+| **Test folder consistency** | `src/test/` is used across `main`, PR #2, and `Taimoor`, whereas `project.md` mentions `tests/` | Keep `src/test/` as the single canonical test root and document it | B / C |
+| **Validator coverage** | `validate_predictions.py` has only 2 assertions inside `test_metrics.py` | Add `src/test/test_validate_predictions.py` covering `--strict-pool`, `bool`, `Inf`, missing keys | C |
 | **Evaluation CLI** | `src/eval/metrics.py` lacks `src/eval/run.py` CLI and tier/area/degree-tercile stratification | Implement `src/eval/run.py` so C, D, and B can evaluate any `.jsonl` with one command | B |
-| **`.gitignore` safety** | Original `.gitignore` lacked `data/`, `*.parquet`, checkpoint patterns | Updated on branch `plan/a-and-c-implementation`; merge to `main` before storing local parquets/weights | B / C |
+| **Target loading (`M6`/`M8`/`M9`/`M11`)** | Runners on `Taimoor` accept `.txt` `--diseases`/`--pool`, while `M4b`/`M7` output `.parquet` | Add `src/data/target_loader.py` supporting both `.txt` and `splits_v1.parquet` + `harm_benefit_sets.parquet` | C |
+| **KGE logging & guard (`M8`)** | `src/models/kge/train.py` prints JSON to stdout without saving `kge_training_log.csv`, loss curves, or asserting zero test `DRG-DIS` leakage | Add `src/models/kge/log_utils.py`, pre-training leakage assertion, and CPU smoke test | C |
+| **CRC CLI & phenotype alignment (`M14`)** | `src/safety/crc.py` lacks a `main()` CLI, group-calibration CSV export (`conformal_groups.csv`), and defaults `generic_phenotypes=None` | Wire CLI + Mondrian group experiment and default to `DEFAULT_GENERIC_PHENOTYPES` from `src/data/taxonomy.py` | D |
+| **JSON property parser duplication** | `_parse_props` is duplicated in `serialize.py` and `crc.py` alongside `parse_properties` in `taxonomy.py` | Unify on `src.data.taxonomy.parse_properties` after PR #2 + `Taimoor` merge | D / A |
+| **`.gitignore` safety** | Original `.gitignore` lacked `data/`, `*.parquet`, checkpoint patterns | Harmonized across PR #3 (`plan/a-and-c-implementation`) and `Taimoor` (`*.gguf`, `*.zip`) | B / C |
 
 ---
 
