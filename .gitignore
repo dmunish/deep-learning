@@ -1,4 +1,19 @@
 scratch/
 .venv/
 .pytest_cache/
-__pycache__
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+.env.*
+
+# Never commit raw OptimusKG downloads, derived parquet tables, or model weights
+data/raw/
+data/ckpt/
+data/**/*.parquet
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
