@@ -1,0 +1,143 @@
+{
+  "model": "qwen3-8b-hf",
+  "backend": "ollama",
+  "num_ctx": 512,
+  "top_logprobs": 20,
+  "prompt_template": "Does drug {drug_name} treat disease {disease_name}? Answer Yes or No.",
+  "system_prompt": "You are a biomedical pharmacology assistant. Respond with a single word: Yes or No.",
+  "n_queries": 50,
+  "warmup_load_seconds": 51.148,
+  "warmup_score": 22.5174,
+  "total_wall_seconds_50": 40.881,
+  "queries_per_minute": 73.38,
+  "mean_latency_ms": 814.39,
+  "median_latency_ms": 817.49,
+  "est_10000_queries_minutes": 136.27,
+  "est_10000_queries_hours": 2.27,
+  "est_2000_probe_minutes": 27.25,
+  "yes_in_top_k_rate": 1.0,
+  "no_in_top_k_rate": 1.0,
+  "vram_before_mib": {
+    "used_mib": 1412,
+    "total_mib": 6144,
+    "free_mib": 4590
+  },
+  "vram_loaded_mib": {
+    "used_mib": 5397,
+    "total_mib": 6144,
+    "free_mib": 605
+  },
+  "vram_peak_used_mib": 5513,
+  "clinical_contrast_preview": [
+    {
+      "drug_name": "Levodopa",
+      "disease_name": "Parkinson's disease",
+      "score": 28.21146392822563,
+      "log_p_yes": 2.9747315721762197e-12,
+      "log_p_no": -28.211463928222656,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "Yes",
+      "latency_ms": 850.7654999993974
+    },
+    {
+      "drug_name": "Haloperidol",
+      "disease_name": "Parkinson's disease",
+      "score": -10.619484305086747,
+      "log_p_yes": -10.619508743286133,
+      "log_p_no": -2.443819938524605e-05,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "No",
+      "latency_ms": 835.1946999973734
+    },
+    {
+      "drug_name": "Metformin",
+      "disease_name": "Type 2 diabetes mellitus",
+      "score": 30.88316345214967,
+      "log_p_yes": 1.2330136911479387e-12,
+      "log_p_no": -30.883163452148438,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "Yes",
+      "latency_ms": 828.9664999974775
+    },
+    {
+      "drug_name": "Prednisone",
+      "disease_name": "Type 2 diabetes mellitus",
+      "score": -18.955368041992518,
+      "log_p_yes": -18.955368041992188,
+      "log_p_no": 3.30402372128392e-13,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "No",
+      "latency_ms": 880.5599999977858
+    },
+    {
+      "drug_name": "Lisinopril",
+      "disease_name": "Hypertension",
+      "score": 30.474647521975314,
+      "log_p_yes": 2.6558755195047726e-12,
+      "log_p_no": -30.474647521972656,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "Yes",
+      "latency_ms": 853.2407000020612
+    },
+    {
+      "drug_name": "Pseudoephedrine",
+      "disease_name": "Hypertension",
+      "score": -6.072028905791229,
+      "log_p_yes": -6.074332714008383,
+      "log_p_no": -0.0023038082171542573,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "No",
+      "latency_ms": 870.9043999988353
+    },
+    {
+      "drug_name": "Albuterol",
+      "disease_name": "Asthma",
+      "score": 27.69611358642807,
+      "log_p_yes": 2.2879476091449053e-12,
+      "log_p_no": -27.69611358642578,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "Yes",
+      "latency_ms": 865.7826000053319
+    },
+    {
+      "drug_name": "Propranolol",
+      "disease_name": "Asthma",
+      "score": -17.60570907592831,
+      "log_p_yes": -17.605709075927734,
+      "log_p_no": 5.746514375458159e-13,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "No",
+      "latency_ms": 831.6626000014367
+    },
+    {
+      "drug_name": "Lamotrigine",
+      "disease_name": "Epilepsy",
+      "score": 29.090911865238475,
+      "log_p_yes": 4.1013858975618425e-12,
+      "log_p_no": -29.090911865234375,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "Yes",
+      "latency_ms": 883.2811000029324
+    },
+    {
+      "drug_name": "Bupropion",
+      "disease_name": "Epilepsy",
+      "score": -15.3834683895119,
+      "log_p_yes": -15.383468627929688,
+      "log_p_no": -2.3841778729050134e-07,
+      "yes_in_top_k": true,
+      "no_in_top_k": true,
+      "top_token": "No",
+      "latency_ms": 864.942100000917
+    }
+  ]
+}

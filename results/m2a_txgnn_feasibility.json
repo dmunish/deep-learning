@@ -1,0 +1,103 @@
+{
+  "official_repo": "https://github.com/mims-harvard/TxGNN",
+  "explorer_archive": {
+    "gdrive_id": "1fxTFkjo2jvmz9k6vesDbCeucQjGRojLj",
+    "filename": "TxGNNExplorer_v2.zip",
+    "total_size_gib": 1.471,
+    "config": {
+      "n_hid": 512,
+      "n_inp": 512,
+      "n_out": 512,
+      "proto": true,
+      "proto_num": 3,
+      "attention": false,
+      "sim_measure": "all_nodes_profile",
+      "bert_measure": "disease_name",
+      "agg_measure": "rarity",
+      "num_walks": 200,
+      "walk_mode": "bit",
+      "path_length": 2
+    },
+    "eval_pickle_compressed_mib": 981.78,
+    "eval_pickle_uncompressed_mib": 3654.24
+  },
+  "example_disease_check": {
+    "primekg_disease_id": "1.0",
+    "expanded_mondo_ids": [
+      "MONDO_0000001"
+    ],
+    "disease_name": "disease or disorder",
+    "n_drugs_scored": 7957,
+    "all_finite": true,
+    "min_logit": -20.009,
+    "max_logit": 5.3778,
+    "top_5_predicted_drugs": [
+      {
+        "drugbank_id": "DB14783",
+        "drug_name": "Diroximel fumarate",
+        "logit": 5.3778,
+        "prob_sigmoid": 0.9954
+      },
+      {
+        "drugbank_id": "DB04334",
+        "drug_name": "6-hydroxydopa quinone",
+        "logit": 4.9536,
+        "prob_sigmoid": 0.993
+      },
+      {
+        "drugbank_id": "DB03256",
+        "drug_name": "(6R)-Folinic acid",
+        "logit": 4.8563,
+        "prob_sigmoid": 0.9923
+      },
+      {
+        "drugbank_id": "DB04655",
+        "drug_name": "Metoprine",
+        "logit": 4.7577,
+        "prob_sigmoid": 0.9915
+      },
+      {
+        "drugbank_id": "DB08313",
+        "drug_name": "Nocodazole",
+        "logit": 4.7228,
+        "prob_sigmoid": 0.9912
+      }
+    ]
+  },
+  "coverage": {
+    "primekg_totals": {
+      "drugs": 7957,
+      "disease_groups": 17080,
+      "expanded_mondo_ids": 22205
+    },
+    "optimuskg_drugs": {
+      "total": 18640,
+      "matched_by_drugbank_id": 7946,
+      "matched_by_name_or_synonym_only": 1175,
+      "matched_total": 9121,
+      "coverage_all_drg_pct": 48.93,
+      "drg_in_drg_dis_total": 10028,
+      "drg_in_drg_dis_matched": 4356,
+      "coverage_drg_dis_drugs_pct": 43.44,
+      "approved_drg_total": 4015,
+      "approved_drg_matched": 2623,
+      "coverage_approved_drg_pct": 65.33
+    },
+    "optimuskg_diseases": {
+      "total": 36753,
+      "matched_by_mondo_id": 10748,
+      "matched_by_name_or_synonym_only": 2816,
+      "matched_total": 13564,
+      "coverage_all_dis_pct": 36.91,
+      "eligible_ind_and_con_total": 396,
+      "eligible_matched_by_mondo_id": 139,
+      "eligible_matched_by_name_only": 188,
+      "eligible_matched_total": 327,
+      "coverage_eligible_396_pct": 82.58
+    }
+  },
+  "verdict": {
+    "live_dgl_checkpoints_all_seeds": "NO-GO (upstream TxGNN.save_model omits random xavier G.ndata['inp'] causing 0.437->0.032 AUPRC collapse in Issues #25/#29; pins legacy Python 3.8 + DGL 0.5.2 pre-Ampere CUDA 10.2 with broken data.dgl.ai SSL)",
+    "txgnn_explorer_full_graph_release": "CONDITIONAL GO (authors' official full_graph_split1_eval.pkl provides exact n_hid=512 scores across 17,080 diseases x 7,957 DrugBank drugs with zero DGL dependency; must report PrimeKG pretraining leakage caveat per M9)"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "drugs": {
+    "total": 18640,
+    "exact_id": 7946,
+    "name": 965,
+    "synonym": 210
+  },
+  "diseases": {
+    "total": 36753,
+    "exact_id": 10748,
+    "name": 2772,
+    "synonym": 44,
+    "eligible_396_total": 396,
+    "eligible_396_matched": 327
+  },
+  "total_mapped_rows": 22685
+}
