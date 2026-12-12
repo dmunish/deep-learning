@@ -1,6 +1,6 @@
 # Monitoring, Stage-Gate Checklists, Risks & Improvement Backlog
 
-*Last synced with `develop` at commit `92e0ca3` (incl. PR #9 `dbb4936`, 2026-12-12). Scope: [project.md](../../project.md) plan v2.*
+*Last synced with `develop` at commit `97b7942` (plus `M0` Gate 1 closure, 2026-12-12). Scope: [project.md](../../project.md) plan v2.*
 
 ## 1. Active Blockers & Critical Path
 
@@ -25,7 +25,7 @@
 - [x] `docs/harm_taxonomy.md` & `src/data/taxonomy.py` (`M1b`, A)
 - [x] `environment.md`, `requirements.txt` (`M0`)
 - [x] `docs/feasibility.md` with TxGNN **conditional go** and Qwen3-8B **go** (`M2a`/`M2b`)
-- [ ] `docs/primer_notes.md` (`M0`)
+- [x] `docs/primer_notes.md` (`M0`; cross-teaching reference + C notes added; A/B/D can optionally append personal bullets)
 
 ### Gate 2 (End of Stage 2: Benchmark v1 freeze)
 - [x] Subgraph built & stats committed (`M4a`, B)
