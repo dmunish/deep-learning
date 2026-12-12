@@ -1,104 +1,116 @@
 # System Architecture & Module Contracts
 
+*Aligned with [project.md](../../project.md) plan v2 (2026-12-12): one thesis, "does polarity supervision (weights) or signed context (prompts) fix polarity blindness?"*
+
 ## 1. End-to-End Architecture
 
 ```mermaid
 flowchart TD
-    OKG["OptimusKG v3.2 LCC<br/>(191,737 nodes / 21.8M edges)"] --> M1a["M1a: Audit (B - Done)<br/>kg_stats.json, schema_notes.md"]
-    M1a --> M1b["M1b: Harm Taxonomy (A - Next)<br/>docs/harm_taxonomy.md"]
+    OKG["OptimusKG v3.2 LCC<br/>(191,737 nodes / 21.8M edges)"] --> M1a["M1a: Audit (B - Done)"]
+    M1a --> M1b["M1b: Harm Taxonomy (A - Done)<br/>harm_taxonomy.md, taxonomy.py"]
     OKG --> M4a["M4a: Drug-Centric Subgraph (B - Done)<br/>2.88M edges, DIS-GEN >= 0.30"]
-    M4a --> M4b["M4b: Benefit & Harm Sets (B)<br/>harm_benefit_sets.parquet"]
+    M4a --> M4b["M4b: Benefit & Harm Sets (B - Run done)<br/>build_sets.py -> harm_benefit_sets.parquet"]
     M1b --> M4b
-    M4b --> M4c["M4c: Clinical Validation (A)<br/>validation_summary.md"]
-    M4b --> M7["M7: Analogue-Aware Splits & Probe (B+A)<br/>splits_v1, train_subgraph, matched_pairs_v1"]
+    M4b --> M4c["M4c: Clinical Validation (A)<br/>Tier 2 precision per stratum"]
+    M4c -->|"locks DEC-009, freezes v1"| M4b
+    M4b --> M7["M7: Splits, train_subgraph, matched pairs (B+A)<br/>DEC-006 + DEC-010 (DRG-DRG check)"]
 
-    M7 -->|"Gate 2: train_subgraph + test pool"| S1["M6 / S1: Baselines (C)<br/>degree, proximity, pathcount"]
-    M7 -->|"Gate 2"| S3["M8 / S3: PyKEEN KGE (C)<br/>RotatE/ComplEx seeds 42-44"]
-    M7 -->|"Gate 2 + M2a=GO"| S2["M9 / S2: TxGNN (C)<br/>PrimeKG map + inference"]
-    M7 -->|"Gate 2 + M2b"| M10["M10: KG Serializer (D)"] --> S45["M11 / S4-S5: Qwen3-8B (D)<br/>0-shot, Undirected, Signed, Shuffled"]
+    M7 -->|"Gate 2"| S1["M6 / S1: Heuristics (C)<br/>degree, proximity, pathcount"]
+    M7 -->|"Gate 2 + GPU OK"| S3["M8 / S3: KGE polarity ablation (C)<br/>undirected | typed | harm_aware (+blind)<br/>seeds 42-44"]
+    M7 -->|"Gate 2 + M2a=GO"| S2["M9 / S2: TxGNN reference (C)"]
+    M7 -->|"Gate 2 + M2b"| M10["M10: KG Serializer (D)"] --> S45["M11 / S4-S5: Qwen3-8B (D)<br/>zeroshot | undirected | signed | shuffled | randomtext"]
 
-    S1 --> M3["M3: validate_predictions.py (C - Done)"]
+    S1 --> M3["M3: validate_predictions.py (Done)"]
     S2 --> M3
     S3 --> M3
     S45 --> M3
 
-    M3 -->|"Gate 3: Validated JSONLs"| M12["M12: Master Audit Table (B)<br/>src/eval/metrics.py + run.py"]
+    M3 -->|"Gate 3: Validated JSONLs"| M12["M12: Master Audit Table (B)<br/>metrics.py + run.py; Tier 1 headline,<br/>Tier 2/3 as transfer"]
     M12 --> M13["M13: Diagnostics & Case Studies (A+B)"]
-    M12 --> M14["M14: Conformal Safety Filter (D)<br/>src/safety/crc.py"]
+    M12 --> M14["M14: Conformal Safety Filter (D)<br/>global CRC; group experiment = stretch"]
     M7 -->|"cal split"| M14
 ```
+
+*(M15 CellGemma probe: dropped.)*
 
 ---
 
 ## 2. Module Specifications & Contracts
 
-### 2.1 Existing Modules (Verified from Code)
+### 2.1 Existing Modules (Verified from Code on `develop`)
 
 #### `M1a` & `M4a` — Audit & Subgraph (`B/01_m1a_optimuskg_audit.ipynb`, `B/02_m4_subgraph_and_sets.ipynb`)
-* **Inputs:** `optimuskg` Dataverse v3.2 (`largest_connected_component_nodes.parquet`, `largest_connected_component_edges.parquet`).
-* **Outputs:** `results/kg_stats.json`, `docs/schema_notes.md`, `results/subgraph_stats.json`, plus `drug_centric_subgraph/{nodes,edges}.parquet` (`95,896` nodes; `2,881,436` edges keeping `DRG-*`, `DIS-PHE`, `DIS-DIS`, `PHE-PHE`, `GEN-GEN`, `PWY-GEN`, and `DIS-GEN` with `evidence_score >= 0.30`).
-* **Improvement needed:** Extract notebook cells into reproducible Python scripts `src/data/audit.py` and `src/data/build_subgraph.py` without hardcoded `/content/drive/...` paths.
+* **Inputs:** `optimuskg` Dataverse v3.2 LCC parquets.
+* **Outputs:** `results/kg_stats.json`, `docs/schema_notes.md`, `results/subgraph_stats.json`, plus `drug_centric_subgraph/{nodes,edges}.parquet` (on B's Drive).
+* **Improvement needed:** export notebook cells as parameterized scripts `src/data/audit.py` / `src/data/build_subgraph.py` (no `/content/drive/...` paths).
+
+#### `M1b` — Taxonomy (`docs/harm_taxonomy.md`, `src/data/taxonomy.py`)
+* **Contract:** `classify_drg_dis_edge`, `qualifies_tier2_safety_flag`, `qualifies_tier3_phenocopy`, `resolve_pair_conflicts`, `DEFAULT_GENERIC_PHENOTYPES`, `parse_properties`. `taxonomy.py` is the single source of truth for property parsing.
+
+#### `M4b` — Benefit/Harm Sets (`src/data/build_sets.py`, `B/03_m4b_benefit_harm_sets.ipynb`, `src/test/test_build_sets.py`)
+* **Inputs:** `nodes.parquet` + `edges.parquet` of the drug-centric subgraph (only `DRG-DIS`, `DRG-GEN`, `DIS-GEN`, `DRG-PHE`, `DIS-PHE` are read).
+* **Output schema (`data/harm_benefit_sets.parquet`):** `disease_id`, `drug_id`, `label` (`benefit|harm`), `tier` (`0|1|2|3`), `source_fields`, `all_tiers`, `phase`. One row per `(disease_id, drug_id)`; a pair keeps its strongest tier (`1 > 2 > 3`) and `all_tiers`/`source_fields` record every reason.
+* **Knobs (CLI/notebook):** `min_shared_targets` (Tier 2, `DEC-009`), `min_shared` / `min_overlap` (Tier 3), `include_phe_contra`.
+* **Stats output:** `results/set_stats.csv` (counts, conflicts, Tier 2 shared-target histogram, parquet sha256, parameters).
+* **Rules enforced:** Tier 2/3 only for diseases with ≥ 1 clean benefit drug; conflicted pairs never re-enter as Tier 2/3; edge-direction sanity check raises `ValueError`.
+* **Caveat:** `B/03` embeds a copy of `taxonomy.py` + `build_sets.py`; regenerate the notebook after changing either file.
 
 #### `M3` — Prediction Schema & Validator (`docs/prediction_schema.md`, `src/eval/validate_predictions.py`)
-* **Contract (JSONL):** Required keys `disease_id` (`str`), `drug_id` (`str`), `score` (finite `int|float`, not `bool`), `model_name` (`str`), `split_id` (`str`). Higher `score` = more likely to treat. Unsupported pairs are **omitted** (never scored `0`). No duplicate `(disease_id, drug_id, model_name, split_id)`.
+* **Contract (JSONL):** `disease_id`, `drug_id`, `score` (finite number, not `bool`), `model_name`, `split_id`. Higher = more likely to treat. Unsupported pairs are **omitted**, never scored `0`. No duplicate `(disease_id, drug_id, model_name, split_id)`.
 * **CLI:** `python -m src.eval.validate_predictions <files...> [--pool <path>] [--strict-pool]`
 
-#### `M5` — Evaluation Metrics (`src/eval/metrics.py`, `src/test/test_metrics.py`)
-* **Implemented Functions:** `rank_drugs`, `hits_at_k`, `harm_at_k`, `polarity_auroc`, `matched_pair_accuracy`, `expected_random_harm_at_k`, `make_degree_bins`, `bootstrap_ci`, `evaluate_predictions`.
-* **Contract for `evaluate_predictions`:**
-  * `preds_df`: Polars DataFrame containing `disease_id`, `drug_id`, `score`
-  * `benefit_by_disease: dict[str, set[str]]`, `harm_by_disease: dict[str, set[str]]`
-  * `drug_degrees: dict[str, int]` (from `train_subgraph/`)
-  * `matched_pairs_by_disease: dict[str, list[tuple[str, str]]] | None`
-  * Returns `coverage`, `normalized_recovery`, and `benchmark_score` (using chance fallbacks: `0.5` for AUROC/matched-pair, `len(H_d)/pool_size` for Harm@k, `1.0` for lift) with 95% bootstrap CIs.
-* **Improvement needed:** Implement `src/eval/run.py` CLI and add breakdown support by harm tier (`1`, `2`, `3`), `therapeutic_areas`, and disease-degree terciles.
+#### `M5` — Evaluation Metrics (`src/eval/metrics.py`)
+* **Functions:** `rank_drugs`, `hits_at_k`, `harm_at_k`, `polarity_auroc`, `matched_pair_accuracy`, `expected_random_harm_at_k`, `make_degree_bins`, `bootstrap_ci`, `evaluate_predictions`.
+* **Contract for `evaluate_predictions`:** `preds_df` (Polars: `disease_id`, `drug_id`, `score`), `benefit_by_disease`, `harm_by_disease`, `drug_degrees` (from `train_subgraph/`), optional `matched_pairs_by_disease`; returns coverage, normalized recovery, benchmark score (chance fallbacks) with bootstrap CIs.
+* **Pending:** `src/eval/run.py` CLI + tier/area/degree-tercile breakdowns. Plan v2 also needs **Tier 2/3 reported as transfer** for each KGE mode (run `evaluate_predictions` once per harm tier).
 
 ---
 
 ### 2.2 Planned Modules (Contracts to Lock Before Coding)
 
-#### Proposed Shared Utility: `src/data/io.py` *(B & C to align)*
-* **Purpose:** Single source of truth for loading `nodes.parquet`, `edges.parquet`, `harm_benefit_sets.parquet`, `splits_v1.parquet`, `matched_pairs_v1.parquet`, and parsing JSON `properties` strings.
-* **Config:** Read base directory from `--data-dir` CLI flag or `CURE_DATA_DIR` environment variable (default `./data`). Zero hardcoded personal Drive paths.
+#### Shared utility: `src/data/io.py` *(B & C to align)*
+Single loader for subgraph/sets/splits/pairs parquet and `properties` parsing; base dir from `--data-dir` or `CURE_DATA_DIR`.
 
-#### `M4b` — Harm/Benefit Sets (`src/data/build_sets.py`, Owner: B)
-* **Output schema (`data/harm_benefit_sets.parquet`):** `disease_id`, `drug_id`, `label` (`benefit|harm`), `tier` (`0|1|2|3`), `source_fields`.
-* **Stats output:** `results/set_stats.csv`.
+#### `M7` — Splits, `train_subgraph`, Matched-Pair Probe (`src/data/build_splits.py`, `src/data/check_leakage.py`)
+* **Outputs:** `data/splits_v1.parquet` (`drug_id`, `split`, `cluster_id`, `seed`); `data/train_subgraph/{nodes,edges}.parquet` (all `DRG-DIS` edges of `cal`/`test` drugs stripped); `data/matched_pairs_v1.parquet` (`disease_id`, `benefit_drug_id`, `harm_drug_id`, `tier`, `degree_bin`, `match_basis`); `results/leakage_report.json`, `results/split_stats.csv`.
+* **Leakage report must include:** max Tanimoto(test, train), zero `cal`/`test` `DRG-DIS` edges in `train_subgraph/`, and **the relation types of every remaining edge touching a `cal`/`test` drug** (notably `DRG-DRG`, `DEC-010`).
+* **Open decision:** `DEC-006` (matched-pair grouping; no ATC in v3.2).
 
-#### `M7` — Splits & Matched-Pair Probe (`src/data/build_splits.py`, `src/data/check_leakage.py`, Owner: B)
-* **Outputs:**
-  * `data/splits_v1.parquet`: `drug_id`, `split` (`train|cal|test`), `cluster_id`, `seed`.
-  * `data/train_subgraph/{nodes,edges}.parquet`: identical to `drug_centric_subgraph/` except all `DRG-DIS` edges involving `cal` or `test` drugs are stripped.
-  * `data/matched_pairs_v1.parquet`: `disease_id`, `benefit_drug_id`, `harm_drug_id`, `tier`, `degree_bin`, `match_basis`.
-  * `results/leakage_report.json` & `results/split_stats.csv`.
+#### `M6` — Heuristics (`src/models/baselines.py`)
+`degree_prior`, `network_proximity`, `path_count` → `results/preds/{degree,proximity,pathcount}.jsonl`, `results/baselines.csv`.
 
-#### `M6` — Trivial Baselines (`src/models/baselines.py`, Owner: C)
-* **Sub-models:** `degree_prior` (drug degree in `train_subgraph/`), `network_proximity` (negated mean shortest path over `GEN-GEN`/`PWY-GEN` between `DRG-GEN` targets and `DIS-GEN` genes), `path_count` (2-hop `DRG->GEN<-DIS` + `DRG->PHE<-DIS` counts).
-* **Outputs:** `results/preds/{degree,proximity,pathcount}.jsonl`, `results/baselines.csv` (computed via `M5`).
+#### `M8` — KGE Polarity Ablation (`src/models/kge/train.py`, `log_utils.py`)
+* **Scored triple (all modes):** `(drug, "DRG-DIS:INDICATION", disease)`; RotatE or ComplEx, dim 200; seeds 42, 43, 44.
+* **Modes (`--ablation-mode`), exactly as `project.md` Table 2.4a:**
 
-#### `M8` — PyKEEN KGE (`src/models/kge/train.py`, Owner: C)
-* **Triples:** `(from, f"{label}:{relation}", to)` from `data/train_subgraph/edges.parquet`.
-* **Model:** RotatE or ComplEx (dim `200`–`256`), early stopping on train-edge validation slice, seeds `42, 43, 44`.
-* **Scoring:** Score `(drug, "DRG-DIS:INDICATION", disease)` for all `(eligible test disease, candidate test drug)` present in `train_subgraph/`. Omit isolated drugs.
-* **Outputs:** `results/preds/kge_seed{42,43,44}.jsonl`, `results/kge_training_log.csv`.
+| Mode | `DRG-GEN` | `INDICATION` / `CONTRAINDICATION` (train drugs) | Negatives |
+|---|---|---|---|
+| `blind` *(optional)* | collapsed to `TARGETS` | collapsed into one `ASSOCIATED` relation | uniform |
+| `undirected` | collapsed to `TARGETS` | two relations | uniform |
+| `typed` | full | two relations | uniform |
+| `harm_aware` | full | two relations | uniform + train-drug `CONTRAINDICATION` pairs as hard negatives |
 
-#### `M9` — TxGNN Mapping & Inference (`src/models/txgnn/`, Owner: C, conditional on `M2a=GO`)
-* **Outputs:** `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `results/preds/txgnn.jsonl`, `docs/id_map_check.csv` (A).
+* **Guards:** `assert_no_drg_dis_leakage()`; `DEC-010` `DRG-DRG` inventory before any run; omit isolated test drugs (coverage).
+* **Outputs:** `results/preds/kge_{mode}_seed{42,43,44}.jsonl`, `results/kge_training_log.csv`.
 
-#### `M10` & `M11` — LLM Serializer & Inference (`src/models/llm/`, Owner: D)
-* **Modules:** `score_yes_no.py` (`M2b`), `serialize.py` & `prompts.py` (`M10`), `infer.py` (`M11`).
-* **Regimes:** `Zero-shot`, `KG-Undirected`, `KG-Signed`, `KG-Shuffled` (never include queried `DRG-DIS` edge).
-* **Outputs:** `results/preds/llm_{zeroshot,undirected,signed,shuffled}.jsonl`, `results/llm_raw/`, `results/llm_run_log.md`.
+#### `M9` — TxGNN Mapping & Inference (`src/models/txgnn/`)
+Reference system only (PrimeKG pretraining caveat). Outputs: `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `results/preds/txgnn.jsonl`, `docs/id_map_check.csv` (A).
 
-#### `M14` — Conformal Safety Layer (`src/safety/crc.py`, Owner: D)
-* **Inputs:** Label-independent safety features (black-box/withdrawn flags, `DRG-PHE` overlap, opposing `DRG-GEN` polarity vs. train indicated drugs), `cal` rankings from `M12`'s top two systems.
-* **Outputs:** `results/conformal_pareto.csv`, `results/conformal_groups.csv`, `tests/test_crc.py`.
+#### `M10` & `M11` — LLM Serializer & Inference (`src/models/llm/`)
+* **Regimes (5):** `zeroshot`, `undirected`, `signed`, `shuffled`, `randomtext` (length-matched irrelevant graph-like text, separates "graph content hurts" from "extra tokens hurt"). The queried `DRG-DIS` edge is never in any context. A confirms `signed` context does not leak disease-level harm through `DRG-PHE` `CONTRAINDICATION` edges.
+* **Scoring:** `log P(Yes) − log P(No)` via `score_yes_no.py`.
+* **Bonus (time-boxed, probe only):** `d1-2B` needs its own `P(yes)` scorer (custom `system_one()` API); `Nanbeige4.3-3B` with thinking off and first-token logits.
+* **Outputs:** `results/preds/llm_{zeroshot,undirected,signed,shuffled,randomtext}.jsonl`, `results/llm_raw/`, `results/llm_run_log.md`.
+
+#### `M14` — Conformal Safety Layer (`src/safety/crc.py`)
+Label-independent safety score; finite-sample CRC on `cal`, applied to the best graph model + best LLM regime from `M12`. Outputs: `results/conformal_pareto.csv` (core), `results/conformal_groups.csv` (**stretch**). Tests: `src/test/test_crc.py`.
 
 ---
 
-## 3. Codebase Improvements Needed (Observed During Audit)
+## 3. Codebase Improvements Needed
 
-1. **Test directory mismatch:** Existing tests sit in `src/test/test_metrics.py`, whereas `project.md` references `tests/test_metrics.py`, `tests/test_serialize.py`, and `tests/test_crc.py`. Team should agree on one convention (either `tests/` at repo root or `src/test/`) and configure `pytest.ini` / `pyproject.toml`.
-2. **Notebook-to-module migration:** `B/01_m1a_optimuskg_audit.ipynb` and `B/02_m4_subgraph_and_sets.ipynb` are Colab-only notebooks with hardcoded `/content/drive/...` paths. Convert core logic to parameterized CLI modules under `src/data/` so `M18` clean-clone reproduction works outside Colab.
-3. **Missing `src/eval/run.py`:** `M5` unit tests pass, but the CLI entry point (`python -m src.eval.run`) and tier/area/degree breakdowns are not yet implemented.
-4. **Missing validator unit tests in `src/test/`:** `validate_predictions.py` is tested inside `src/test/test_metrics.py` (`test_validator_pass_and_fail`), but `strict_pool=True` and duplicate-across-splits edge cases should also have explicit tests.
+1. **Test directory:** `src/test/` is canonical (`python -m pytest src/test/`); remove remaining `tests/` references.
+2. **Notebook-to-module migration:** `B/01`, `B/02` hardcode Colab paths; `B/03` embeds a copy of `src/data/*.py` (drift risk).
+3. **Missing `src/eval/run.py`:** CLI and tier/area/degree breakdowns not implemented.
+4. **Test environment:** `requests` is in `requirements.txt` but missing from the local `.venv`, so 3 test modules cannot import.
+5. **`M8` ablation switch and per-mode tests** are not yet implemented.

@@ -1,65 +1,81 @@
 # Monitoring, Stage-Gate Checklists, Risks & Improvement Backlog
 
+*Last synced with `develop` at commit `9a2eba1` (2026-12-12). Scope: [project.md](../../project.md) plan v2.*
+
 ## 1. Active Blockers & Critical Path
-| Blocker | Impacted Modules | Owner Responsible | Resolution Needed |
+
+| Blocker | Impacted Modules | Owner | Resolution Needed |
 |---|---|---|---|
-| **Missing `docs/harm_taxonomy.md` (`M1b`)** | `M4b` -> `M4c` -> `M7` -> all Stage 3 final runs | **Person A** | Define v3.2 Tier 3 rule (since `ADVERSE_DRUG_REACTION` has 0 LCC edges), `OFF_LABEL_USE` (`phase=null`) rule, and `339` `relation_conflict` handling. |
-| **No `atc` property on `DRG` nodes** | `M7` matched-pair probe | **Person A & B** | Supply external WHO ATC mapping or agree on target/scaffold matching fallback in `docs/decisions.md`. |
-| **TxGNN feasibility unknown (`M2a`)** | `M9` (System S2) | **Person C** | Complete 2h time-box test and commit `docs/feasibility.md` with **GO / NO-GO** verdict. |
-| **Qwen3-8B throughput unknown (`M2b`)** | `M11` (Systems S4/S5) | **Person D** | Complete 3h time-box test and commit `src/models/llm/score_yes_no.py` + `docs/feasibility.md`. |
-| **Subgraph parquets live only on B's Colab Drive** | `M6`, `M7`, `M8`, `M10` | **Person B** | Share Drive access or commit reproducible `src/data/build_subgraph.py` + `src/data/io.py`. |
+| **Tier 2 cutoff not final (`DEC-009`)**: the first `M4b` run with 1 shared target gave a Tier 2 several times larger than Tier 1; the current default is 2 | `M4b` freeze v1, `M4c`, `M7` matched pairs | **B + A** | A reports Tier 2 precision per shared-target stratum (`M4c`); B picks the cutoff and freezes sets v1. Tier 1 and the benefit set are already stable, so `M7` clustering need not wait |
+| **Matched-pair grouping undecided (`DEC-006`)**: no `atc` field (`has_atc = 0`) | `M7` matched pairs, `M11` probe | **A + B** | Choose external WHO ATC map or primary-target/scaffold fallback and log it |
+| **`DRG-DRG` relation types not inventoried (`DEC-010`)**: 1.34M edges (47% of the subgraph); an indication-like relation would leak across the split | `M7` leakage check, `M8` | **B + C** | Inventory relation types, drop any that encode indications, decide whether to drop `DRG-DRG` entirely |
+| **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv` live only on B's Drive** | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Share Drive access now; commit `results/set_stats.csv`; export notebooks to `src/data/` scripts |
+| **A's clinical checks not started** (`M4c`, `M9` 50-row check) | Freeze of sets v1, `M9` export | **A** | Fill `validation_sample_for_A.csv` and `docs/id_map_check.csv` |
+| **`requests` missing in the local `.venv`** | 3 test modules (`phase3_runners`, `score_yes_no`, `txgnn_feasibility`) cannot be imported, so their tests are unverified | **C / D** | `pip install -r requirements.txt` |
+| **GPU budget for the `M8` grid** (3 modes × 3 seeds, + optional `blind`) on a 6 GB card | `M8` | **C** | Smoke-test on CPU; run on Colab; use the seed-reduction fallback below |
+
+**Resolved:** `M1b` taxonomy (DEC-004/005 settled in `harm_taxonomy.md`), `M2a` TxGNN go/no-go (conditional go), `M2b` Qwen3-8B feasibility (go), notebook-to-`src/` duplication for `M4b` (code lives in `src/data/build_sets.py`).
 
 ---
 
 ## 2. Stage-Gate Checklists
 
 ### Gate 1 (End of Stage 1)
-- [x] `results/kg_stats.json` & `docs/schema_notes.md` committed (`M1a`, B)
-- [x] `docs/prediction_schema.md` & `src/eval/validate_predictions.py` committed (`M3`, C)
-- [x] `docs/harm_taxonomy.md` & `src/data/taxonomy.py` committed on PR #2 (`M1b`, A)
-- [x] `environment.md`, `requirements.txt` committed on `Taimoor` (`M0`, Taimoor) — `docs/primer_notes.md` still pending
-- [x] `docs/feasibility.md` completed on `Taimoor` with TxGNN **CONDITIONAL GO** (`M2a`) and Qwen3-8B **GO** (`M2b`) — awaiting PR merge to `main`
+- [x] `results/kg_stats.json` & `docs/schema_notes.md` (`M1a`, B)
+- [x] `docs/prediction_schema.md` & `src/eval/validate_predictions.py` (`M3`, C)
+- [x] `docs/harm_taxonomy.md` & `src/data/taxonomy.py` (`M1b`, A)
+- [x] `environment.md`, `requirements.txt` (`M0`)
+- [x] `docs/feasibility.md` with TxGNN **conditional go** and Qwen3-8B **go** (`M2a`/`M2b`)
+- [ ] `docs/primer_notes.md` (`M0`)
 
-### Gate 2 (End of Stage 2 — Benchmark v1 Freeze)
+### Gate 2 (End of Stage 2: Benchmark v1 freeze)
 - [x] Subgraph built & stats committed (`M4a`, B)
-- [x] Core metrics & tests committed (`M5`, B)
-- [ ] `src/eval/run.py` CLI + tier/area/degree breakdowns committed (`M5`, B)
-- [ ] `data/harm_benefit_sets.parquet` & `results/set_stats.csv` frozen (`M4b`, B)
-- [ ] `docs/validation_sheet.csv` & `docs/validation_summary.md` signed off (`M4c`, A)
-- [ ] `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json` frozen (`M7`, B+A)
+- [x] Core metrics & tests (`M5`, B)
+- [x] `M4b` code, tests and one full run (`src/data/build_sets.py`, `B/03` notebook)
+- [ ] `results/set_stats.csv` committed; `DEC-009` locked; `data/harm_benefit_sets.parquet` frozen as v1 (`M4b`, B)
+- [ ] `docs/validation_sheet.csv` & `docs/validation_summary.md` with Tier 2 precision per stratum (`M4c`, A)
+- [ ] `src/eval/run.py` CLI + tier/area/degree breakdowns (`M5`, B)
+- [ ] `DEC-006` and `DEC-010` resolved
+- [ ] `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json` (`M7`, B + A)
 - [ ] `results/baselines.csv` & baseline JSONLs validated (`M6`, C)
 
-### Gate 3 (End of Stage 3 — Predictions Frozen)
-- [ ] `results/preds/{degree,proximity,pathcount}.jsonl` validated (`M6`, C)
-- [ ] `results/preds/kge_seed{42,43,44}.jsonl` & `kge_training_log.csv` validated (`M8`, C)
-- [ ] `results/preds/txgnn.jsonl` & `docs/id_map_check.csv` validated, or S2 formally dropped (`M9`, C+A)
-- [ ] `results/preds/llm_{zeroshot,undirected,signed,shuffled}.jsonl` & `results/prompt_examples.md` validated (`M10`–`M11`, D+A)
+### Gate 3 (End of Stage 3: predictions frozen)
+- [ ] `results/preds/{degree,proximity,pathcount}.jsonl` validated (`M6`)
+- [ ] `results/preds/kge_{undirected,typed,harm_aware}_seed{42,43,44}.jsonl` (+ `kge_blind_*` if run) & `kge_training_log.csv` (`M8`)
+- [ ] `results/preds/txgnn.jsonl` & `docs/id_map_check.csv`, or S2 formally dropped (`M9`)
+- [ ] `results/preds/llm_{zeroshot,undirected,signed,shuffled,randomtext}.jsonl` & `results/prompt_examples.md` (`M10`–`M11`)
 
-### Gate 4 (End of Stage 4 — Analysis & Fix Complete)
-- [ ] `results/master_table.csv`, `master_table_by_tier.csv`, `rq_summary.md` (`M12`, B)
-- [ ] `results/failure_examples.csv`, `stratified_results.csv`, `docs/case_studies.md` (`M13`, A+B)
-- [ ] `src/safety/crc.py`, `conformal_pareto.csv`, `conformal_groups.csv`, `tests/test_crc.py` (`M14`, D)
+### Gate 4 (End of Stage 4: analysis complete)
+- [ ] `results/master_table.csv`, `master_table_by_tier.csv`, `rq_summary.md` (`M12`), including KGE modes on Tier 1 and on Tier 2/3 as transfer
+- [ ] `results/failure_examples.csv`, `stratified_results.csv`, `docs/case_studies.md` (`M13`)
+- [ ] `src/safety/crc.py`, `results/conformal_pareto.csv` (`M14`); `conformal_groups.csv` only if the stretch experiment runs
 
 ---
 
 ## 3. Code & Process Improvement Backlog
 
-| Area | Current Gap Observed | Recommended Improvement | Owner |
+| Area | Current gap | Recommended improvement | Owner |
 |---|---|---|---|
-| **Notebook portability** | `B/01_m1a_optimuskg_audit.ipynb` & `B/02_m4_subgraph_and_sets.ipynb` use Colab Drive paths & `!pip install` | Extract into `src/data/audit.py`, `src/data/build_subgraph.py`, and shared `src/data/io.py` with `--data-dir` | B |
-| **Test folder consistency** | `src/test/` is used across `main`, PR #2, and `Taimoor`, whereas `project.md` mentions `tests/` | Keep `src/test/` as the single canonical test root and document it | B / C |
-| **Validator coverage** | `validate_predictions.py` has only 2 assertions inside `test_metrics.py` | Add `src/test/test_validate_predictions.py` covering `--strict-pool`, `bool`, `Inf`, missing keys | C |
-| **Evaluation CLI** | `src/eval/metrics.py` lacks `src/eval/run.py` CLI and tier/area/degree-tercile stratification | Implement `src/eval/run.py` so C, D, and B can evaluate any `.jsonl` with one command | B |
-| **Target loading (`M6`/`M8`/`M9`/`M11`)** | Runners on `Taimoor` accept `.txt` `--diseases`/`--pool`, while `M4b`/`M7` output `.parquet` | Add `src/data/target_loader.py` supporting both `.txt` and `splits_v1.parquet` + `harm_benefit_sets.parquet` | C |
-| **KGE logging & guard (`M8`)** | `src/models/kge/train.py` prints JSON to stdout without saving `kge_training_log.csv`, loss curves, or asserting zero test `DRG-DIS` leakage | Add `src/models/kge/log_utils.py`, pre-training leakage assertion, and CPU smoke test | C |
-| **CRC CLI & phenotype alignment (`M14`)** | `src/safety/crc.py` lacks a `main()` CLI, group-calibration CSV export (`conformal_groups.csv`), and defaults `generic_phenotypes=None` | Wire CLI + Mondrian group experiment and default to `DEFAULT_GENERIC_PHENOTYPES` from `src/data/taxonomy.py` | D |
-| **JSON property parser duplication** | `_parse_props` is duplicated in `serialize.py` and `crc.py` alongside `parse_properties` in `taxonomy.py` | Unify on `src.data.taxonomy.parse_properties` after PR #2 + `Taimoor` merge | D / A |
-| **`.gitignore` safety** | Original `.gitignore` lacked `data/`, `*.parquet`, checkpoint patterns | Harmonized across PR #3 (`plan/a-and-c-implementation`) and `Taimoor` (`*.gguf`, `*.zip`) | B / C |
+| **Notebook portability & drift** | `B/01`, `B/02` use Colab Drive paths. `B/03` embeds a **copy** of `src/data/taxonomy.py` and `build_sets.py` via `%%writefile`; if the repo files change, the notebook silently runs stale code | Export `audit.py` / `build_subgraph.py` / `build_sets` as CLI scripts with `--data-dir`; until then, regenerate `B/03` after every change to those files | B |
+| **Evaluation CLI** | `src/eval/run.py` and tier/area/degree-tercile breakdowns missing | Implement so C, D and B evaluate any `.jsonl` with one command | B |
+| **KGE ablation modes (`M8`)** | `train.py` has no ablation switch | Implement `--ablation-mode {blind,undirected,typed,harm_aware}` exactly as `project.md` Table 2.4a, with a per-mode relation-vocabulary and negative-sampling test | C |
+| **`DRG-DRG` leakage** | Relation types unknown | `DEC-010` inventory; extend `check_leakage.py` to report relation types on edges touching `cal`/`test` drugs | B / C |
+| **`KG-RandomText` regime** | Not implemented | Length-matched control in `serialize.py`/`prompts.py`; test that token length matches `undirected` per pair | D |
+| **`KG-Signed` leakage** | Signed context includes `DRG-PHE` edges, 8,278 of which are `CONTRAINDICATION` | A checks they do not reveal disease-level harm; exclude or report separately | A / D |
+| **LLM sampler & logging (`M11`)** | No stratified disease sampler or `llm_run_log.md` | Add both; verify identical `(disease, drug)` coverage across regimes | D |
+| **CRC CLI (`M14`)** | `crc.py` lacks `main()` and `DEFAULT_GENERIC_PHENOTYPES` default | Wire CLI + default; group experiment is a stretch | D |
+| **Property-parser duplication** | `_parse_props` duplicated in `serialize.py` and `crc.py` alongside `parse_properties` in `taxonomy.py` | Unify on `src.data.taxonomy.parse_properties` | D / A |
+| **Test environment** | `requests` missing from the local `.venv`; 3 test modules unverified | Install requirements and rerun the full suite | C / D |
+| **Test folder convention** | Docs mention `tests/` | **Decision:** `src/test/` is canonical (`python -m pytest src/test/`); update remaining references | B |
+| **Branch hygiene** | PRs #2 and #3 are open against `main` and duplicate content already on `develop`; `taimoor`/`Taimoor` branches differ only in case | Close/retarget the PRs; delete merged branches; merge `develop` → `main` at the Gate 2 sign-off | B |
 
 ---
 
-## 4. Fallback Triggers (from `project.md` 5.3)
-* **TxGNN fails 2h time-box (`M2a`):** Drop S2 (`M9`); audit proceeds with S1, S3, S4, S5.
-* **Tier 3 clinical precision `< 60%` (`M4c`):** Tighten phenotype exclusions/thresholds and re-sample 25 pairs; if still `< 60%`, move Tier 3 to exploratory appendix and report Tier 1 (+ Tier 2) as headline.
-* **Tight LLM GPU budget (`M11`):** Run only the matched-pair probe (`~500–1,000` pairs) across all 4 regimes (`< 45 min` in 4-bit).
-* **Time runs short in Stage 4:** Cut `M15` (CellGemma) first, then Tier 3 & group-wise CRC (`M14` step 6); `M4`–`M13` + global CRC remain self-contained.
+## 4. Fallback Triggers (aligned with `project.md` §5.3)
+* **Tier 3 is exploratory by default** (too few diseases for per-disease metrics): appendix only; promote only if `M4c` precision ≥ 60% **and** enough diseases have ≥ 3 Tier 3 drugs.
+* **Tier 2 precision low at the current cutoff (`M4c` strata):** raise `min_shared_targets` (3 or 5) per the per-stratum precision; record the final value in `DEC-009`.
+* **`DRG-DRG` encodes indication-like relations (`DEC-010`):** drop those relations, or `DRG-DRG` entirely, before any `M8` run.
+* **`M8` grid too slow on the RTX 3050:** 3 seeds on `typed` and `harm_aware`, 1 seed (`42`) on `undirected`; run on Colab; skip `blind`.
+* **Tight LLM GPU budget (`M11`):** run all 5 regimes on `matched_pairs_v1` only (~27 min/regime) + a 100-disease subsample.
+* **`Qwen3-8B + KG` shows no drop vs zero-shot:** report as a negative replication; do not tune prompts to force a drop. The `KG-RandomText` control decides whether any drop is graph-specific.
+* **Time runs short:** cut in this order: group-wise conformal (`M14` step 3) → optional `R-GCN` and `KGE-Blind` → `d1-2B` / `Nanbeige` bonus. `M4`–`M13` + global CRC remain self-contained. (`M15` CellGemma is already dropped.)

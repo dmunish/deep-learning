@@ -30,6 +30,8 @@ All human contributors and AI coding agents working in this repository must foll
 1. **Never expose `cal` or `test` `DRG-DIS` edges** in `train_subgraph/`, baseline adjacency/path computations (`M6`), KGE triples (`M8`), or LLM context retrieval (`M10`).
 2. **Never include the queried `(drug, disease)` `CONTRAINDICATION` edge** in any model input, LLM prompt, or conformal safety score (`M14`).
 3. **Omit unsupported pairs:** Per `docs/prediction_schema.md`, if a system cannot score a `(disease_id, drug_id)` pair (missing ID map, isolated node), omit the row—never impute `0.0`.
+4. **No indication-encoding relation across the split:** before any `M8` run, `DRG-DRG` relation types must be inventoried (`DEC-010`), and `check_leakage.py` reports relation types on every edge touching a `cal`/`test` drug.
+5. **Colab notebooks that embed `src/` code must be regenerated** when those modules change; never report results from a stale embedded copy.
 
 ---
 
@@ -44,12 +46,11 @@ All human contributors and AI coding agents working in this repository must foll
 ## 5. Mandatory GPU / Heavy-Compute Pre-Flight Check
 **STOP AND ASK THE USER FIRST before running any GPU-intensive training or large-scale inference.**
 * Tasks requiring GPU or heavy compute include:
-  - **M2a:** TxGNN checkpoint loading & inference check (2h box)
-  - **M2b:** Qwen3-8B 4-bit inference benchmark (3h box)
-  - **M8:** PyKEEN KGE training (RotatE/ComplEx, 3 seeds × 200–256 dim)
+  - **M8:** PyKEEN KGE polarity ablation (`undirected`, `typed`, `harm_aware`, optional `blind` × 3 seeds, RotatE/ComplEx dim 200)
   - **M9:** Full TxGNN test-pool inference
-  - **M11:** Full Qwen3-8B inference across 4 regimes (`Zero-shot`, `Undirected`, `Signed`, `Shuffled`)
-  - **M15:** Optional CellGemma 8B (BF16) probe
+  - **M11:** Full Qwen3-8B inference across 5 regimes (`zeroshot`, `undirected`, `signed`, `shuffled`, `randomtext`)
+  - **Bonus (optional):** `d1-2B` / `Nanbeige4.3-3B` matched-pair probes
+  - *(`M2a`/`M2b` feasibility checks are done; `M15` CellGemma is dropped.)*
 * **Required workflow:** Implement and unit-test the code locally on tiny/synthetic CPU inputs first, then **ask the user before launching the GPU job** (stating the exact script/notebook, estimated VRAM, and estimated runtime) so the user can redirect execution to the teammate running on a local GPU PC or Google Colab.
 
 ---

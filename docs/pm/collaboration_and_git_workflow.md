@@ -2,7 +2,7 @@
 
 ## 1. Branching Strategy & Git Workflow
 
-Never develop features directly on `main`. Every module or discrete deliverable gets its own short-lived branch merged via Pull Request (PR).
+**`develop` is the integration branch; `main` only receives stage-gate merges** (a `develop` → `main` PR at each gate sign-off, tagged, e.g. `v0.1-stage1`). Never develop features directly on `main`. Every module or discrete deliverable gets its own short-lived branch merged into `develop` via Pull Request (PR). Small documentation or result-file commits by the repo owner (B) may go directly to `develop`.
 
 ### Branch Naming Convention
 * `feat/<person>-<module>-<short-slug>` — new code or deliverables (e.g., `feat/a-m1b-taxonomy`, `feat/c-m2a-txgnn`, `feat/c-m6-baselines`, `feat/d-m10-serializer`).
@@ -15,8 +15,9 @@ Never develop features directly on `main`. Every module or discrete deliverable 
 3. **Validate & Test Before Proceeding:**
    - Run `pytest` on `src/test/` / `tests/` (or report to the user if dependencies/GPU are unavailable locally and ask the teammate/human to run it).
    - If committing any `.jsonl` prediction file, run `python -m src.eval.validate_predictions <file>` first.
-   - For GPU-heavy tasks (`M2a`, `M2b`, `M8`, `M9`, `M11`, `M15`), stop and ask the user before running so it can be redirected to a teammate's GPU PC or Google Colab.
+   - For GPU-heavy tasks (`M8`, `M9`, `M11`, and the optional `d1-2B`/`Nanbeige` probes; `M2a`/`M2b` are done and `M15` is dropped), stop and ask the user before running so it can be redirected to a teammate's GPU PC or Google Colab.
    - Verify `git status` contains **no** `.parquet`, model checkpoints, raw downloads, or `.env` files.
+   - If a Colab notebook embeds a copy of `src/` modules (as `B/03` does), regenerate it whenever those modules change and say so in the commit message.
 
 ### PR Pairing & Code Review Rules (from `project.md`)
 | Change Type | Author | Required Reviewer | What Reviewer Checks |
@@ -36,7 +37,7 @@ Never develop features directly on `main`. Every module or discrete deliverable 
 * **Secrets & local environments:** `.env`, `.env.*`, `.venv/`, `__pycache__/`, `*.py[cod]`, `.pytest_cache/`, `.ipynb_checkpoints/`, `scratch/`
 
 ### What *IS* Committed to Git
-* All source code in `src/` and tests in `tests/` (or `src/test/` — see `architecture_and_modules.md` for test-folder unification).
+* All source code in `src/` and tests in `src/test/` (canonical test root).
 * Documentation in `docs/` and `docs/pm/`.
 * Lightweight result summaries feeding the paper: `results/*.json`, `results/*.csv`, `results/*.md`, and validated prediction files in `results/preds/*.jsonl` (check file size first; if any single JSONL exceeds GitHub limits, compress or store via Git LFS / shared Drive with checksum logged in `docs/decisions.md`).
 
@@ -51,13 +52,13 @@ deep-learning/
 ├── requirements.txt           # Pinned dependencies (M0)
 ├── .gitignore
 ├── project.md                 # Master project specification
-├── B/                         # Existing exploratory notebooks from B (migrate core logic to src/data/)
+├── B/                         # Colab notebooks from B: 01 audit, 02 subgraph, 03 M4b sets (migrate core logic to src/data/)
 ├── data/                      # GITIGNORED parquets & checkpoints (local/Drive mirror)
 │   ├── raw/
 │   ├── drug_centric_subgraph/ # nodes.parquet, edges.parquet (M4a)
 │   ├── train_subgraph/        # nodes.parquet, edges.parquet without cal/test DRG-DIS (M7)
 │   ├── ckpt/                  # PyKEEN / model checkpoints (M8)
-│   ├── harm_benefit_sets.parquet (M4b)
+│   ├── harm_benefit_sets.parquet (M4b, run done; freeze v1 after M4c)
 │   ├── splits_v1.parquet      (M7)
 │   └── matched_pairs_v1.parquet (M7)
 ├── src/
@@ -66,14 +67,13 @@ deep-learning/
 │   │   ├── baselines.py       # S1 (M6)
 │   │   ├── kge/               # S3 PyKEEN (M8)
 │   │   ├── txgnn/             # S2 TxGNN (M9)
-│   │   ├── llm/               # S4 & S5 Qwen3-8B + serializer (M2b, M10, M11)
-│   │   └── cellgemma/         # Optional probe (M15)
+│   │   └── llm/               # S4 & S5 Qwen3-8B + serializer (M2b, M10, M11); optional d1-2B / Nanbeige probes
 │   ├── eval/
 │   │   ├── validate_predictions.py (M3 - Done)
 │   │   ├── metrics.py              (M5 - Done)
 │   │   └── run.py                  (M5 CLI - Pending)
 │   ├── safety/                # Conformal risk control filter (M14)
-│   └── test/                  # Unit tests (existing location; see architecture doc on tests/ alignment)
+│   └── test/                  # Canonical unit-test root: python -m pytest src/test/
 ├── results/
 │   ├── preds/                 # Validated prediction JSONLs
 │   ├── kg_stats.json          (M1a - Done)
@@ -85,12 +85,12 @@ deep-learning/
     ├── decisions.md           # Threshold & design decisions log
     ├── schema_notes.md        (M1a - Done)
     ├── prediction_schema.md   (M3 - Done)
-    ├── harm_taxonomy.md       (M1b - Pending)
-    ├── feasibility.md         (M2a/M2b - Pending)
+    ├── harm_taxonomy.md       (M1b - Done)
+    ├── feasibility.md         (M2a/M2b - Done)
     └── validation_*.csv/md    (M4c - Pending)
 ```
 
 ### Anti-Redundancy Rules for Teammates
 1. **Do not create personal top-level folders (`A/`, `C/`, `D/`) for production code.** Existing `B/` notebooks were exploration scripts for M1a/M4a; all reusable code belongs under `src/`.
 2. **Share one I/O interface:** Every script reading OptimusKG parquets or `properties` JSON strings must use a shared loader in `src/data/` (not custom Drive paths).
-3. **Hand-off message:** When finishing a module, merge the PR, update [task_and_milestone_tracker.md](file:///d:/Projects/deep-learning-project/deep-learning/docs/pm/task_and_milestone_tracker.md), and post the exact artifact path and commit hash to the team.
+3. **Hand-off message:** When finishing a module, merge the PR, update [task_and_milestone_tracker.md](task_and_milestone_tracker.md), and post the exact artifact path and commit hash to the team.

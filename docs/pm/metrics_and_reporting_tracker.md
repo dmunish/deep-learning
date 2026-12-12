@@ -9,7 +9,7 @@
 
 ## 1. Verified Dataset & Subgraph Metrics (Observed in `results/`)
 
-Source files verified in repo: [kg_stats.json](file:///d:/Projects/deep-learning-project/deep-learning/results/kg_stats.json), [subgraph_stats.json](file:///d:/Projects/deep-learning-project/deep-learning/results/subgraph_stats.json).
+Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [subgraph_stats.json](../../results/subgraph_stats.json).
 
 | Metric | Observed Value | Source File |
 |---|---|---|
@@ -30,11 +30,11 @@ Source files verified in repo: [kg_stats.json](file:///d:/Projects/deep-learning
 
 | Artifact | Metric / Field | Value | Status |
 |---|---|---|---|
-| `results/set_stats.csv` | Eligible diseases / Benefit drugs / Tier 1–3 counts / Conflicts removed | `PENDING (M4b)` | Blocked on `M1b` |
-| `docs/validation_summary.md` | Clinical precision: `INDICATION`, Tier 1, Tier 2, Tier 3 | `PENDING (M4c)` | Blocked on `M4b` |
-| `results/split_stats.csv` | `train` / `cal` / `test` drugs & clusters; eligible test diseases; matched pairs | `PENDING (M7)` | Blocked on `M4b` |
-| `results/leakage_report.json` | Max test-vs-train Tanimoto; test `DRG-DIS` edges in `train_subgraph` (`must be 0`) | `PENDING (M7)` | Blocked on `M7` |
-| `results/id_map_coverage.json` & `docs/id_map_check.csv` | TxGNN mapped test disease % / drug % / 50-pair precision | `PENDING (M2a + M9)` | Blocked on `M2a` |
+| `results/set_stats.csv` | Eligible diseases / Benefit drugs / Tier 1–3 counts / Conflicts removed / Tier 2 shared-target histogram | `PENDING (results/set_stats.csv)` | `M4b` was run in Colab but the CSV is still on B's Drive; do **not** copy numbers from the notebook output: commit the CSV, then quote it |
+| `docs/validation_summary.md` | Clinical precision: `INDICATION`, Tier 1, **Tier 2 per shared-target stratum (2 / 3–4 / 5+)**, Tier 3 | `PENDING (M4c)` | A to fill from `validation_sample_for_A.csv`; decides `DEC-009` |
+| `results/split_stats.csv` | `train` / `cal` / `test` drugs & clusters; eligible test diseases; matched pairs | `PENDING (M7)` | Not started |
+| `results/leakage_report.json` | Max test-vs-train Tanimoto; test `DRG-DIS` edges in `train_subgraph` (`must be 0`); relation types on edges touching `cal`/`test` drugs (`DEC-010`) | `PENDING (M7)` | Blocked on `M7` |
+| `results/id_map_coverage.json` & `docs/id_map_check.csv` | TxGNN mapped test disease % / drug % / 50-pair precision | `PENDING (M9)` | Coverage JSON exists for the full ID map; test-pool coverage and A's 50-row precision pending |
 
 ---
 
@@ -48,11 +48,28 @@ Source files verified in repo: [kg_stats.json](file:///d:/Projects/deep-learning
 | `network_proximity` (S1) | M6 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `path_count` (S1) | M6 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `txgnn` (S2, pretrained PrimeKG) | M9 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `kge_mean±sd` (S3, seeds 42–44) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `kge_undirected` mean±sd (S3, seeds 42–44) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `kge_typed` mean±sd (S3) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `kge_harm_aware` mean±sd (S3) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `kge_blind` (S3, optional floor) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `llm_zeroshot` (S4) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `llm_undirected` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `llm_signed` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `llm_shuffled` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `llm_randomtext` (S5, length-matched control) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+
+---
+
+### 3a. KGE ablation: transfer to harm types not trained on (`M12`)
+
+`harm_aware` trains on Tier 1 labels of train drugs, so its Tier 1 gain on new drugs is partly in-distribution. The stronger evidence is improvement on Tier 2/3, which no mode trains on. Populate from `results/master_table_by_tier.csv` only.
+
+| KGE mode | Polarity AUROC Tier 1 (headline) | Polarity AUROC Tier 2 (transfer) | Polarity AUROC Tier 3 (transfer, circular, appendix) | Harm@10 lift Tier 1 | Hits@10 |
+|---|---|---|---|---|---|
+| `blind` (optional) | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `undirected` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `typed` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `harm_aware` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 
 ---
 
@@ -61,5 +78,5 @@ Source files verified in repo: [kg_stats.json](file:///d:/Projects/deep-learning
 | Experiment | Target $\alpha$ | Calibration Scope | Realised Harm@10 (Tier 1) | Hits@10 Retained | Source File |
 |---|---|---|---|---|---|
 | Global CRC | `0.20 / 0.10 / 0.05` | Global (`cal`) | `PENDING` | `PENDING` | `results/conformal_pareto.csv` |
-| Coarse Group CRC | `0.10` | `therapeutic_areas` | `PENDING` | `PENDING` | `results/conformal_groups.csv` |
-| Fine / Rare Group CRC | `0.10` | Fine groups (log cell size $n$) | `PENDING` | `PENDING` | `results/conformal_groups.csv` |
+| Coarse Group CRC *(stretch)* | `0.10` | `therapeutic_areas` | `PENDING` | `PENDING` | `results/conformal_groups.csv` |
+| Fine / Rare Group CRC *(stretch)* | `0.10` | Fine groups (log cell size $n$) | `PENDING` | `PENDING` | `results/conformal_groups.csv` |
