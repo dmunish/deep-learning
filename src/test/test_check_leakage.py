@@ -134,3 +134,24 @@ def test_cli_writes_report_and_sets_exit_code(tmp_path):
     bad = _manual_splits({**GOOD, "DRG:methylsal": "test"})
     bad.write_parquet(tmp_path / "splits.parquet")
     assert cl.main(argv) == 1
+
+
+def test_dec013_flags_surviving_heldout_indication_phe_bpo_and_accidental_contra_drop():
+    splits = _manual_splits(GOOD)
+    leak_report = _report(splits, extra_train_edges=[("DRG:cyclohexane", "HP:1", "DRG-PHE", "INDICATION")])
+    assert not leak_report["passed"]
+    assert not leak_report["checks"]["no_extra_indication_for_heldout"]["passed"]
+    assert leak_report["checks"]["no_extra_indication_for_heldout"]["leaking_relations"] == {"DRG-PHE:INDICATION": 1}
+
+    # Accidentally dropping DRG-PHE:CONTRAINDICATION from train_subgraph must fail only_drg_dis_removed
+    extra = pl.DataFrame(
+        [("DRG:cyclohexane", "HP:2", "DRG-PHE", "CONTRAINDICATION")],
+        schema=["from", "to", "label", "relation"],
+        orient="row",
+    ).with_columns(pl.lit(False).alias("undirected"), pl.lit("{}").alias("properties"))
+    full = pl.concat([fx.edges_df(), extra.select(fx.edges_df().columns)])
+    nodes, clean_train = bs.build_train_subgraph(fx.nodes_df(), full, splits)
+    bad_train = clean_train.filter(~((pl.col("label") == "DRG-PHE") & (pl.col("relation") == "CONTRAINDICATION")))
+    rep = cl.check_leakage(splits, nodes, bad_train, full_edges_df=full, threshold=fx.THRESHOLD)
+    assert not rep["passed"]
+    assert not rep["checks"]["only_drg_dis_removed"]["passed"]

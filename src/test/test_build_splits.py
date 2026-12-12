@@ -185,3 +185,33 @@ def test_eligible_disease_counts():
     assert bs.eligible_diseases(sets, drugs, tier=1, min_each=2) == 1
     assert bs.eligible_diseases(sets, {"a", "b"}, tier=1) == 1
     assert bs.eligible_diseases(sets, {"a", "b"}, tier=1, min_each=2) == 0
+
+
+def test_dec013_strips_heldout_indication_like_edges_keeps_train_and_harm_phe():
+    splits, _ = _build()
+    held = sorted(splits.filter(pl.col("split").is_in(["cal", "test"]))["drug_id"].to_list())
+    train_drugs = sorted(splits.filter(pl.col("split") == "train")["drug_id"].to_list())
+    held_d, train_d = held[0], train_drugs[0]
+
+    extra = pl.DataFrame(
+        [
+            {"from": held_d, "to": "HP_1", "label": "DRG-PHE", "relation": "INDICATION", "undirected": False, "properties": "{}"},
+            {"from": held_d, "to": "HP_2", "label": "DRG-PHE", "relation": "OFF_LABEL_USE", "undirected": False, "properties": "{}"},
+            {"from": held_d, "to": "GO_1", "label": "DRG-BPO", "relation": "INDICATION", "undirected": False, "properties": "{}"},
+            {"from": held_d, "to": "HP_3", "label": "DRG-PHE", "relation": "CONTRAINDICATION", "undirected": False, "properties": "{}"},
+            {"from": held_d, "to": "HP_4", "label": "DRG-PHE", "relation": "ASSOCIATED_WITH", "undirected": False, "properties": "{}"},
+            {"from": train_d, "to": "HP_5", "label": "DRG-PHE", "relation": "INDICATION", "undirected": False, "properties": "{}"},
+            {"from": train_d, "to": "GO_2", "label": "DRG-BPO", "relation": "INDICATION", "undirected": False, "properties": "{}"},
+        ]
+    )
+    full_edges = pl.concat([fx.edges_df(), extra.select(fx.edges_df().columns)])
+    _, train_edges = bs.build_train_subgraph(fx.nodes_df(), full_edges, splits)
+
+    kept_tuples = set(train_edges.select(["from", "to", "label", "relation"]).iter_rows())
+    assert (held_d, "HP_1", "DRG-PHE", "INDICATION") not in kept_tuples
+    assert (held_d, "HP_2", "DRG-PHE", "OFF_LABEL_USE") not in kept_tuples
+    assert (held_d, "GO_1", "DRG-BPO", "INDICATION") not in kept_tuples
+    assert (held_d, "HP_3", "DRG-PHE", "CONTRAINDICATION") in kept_tuples
+    assert (held_d, "HP_4", "DRG-PHE", "ASSOCIATED_WITH") in kept_tuples
+    assert (train_d, "HP_5", "DRG-PHE", "INDICATION") in kept_tuples
+    assert (train_d, "GO_2", "DRG-BPO", "INDICATION") in kept_tuples

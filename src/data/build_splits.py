@@ -59,6 +59,12 @@ DEFAULT_SEED = 42
 FP_RADIUS = 2
 FP_BITS = 2048
 NO_SMILES_POLICIES: tuple[str, str] = ("train_only", "singleton")
+# Non-DRG-DIS edges that directly encode drug-level therapeutic intent (DEC-013).
+STRIPPED_HELDOUT_RELATIONS: tuple[tuple[str, str], ...] = (
+    ("DRG-PHE", "INDICATION"),
+    ("DRG-PHE", "OFF_LABEL_USE"),
+    ("DRG-BPO", "INDICATION"),
+)
 
 
 # ------------------------------------------------------------------ inputs and fingerprints
@@ -306,15 +312,23 @@ def build_splits(
     return splits_df, stats
 
 
+def _heldout_leak_expr() -> pl.Expr:
+    """Match ``DRG-DIS`` edges plus non-``DRG-DIS`` indication relations (DEC-013)."""
+    expr = pl.col("label") == "DRG-DIS"
+    for lbl, rel in STRIPPED_HELDOUT_RELATIONS:
+        expr = expr | ((pl.col("label") == lbl) & (pl.col("relation") == rel))
+    return expr
+
+
 def build_train_subgraph(
     nodes_df: pl.DataFrame,
     edges_df: pl.DataFrame,
     splits_df: pl.DataFrame,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
-    """Drop every ``DRG-DIS`` edge that touches a ``cal``/``test`` drug; keep everything else."""
+    """Drop ``DRG-DIS`` and DEC-013 indication edges touching ``cal``/``test`` drugs."""
     held = splits_df.filter(pl.col("split").is_in(list(HELD_OUT)))["drug_id"].cast(pl.String).to_list()
     touches_held = pl.col("from").is_in(held) | pl.col("to").is_in(held)
-    train_edges = edges_df.filter(~((pl.col("label") == "DRG-DIS") & touches_held))
+    train_edges = edges_df.filter(~(_heldout_leak_expr() & touches_held))
     return nodes_df, train_edges
 
 
@@ -353,7 +367,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     train_nodes, train_edges = build_train_subgraph(nodes_df, edges_df, splits_df)
     stats["edges_total"] = edges_df.height
     stats["edges_train_subgraph"] = train_edges.height
-    stats["drg_dis_edges_removed"] = edges_df.height - train_edges.height
+    drg_dis_full = edges_df.filter(pl.col("label") == "DRG-DIS").height
+    drg_dis_kept = train_edges.filter(pl.col("label") == "DRG-DIS").height
+    stats["drg_dis_edges_removed"] = drg_dis_full - drg_dis_kept
+    stats["heldout_leak_edges_removed"] = edges_df.height - train_edges.height
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "train_subgraph").mkdir(parents=True, exist_ok=True)
