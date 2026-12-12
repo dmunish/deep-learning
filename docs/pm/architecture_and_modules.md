@@ -98,7 +98,11 @@ Single loader for subgraph, `train_subgraph`, sets, splits, and matched-pairs Pa
 * **Outputs:** `results/preds/kge_{mode}_seed{42,43,44}.jsonl`, `results/kge_training_log.csv`.
 
 #### `M9` — TxGNN Mapping & Inference (`src/models/txgnn/`)
-Reference system only (PrimeKG pretraining caveat). Outputs: `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `results/preds/txgnn.jsonl`, `docs/id_map_check.csv` (A).
+Reference system only (PrimeKG pretraining caveat). Outputs: `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `results/preds/txgnn.jsonl`, `docs/id_map_check_provisional.csv` (non-clinical ontology audit), `docs/id_map_check.csv` (A's canonical override CSV; `infer.py` and `sample_id_map.py` merge them so A's filled rows take precedence).
+
+#### `M4c` / `M7` Review Summary & `M13` Failure Extractor *(Pluggable Prep for A)*
+* **`src/data/review_summary.py`** (`src/test/test_review_summary.py`): standalone CLI aggregating A's `M4c` (`validation_sample_for_A.csv`) and `M7` (`matched_pairs_review_for_A.csv`) verdicts into `DEC-009` / `DEC-006` / Tier 3 threshold reports without touching clinical inputs.
+* **`src/eval/failure_analysis.py`** (`src/test/test_failure_analysis.py`): standalone CLI extracting top Tier 1 harm false positives + `train_subgraph/` shared-target mechanisms per therapeutic area into `results/failure_examples.csv` for A's `M13` `docs/case_studies.md` writeup.
 
 #### `M10` & `M11` — LLM Serializer & Inference (`src/models/llm/`)
 * **Regimes (5):** `zeroshot`, `undirected`, `signed`, `shuffled`, `randomtext` (length-matched irrelevant graph-like text, separates "graph content hurts" from "extra tokens hurt"). The queried `DRG-DIS` edge is never in any context. A confirms `signed` context does not leak disease-level harm through `DRG-PHE` `CONTRAINDICATION` edges.
