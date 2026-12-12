@@ -266,7 +266,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 #### M4. Drug-centric subgraph, benefit/harm sets & clinical validation
 - **M4a (B):** Extract subgraph (`DIS-GEN >= 0.30`, drop `ANA-GEN`, `2,881,436` edges) $\to$ `B/02_m4_subgraph_and_sets.ipynb`, `results/subgraph_stats.json`.
 - **M4b (B):** Build `harm_benefit_sets.parquet` & `results/set_stats.csv` via `src/data/build_sets.py` (`B/03_m4b_benefit_harm_sets.ipynb`). Finalize `DEC-009` (`min_shared_targets`) from Tier 2 target-overlap histogram.
-- **M4c (A):** Validate 50 stratified Tier 3 pairs, 20 Tier 1, 20 Tier 2, and 20 `INDICATION` pairs $\to$ `docs/validation_sheet.csv`, `docs/validation_summary.md`. If Tier 3 precision < 60%, tighten `DEFAULT_GENERIC_PHENOTYPES` / overlap threshold and re-sample 25 pairs (or demote Tier 3 to appendix).
+- **M4c (A):** Validate the 110-row `validation_sample_for_A.csv` (50 Tier 3, 20 Tier 1, 20 benefit/`INDICATION`, and 30 Tier 2 stratified 10 each by shared-target count: 2 / 3-4 / 5+) $\to$ `docs/validation_sheet.csv`, `docs/validation_summary.md`, reporting **precision per group, with Tier 2 per stratum** (it picks the `DEC-009` cutoff). If Tier 3 precision < 60%, tighten `DEFAULT_GENERIC_PHENOTYPES` / overlap threshold and re-sample 25 pairs (or demote Tier 3 to appendix).
 - **Gate:** Freeze `data/harm_benefit_sets.parquet` as **v1**.
 
 #### M5. Metrics suite & evaluation CLI
