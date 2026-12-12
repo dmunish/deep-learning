@@ -14,7 +14,7 @@ import pickle
 from pathlib import Path
 from typing import Any, Sequence
 
-from src.data.target_loader import load_id_list, load_targets_from_parquet
+from src.data.io import add_data_dir_arg, resolve_data_paths, resolve_targets
 from src.eval.validate_predictions import validate_file
 from src.models.txgnn.sample_id_map import (
     compute_test_pool_coverage,
@@ -137,8 +137,9 @@ def export_and_report_coverage(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export TxGNN predictions to M3 JSONL (M9).")
+    add_data_dir_arg(parser)
     parser.add_argument("--eval-pkl", type=Path, required=True, help="Path to full_graph_split1_eval.pkl")
-    parser.add_argument("--id-map", type=Path, default=Path("data/id_map_primekg_optimuskg.csv"))
+    parser.add_argument("--id-map", type=Path, default=None, help="Optional ID map CSV (defaults to data-dir/id_map_primekg_optimuskg.csv)")
     parser.add_argument("--diseases", type=Path, default=None)
     parser.add_argument("--pool", type=Path, default=None)
     parser.add_argument("--sets", type=Path, default=None, help="Optional data/harm_benefit_sets.parquet")
@@ -149,17 +150,22 @@ def main() -> None:
     parser.add_argument("--split-id", type=str, default="test_v1")
     args = parser.parse_args()
 
-    if args.sets is not None and args.splits is not None:
-        diseases, pool = load_targets_from_parquet(args.sets, args.splits, split_name=args.split_name)
-    elif args.diseases is not None and args.pool is not None:
-        diseases = load_id_list(args.diseases)
-        pool = load_id_list(args.pool)
-    else:
-        parser.error("Provide either (--sets and --splits) or (--diseases and --pool).")
+    id_map_csv = args.id_map or resolve_data_paths(args.data_dir).id_map
+    try:
+        diseases, pool, _, _ = resolve_targets(
+            sets_path=args.sets,
+            splits_path=args.splits,
+            diseases_path=args.diseases,
+            pool_path=args.pool,
+            data_dir=args.data_dir,
+            split_name=args.split_name,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        parser.error(str(exc))
 
     summary = export_and_report_coverage(
         eval_pkl_path=args.eval_pkl,
-        id_map_csv=args.id_map,
+        id_map_csv=id_map_csv,
         diseases=diseases,
         candidate_drugs=pool,
         out_jsonl=args.out_jsonl,

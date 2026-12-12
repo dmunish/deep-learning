@@ -64,12 +64,12 @@ flowchart TD
 * **Contract for `evaluate_predictions`:** `preds_df` (Polars: `disease_id`, `drug_id`, `score`), `benefit_by_disease`, `harm_by_disease`, `drug_degrees` (from `train_subgraph/`), optional `matched_pairs_by_disease`; returns coverage, normalized recovery, benchmark score (chance fallbacks) with bootstrap CIs.
 * **CLI (`src/eval/run.py`, done):** `python -m src.eval.run --predictions <jsonl...> --sets ... --splits ... --split test --train-edges ... [--nodes ...] [--matched-pairs ...] [--harm-tiers 1 2 3] [--breakdown area degree]`. Validates every file, restricts sets and predictions to the split's candidate pool, evaluates each harm tier separately (Tier 2/3 = transfer for KGE modes), and writes a long-format CSV (`model, tier, breakdown, group, scope, metric, mean, ci_lo, ci_hi, n_diseases, n_eligible_diseases, n_covered_diseases, coverage`). Disease-degree terciles are value-based (ties stay together); breakdown groups under `--min-group-diseases` (default 5) are skipped and listed.
 
+#### Shared utility: `src/data/io.py` *(Implemented on `develop` / C; B to adopt in `M7`)*
+Single loader for subgraph, `train_subgraph`, sets, splits, and matched-pairs Parquets (`load_nodes`, `load_edges`, `load_subgraph`, `load_sets`, `load_splits`, `load_matched_pairs`, `resolve_targets`, `resolve_data_paths`, and re-exported `parse_properties`); resolves base dir from `--data-dir` > `$CURE_DATA_DIR` > `data/` (with `m4a/`/`m4b/` Drive-mirror fallback). Already wired into `inventory_drg_drg.py`, `baselines.py`, `kge/train.py`, and `txgnn/infer.py`; tested in `src/test/test_io.py`.
+
 ---
 
 ### 2.2 Planned Modules (Contracts to Lock Before Coding)
-
-#### Shared utility: `src/data/io.py` *(B & C to align)*
-Single loader for subgraph/sets/splits/pairs parquet and `properties` parsing; base dir from `--data-dir` or `CURE_DATA_DIR`.
 
 #### `M7` — Splits, `train_subgraph`, Matched-Pair Probe (`src/data/build_splits.py`, `src/data/check_leakage.py`)
 * **Outputs:** `data/splits_v1.parquet` (`drug_id`, `split`, `cluster_id`, `seed`); `data/train_subgraph/{nodes,edges}.parquet` (all `DRG-DIS` edges of `cal`/`test` drugs stripped); `data/matched_pairs_v1.parquet` (`disease_id`, `benefit_drug_id`, `harm_drug_id`, `tier`, `degree_bin`, `match_basis`); `results/leakage_report.json`, `results/split_stats.csv`.
