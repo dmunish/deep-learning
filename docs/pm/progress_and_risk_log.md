@@ -1,6 +1,6 @@
 # Monitoring, Stage-Gate Checklists, Risks & Improvement Backlog
 
-*Last synced with `develop` at commit `9a2eba1` (2026-12-12). Scope: [project.md](../../project.md) plan v2.*
+*Last synced with `develop` at commit `92e0ca3` (incl. PR #9 `dbb4936`, 2026-12-12). Scope: [project.md](../../project.md) plan v2.*
 
 ## 1. Active Blockers & Critical Path
 
@@ -8,7 +8,7 @@
 |---|---|---|---|
 | **Tier 2 cutoff not final (`DEC-009`)**: the first `M4b` run with 1 shared target gave a Tier 2 several times larger than Tier 1; the current default is 2 | `M4b` freeze v1, `M4c`, `M7` matched pairs | **B + A** | A reports Tier 2 precision per shared-target stratum (`M4c`); B picks the cutoff and freezes sets v1. Tier 1 and the benefit set are already stable, so `M7` clustering need not wait |
 | **Matched-pair grouping undecided (`DEC-006`)**: no `atc` field (`has_atc = 0`) | `M7` matched pairs, `M11` probe | **A + B** | Choose external WHO ATC map or primary-target/scaffold fallback and log it |
-| **`DRG-DRG` leak path via `PARENT` (`DEC-010`)**: inventory run 2026-12-12 (`results/drg_drg_inventory.json`): 1,344,922 edges = `SYNERGISTIC_INTERACTION` 1,341,086 (DrugBank interaction text; no indication content) + `PARENT` 3,836 (OpenTargets molecule hierarchy). Of the 1,293 `PARENT` pairs where both drugs have benefit diseases, 1,292 share at least one, so a held-out drug whose parent is in `train` inherits its indications; C's keyword flag missed this | `M7` clustering, `M8`, `M10` (LLM context renders `drug --[PARENT]--> parent --[INDICATION]--> disease`) | **B + C (team decision)** | Proposed: force `PARENT`-linked drugs into one cluster/split in `M7` and report zero `PARENT` edges bridging `train` and `cal`/`test` in `check_leakage.py`; keep `SYNERGISTIC_INTERACTION`; in `M10` rename it to a neutral `DRUG_INTERACTION` (the relation name implies synergy but the text is mostly adverse/pharmacokinetic) or drop `DRG-DRG` from LLM context |
+| **`DRG-DRG` leak path via `PARENT` (`DEC-010`)**: inventory run 2026-12-12 (`results/drg_drg_inventory.json`): 1,344,922 edges = `SYNERGISTIC_INTERACTION` 1,341,086 (DrugBank interaction text; no indication content) + `PARENT` 3,836 (OpenTargets molecule hierarchy). Of the 1,293 `PARENT` pairs where both drugs have benefit diseases, 1,292 share at least one, so a held-out drug whose parent is in `train` inherits its indications | `M7` clustering, `M8`, `M10` (LLM context renders `drug --[PARENT]--> parent --[INDICATION]--> disease`) | **B + C** | **Signed off (B + C):** force `PARENT`-linked drugs into one cluster/split in `M7` and report zero `PARENT` edges bridging `train` and `cal`/`test` in `check_leakage.py`; keep `SYNERGISTIC_INTERACTION` for `M8` (`--drop-all-drg-drg` fallback ready in `train.py`); in `M10` render neutrally as `DRUG_INTERACTION` or drop `DRG-DRG` from LLM context |
 | **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv` live only on B's Drive** | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Share Drive access now (`set_stats.csv` is now committed); export notebooks to `src/data/` scripts |
 | **A's clinical checks not started** (`M4c`, `M9` 50-row check) | Freeze of sets v1, `M9` export | **A** | Fill `validation_sample_for_A.csv` and `docs/id_map_check.csv` |
 | **GPU budget for the `M8` grid** (3 modes × 3 seeds, + optional `blind`) on a 6 GB card | `M8` | **C** | Smoke-test on CPU; run on Colab; use the seed-reduction fallback below |
@@ -35,7 +35,7 @@
 - [ ] `DEC-009` locked; `data/harm_benefit_sets.parquet` frozen as v1 (`M4b`, B)
 - [ ] `docs/validation_sheet.csv` & `docs/validation_summary.md` with Tier 2 precision per stratum (`M4c`, A)
 - [x] `src/eval/run.py` CLI + tier/area/degree breakdowns (`M5`, B)
-- [ ] `DEC-006` and `DEC-010` resolved
+- [x] `DEC-010` agreed (signed off by B + C; pending implementation in `M7`/`M10`); [ ] `DEC-006` resolved
 - [ ] `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json` (`M7`, B + A)
 - [ ] `results/baselines.csv` & baseline JSONLs validated (`M6`, C)
 
@@ -57,8 +57,8 @@
 | Area | Current gap | Recommended improvement | Owner |
 |---|---|---|---|
 | **Notebook portability & drift** | `B/01`, `B/02` use Colab Drive paths. `B/03` embeds a **copy** of `src/data/taxonomy.py` and `build_sets.py` via `%%writefile`; if the repo files change, the notebook silently runs stale code | Export `audit.py` / `build_subgraph.py` / `build_sets` as CLI scripts with `--data-dir`; until then, regenerate `B/03` after every change to those files | B |
-| **KGE ablation modes (`M8`)** | `train.py` has no ablation switch | Implement `--ablation-mode {blind,undirected,typed,harm_aware}` exactly as `project.md` Table 2.4a, with a per-mode relation-vocabulary and negative-sampling test | C |
-| **`DRG-DRG` leakage** | Relation types unknown | `DEC-010` inventory; extend `check_leakage.py` to report relation types on edges touching `cal`/`test` drugs | B / C |
+| **KGE ablation modes (`M8`)** | `--ablation-mode {blind,undirected,typed,harm_aware}`, hard negatives, leakage guard, and CPU smoke test implemented & verified (`dbb4936`) | Run 3-seed GPU grid after Gate 2 closes | C |
+| **`DRG-DRG` leakage** | Inventory complete (`results/drg_drg_inventory.json`, `inventory_drg_drg.py`); `DEC-010` signed off | Enforce `PARENT` cluster merging in `M7` and report bridging `PARENT` count in `check_leakage.py` | B / C |
 | **`KG-RandomText` regime** | Not implemented | Length-matched control in `serialize.py`/`prompts.py`; test that token length matches `undirected` per pair | D |
 | **`KG-Signed` leakage** | Signed context includes `DRG-PHE` edges, 8,278 of which are `CONTRAINDICATION` | A checks they do not reveal disease-level harm; exclude or report separately | A / D |
 | **LLM sampler & logging (`M11`)** | No stratified disease sampler or `llm_run_log.md` | Add both; verify identical `(disease, drug)` coverage across regimes | D |
