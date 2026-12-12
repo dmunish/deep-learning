@@ -6,18 +6,30 @@ Implements three baselines on `train_subgraph/` and exports M3-compliant JSONL p
    the drug's targets (`DRG-GEN`) and the disease's associated genes (`DIS-GEN`).
 3. `pathcount`: 2-hop common-neighbour counts (`drug -> gene -> disease` +
    `drug -> phenotype -> disease`).
+
+Also wires `evaluate_predictions()` from `src/eval/metrics.py` to produce
+`results/baselines.csv` and `validate_file()` from `src/eval/validate_predictions.py`.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 import polars as pl
+
+from src.data.target_loader import (
+    assert_no_drg_dis_leakage,
+    load_id_list,
+    load_targets_from_parquet,
+)
+from src.eval.metrics import evaluate_predictions
+from src.eval.validate_predictions import validate_file
 
 
 def write_predictions_jsonl(
@@ -169,23 +181,150 @@ class GraphBaselines:
         return rows
 
 
+def evaluate_baselines_to_csv(
+    pred_paths: Mapping[str, Path],
+    sets_df: pl.DataFrame,
+    drug_degrees: Mapping[str, int],
+    out_csv: Path,
+    *,
+    candidate_pool: Sequence[str] | None = None,
+    matched_pairs_df: pl.DataFrame | None = None,
+    harm_tiers: Sequence[int] = (1,),
+    n_draws: int = 100,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> list[dict[str, Any]]:
+    """Validate baseline JSONLs and write M5 evaluation metrics to `out_csv`."""
+    pool_set = set(candidate_pool) if candidate_pool is not None else None
+    degree_subset = (
+        {d: int(drug_degrees.get(d, 0)) for d in candidate_pool}
+        if candidate_pool is not None
+        else {d: int(deg) for d, deg in drug_degrees.items()}
+    )
+
+    benefit_by_dis: dict[str, set[str]] = defaultdict(set)
+    for row in sets_df.filter(pl.col("label") == "benefit").select(["disease_id", "drug_id"]).iter_rows():
+        dis_id, drg_id = str(row[0]), str(row[1])
+        if pool_set is None or drg_id in pool_set:
+            benefit_by_dis[dis_id].add(drg_id)
+
+    matched_by_dis: dict[str, list[tuple[str, str]]] | None = None
+    if matched_pairs_df is not None and matched_pairs_df.height > 0:
+        matched_by_dis = defaultdict(list)
+        for row in matched_pairs_df.select(["disease_id", "benefit_drug_id", "harm_drug_id"]).iter_rows():
+            matched_by_dis[str(row[0])].append((str(row[1]), str(row[2])))
+
+    csv_rows: list[dict[str, Any]] = []
+    for model_label, jsonl_path in pred_paths.items():
+        errs, _ = validate_file(jsonl_path, candidate_pool=pool_set, strict_pool=False)
+        if errs:
+            raise ValueError(f"Baseline file {jsonl_path} failed schema validation: {errs[:5]}")
+        preds_df = pl.read_ndjson(jsonl_path)
+
+        for tier in harm_tiers:
+            harm_by_dis: dict[str, set[str]] = defaultdict(set)
+            tier_df = sets_df.filter((pl.col("label") == "harm") & (pl.col("tier") == int(tier)))
+            for row in tier_df.select(["disease_id", "drug_id"]).iter_rows():
+                dis_id, drg_id = str(row[0]), str(row[1])
+                if pool_set is None or drg_id in pool_set:
+                    harm_by_dis[dis_id].add(drg_id)
+
+            eligible_now = {d for d in (set(benefit_by_dis) & set(harm_by_dis)) if benefit_by_dis[d] and harm_by_dis[d]}
+            if not eligible_now:
+                continue
+
+            res = evaluate_predictions(
+                preds_df=preds_df,
+                benefit_by_disease=benefit_by_dis,
+                harm_by_disease=harm_by_dis,
+                drug_degrees=degree_subset,
+                matched_pairs_by_disease=matched_by_dis,
+                n_draws=n_draws,
+                n_boot=n_boot,
+                seed=seed,
+            )
+            for scope in ("normalized_recovery", "benchmark_score"):
+                for metric_name, vals in res[scope].items():
+                    csv_rows.append(
+                        {
+                            "model": model_label,
+                            "tier": f"tier_{tier}",
+                            "scope": scope,
+                            "metric": metric_name,
+                            "mean": vals["mean"],
+                            "ci_lo": vals["ci_lo"],
+                            "ci_hi": vals["ci_hi"],
+                            "n_diseases": vals["n"],
+                            "coverage": res["coverage"],
+                        }
+                    )
+
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = ["model", "tier", "scope", "metric", "mean", "ci_lo", "ci_hi", "n_diseases", "coverage"]
+    with out_csv.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(csv_rows)
+    return csv_rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run M6 trivial graph baselines on train_subgraph.")
     parser.add_argument("--train-edges", type=Path, required=True, help="Path to train_subgraph/edges.parquet")
-    parser.add_argument("--diseases", type=Path, required=True, help="Text file of eligible test disease IDs")
-    parser.add_argument("--pool", type=Path, required=True, help="Text file of candidate test drug IDs")
+    parser.add_argument("--diseases", type=Path, default=None, help="Text file of eligible test disease IDs")
+    parser.add_argument("--pool", type=Path, default=None, help="Text file of candidate test drug IDs")
+    parser.add_argument("--sets", type=Path, default=None, help="Optional data/harm_benefit_sets.parquet")
+    parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
+    parser.add_argument("--matched-pairs", type=Path, default=None, help="Optional data/matched_pairs_v1.parquet")
+    parser.add_argument("--harm-tiers", type=int, nargs="+", default=[1])
     parser.add_argument("--out-dir", type=Path, default=Path("results/preds"))
+    parser.add_argument("--out-csv", type=Path, default=Path("results/baselines.csv"))
     parser.add_argument("--split-id", type=str, default="test_v1")
     args = parser.parse_args()
 
     edges_df = pl.read_parquet(args.train_edges)
-    diseases = [x.strip() for x in args.diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
-    pool = [x.strip() for x in args.pool.read_text(encoding="utf-8").splitlines() if x.strip()]
+    if args.sets is not None and args.splits is not None:
+        diseases, pool = load_targets_from_parquet(args.sets, args.splits, split_name=args.split_name)
+    elif args.diseases is not None and args.pool is not None:
+        diseases = load_id_list(args.diseases)
+        pool = load_id_list(args.pool)
+    else:
+        parser.error("Provide either (--sets and --splits) or (--diseases and --pool).")
+
+    if args.splits is not None:
+        splits_df = pl.read_parquet(args.splits)
+        held_out = set(splits_df.filter(pl.col("split").is_in(["cal", "test"]))["drug_id"].cast(pl.String).to_list())
+        drg_dis_rows = edges_df.filter(pl.col("label") == "DRG-DIS").select(["from", "to", "label"]).iter_rows(named=True)
+        assert_no_drg_dis_leakage(drg_dis_rows, held_out)
 
     gb = GraphBaselines(edges_df)
-    write_predictions_jsonl(gb.score_degree_prior(diseases, pool, args.split_id), args.out_dir / "degree.jsonl")
-    write_predictions_jsonl(gb.score_network_proximity(diseases, pool, args.split_id), args.out_dir / "proximity.jsonl")
-    write_predictions_jsonl(gb.score_pathcount(diseases, pool, args.split_id), args.out_dir / "pathcount.jsonl")
+    pred_paths = {
+        "degree_prior": args.out_dir / "degree.jsonl",
+        "network_proximity": args.out_dir / "proximity.jsonl",
+        "pathcount_2hop": args.out_dir / "pathcount.jsonl",
+    }
+    write_predictions_jsonl(gb.score_degree_prior(diseases, pool, args.split_id), pred_paths["degree_prior"])
+    write_predictions_jsonl(gb.score_network_proximity(diseases, pool, args.split_id), pred_paths["network_proximity"])
+    write_predictions_jsonl(gb.score_pathcount(diseases, pool, args.split_id), pred_paths["pathcount_2hop"])
+
+    for p in pred_paths.values():
+        errs, _ = validate_file(p, candidate_pool=set(pool), strict_pool=False)
+        if errs:
+            raise ValueError(f"Generated baseline file {p} failed validation: {errs[:5]}")
+
+    if args.sets is not None:
+        sets_df = pl.read_parquet(args.sets)
+        mp_df = pl.read_parquet(args.matched_pairs) if args.matched_pairs is not None else None
+        evaluate_baselines_to_csv(
+            pred_paths=pred_paths,
+            sets_df=sets_df,
+            drug_degrees=gb.drug_degree,
+            out_csv=args.out_csv,
+            candidate_pool=pool,
+            matched_pairs_df=mp_df,
+            harm_tiers=args.harm_tiers,
+        )
 
 
 if __name__ == "__main__":
