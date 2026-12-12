@@ -1,6 +1,6 @@
 # Monitoring, Stage-Gate Checklists, Risks & Improvement Backlog
 
-*Last synced with `develop` at commit `97b7942` (plus `M0` Gate 1 closure, 2026-12-12). Scope: [project.md](../../project.md) plan v2.*
+*Last synced with `develop` at commit `4bb6c6a` (plus `M0` Gate 1 closure, 2026-12-12). Scope: [project.md](../../project.md) plan v2.*
 
 ## 1. Active Blockers & Critical Path
 
@@ -8,9 +8,10 @@
 |---|---|---|---|
 | **Tier 2 cutoff not final (`DEC-009`)**: the first `M4b` run with 1 shared target gave a Tier 2 several times larger than Tier 1; the current default is 2 | `M4b` freeze v1, `M4c`, `M7` matched pairs | **B + A** | A reports Tier 2 precision per shared-target stratum (`M4c`); B picks the cutoff and freezes sets v1. Tier 1 and the benefit set are already stable, so `M7` clustering need not wait |
 | **Matched-pair grouping undecided (`DEC-006`)**: no `atc` field (`has_atc = 0`) | `M7` matched pairs, `M11` probe | **A + B** | Choose external WHO ATC map or primary-target/scaffold fallback and log it |
-| **`DRG-DRG` leak path via `PARENT` (`DEC-010`)**: inventory run 2026-12-12 (`results/drg_drg_inventory.json`): 1,344,922 edges = `SYNERGISTIC_INTERACTION` 1,341,086 (DrugBank interaction text; no indication content) + `PARENT` 3,836 (OpenTargets molecule hierarchy). Of the 1,293 `PARENT` pairs where both drugs have benefit diseases, 1,292 share at least one, so a held-out drug whose parent is in `train` inherits its indications | `M7` clustering, `M8`, `M10` (LLM context renders `drug --[PARENT]--> parent --[INDICATION]--> disease`) | **B + C** | **Signed off (B + C):** force `PARENT`-linked drugs into one cluster/split in `M7` and report zero `PARENT` edges bridging `train` and `cal`/`test` in `check_leakage.py`; keep `SYNERGISTIC_INTERACTION` for `M8` (`--drop-all-drg-drg` fallback ready in `train.py`); in `M10` render neutrally as `DRUG_INTERACTION` or drop `DRG-DRG` from LLM context |
-| **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv` live only on B's Drive** | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Share Drive access now (`set_stats.csv` is now committed); export notebooks to `src/data/` scripts |
-| **A's clinical checks not started** (`M4c`, `M9` 50-row check) | Freeze of sets v1, `M9` export | **A** | Fill `validation_sample_for_A.csv` and `docs/id_map_check.csv` |
+| **`DRG-DRG` leak path via `PARENT` (`DEC-010`)**: inventory run 2026-12-12 (`results/drg_drg_inventory.json`): 1,344,922 edges = `SYNERGISTIC_INTERACTION` 1,341,086 (DrugBank interaction text; no indication content) + `PARENT` 3,836 (OpenTargets molecule hierarchy). Of the 1,293 `PARENT` pairs where both drugs have benefit diseases, 1,292 share at least one, so a held-out drug whose parent is in `train` inherits its indications | `M7` (done), `M8`, `M10` (LLM context renders `drug --[PARENT]--> parent --[INDICATION]--> disease`) | **B + C + D** | **`M7` part DONE:** `PARENT` drugs share a split and `results/leakage_report.json` shows 0 of 3,836 `PARENT` edges bridging `train` and held-out drugs. **Still open (D, `M10`):** render `SYNERGISTIC_INTERACTION` neutrally as `DRUG_INTERACTION` or drop `DRG-DRG` from LLM context, and never print `PARENT` paths. Signed off (B + C): keep `SYNERGISTIC_INTERACTION` for `M8` (`--drop-all-drg-drg` fallback ready in `train.py`); in `M10` render neutrally as `DRUG_INTERACTION` or drop `DRG-DRG` from LLM context |
+| **Indication-like edges on held-out drugs (`DEC-013`)**: after `M7`, 440 `DRG-PHE:INDICATION`, 111 `DRG-PHE:OFF_LABEL_USE` and 31 `DRG-BPO:INDICATION` edges still touch `cal`/`test` drugs in `train_subgraph/` (the spec keeps `DRG-PHE`) | `M8`, `M10`, `M11` (all read `train_subgraph/`) | **B + C + A** | Decide whether to strip them (one line in `build_train_subgraph`, then re-run `M7`, which takes about 1 minute) before any final model run |
+| **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv`**: the whole `cure_or_cause` Drive folder is now shared with the team and `set_stats.csv` is committed. Still a risk: the data files live only on Drive (no versioned copy) | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Keep the Drive folder as the shared source; record `parquet_sha256` (in `set_stats.csv`) whenever sets change; export notebooks to `src/data/` scripts |
+| **A's clinical checks not started** (no `docs/validation_*` file in the repo; `docs/id_map_check.csv` `verdict` empty, 0 of 50). **`M4c` is the one blocking Gate 2** (Tier 2 cutoff and sets v1 freeze); `M9` ID check blocks only the final TxGNN export | Freeze of sets v1 (`M4c`), `M9` export | **A** | Fill the `validation_sample_for_A.csv` verdicts and report Tier 2 precision per shared-target stratum (`M4c`); fill `docs/id_map_check.csv` (`M9`). If A is unreachable, fall back to B's own 20-row review of the Tier 2 strata so sets v1 can freeze |
 | **GPU budget for the `M8` grid** (3 modes × 3 seeds, + optional `blind`) on a 6 GB card | `M8` | **C** | Smoke-test on CPU; run on Colab; use the seed-reduction fallback below |
 
 **Resolved:** `M1b` taxonomy (DEC-004/005 settled in `harm_taxonomy.md`), `M2a` TxGNN go/no-go (conditional go), `M2b` Qwen3-8B feasibility (go), notebook-to-`src/` duplication for `M4b` (code lives in `src/data/build_sets.py`).
@@ -35,8 +36,9 @@
 - [ ] `DEC-009` locked; `data/harm_benefit_sets.parquet` frozen as v1 (`M4b`, B)
 - [ ] `docs/validation_sheet.csv` & `docs/validation_summary.md` with Tier 2 precision per stratum (`M4c`, A)
 - [x] `src/eval/run.py` CLI + tier/area/degree breakdowns (`M5`, B)
-- [x] `DEC-010` agreed (signed off by B + C; pending implementation in `M7`/`M10`); [ ] `DEC-006` resolved
-- [ ] `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json` (`M7`, B + A)
+- [x] `DEC-010` agreed (signed off by B + C); implemented in `M7` (0 bridging `PARENT` edges); [ ] `M10` rendering still to do (D); [ ] `DEC-006` resolved
+- [x] `data/splits_v1.parquet`, `data/train_subgraph/`, `results/leakage_report.json` (all checks pass), `results/split_stats.csv` (`M7`, B; `DEC-012`)
+- [ ] `data/matched_pairs_v1.parquet` (`M7`, B + A; needs `DEC-006`); [ ] `DEC-013` decided
 - [ ] `results/baselines.csv` & baseline JSONLs validated (`M6`, C)
 
 ### Gate 3 (End of Stage 3: predictions frozen)
@@ -58,7 +60,8 @@
 |---|---|---|---|
 | **Notebook portability & drift** | `B/01`, `B/02` use Colab Drive paths. `B/03` embeds a **copy** of `src/data/taxonomy.py` and `build_sets.py` via `%%writefile`; if the repo files change, the notebook silently runs stale code | Export `audit.py` / `build_subgraph.py` / `build_sets` as CLI scripts with `--data-dir`; until then, regenerate `B/03` after every change to those files | B |
 | **KGE ablation modes (`M8`)** | `--ablation-mode {blind,undirected,typed,harm_aware}`, hard negatives, leakage guard, and CPU smoke test implemented & verified (`dbb4936`) | Run 3-seed GPU grid after Gate 2 closes | C |
-| **`DRG-DRG` leakage** | Inventory complete (`results/drg_drg_inventory.json`, `inventory_drg_drg.py`); `DEC-010` signed off | Enforce `PARENT` cluster merging in `M7` and report bridging `PARENT` count in `check_leakage.py` | B / C |
+| **`DRG-DRG` leakage** | Done: `PARENT` clusters merged in `M7`; `check_leakage.py` reports 0 of 3,836 `PARENT` edges bridging `train` and held-out drugs | None; keep `check_leakage.py` in the freeze checklist | B / C |
+| **Indication-like non-`DRG-DIS` edges on held-out drugs (`DEC-013`)** | 440 `DRG-PHE:INDICATION`, 111 `DRG-PHE:OFF_LABEL_USE`, 31 `DRG-BPO:INDICATION` edges still touch `cal`/`test` drugs in `train_subgraph/` | Decide: strip them (one line in `build_train_subgraph`, then re-run `M7`) or keep and report a sensitivity run | B / C / A |
 | **`KG-RandomText` regime** | Not implemented | Length-matched control in `serialize.py`/`prompts.py`; test that token length matches `undirected` per pair | D |
 | **`KG-Signed` leakage** | Signed context includes `DRG-PHE` edges, 8,278 of which are `CONTRAINDICATION` | A checks they do not reveal disease-level harm; exclude or report separately | A / D |
 | **LLM sampler & logging (`M11`)** | No stratified disease sampler or `llm_run_log.md` | Add both; verify identical `(disease, drug)` coverage across regimes | D |

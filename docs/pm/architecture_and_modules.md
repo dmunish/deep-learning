@@ -72,8 +72,11 @@ flowchart TD
 Single loader for subgraph/sets/splits/pairs parquet and `properties` parsing; base dir from `--data-dir` or `CURE_DATA_DIR`.
 
 #### `M7` — Splits, `train_subgraph`, Matched-Pair Probe (`src/data/build_splits.py`, `src/data/check_leakage.py`)
-* **Outputs:** `data/splits_v1.parquet` (`drug_id`, `split`, `cluster_id`, `seed`); `data/train_subgraph/{nodes,edges}.parquet` (all `DRG-DIS` edges of `cal`/`test` drugs stripped); `data/matched_pairs_v1.parquet` (`disease_id`, `benefit_drug_id`, `harm_drug_id`, `tier`, `degree_bin`, `match_basis`); `results/leakage_report.json`, `results/split_stats.csv`.
-* **Leakage report must include:** max Tanimoto(test, train), zero `cal`/`test` `DRG-DIS` edges in `train_subgraph/`, and **the relation types of every remaining edge touching a `cal`/`test` drug** (notably `DRG-DRG`, `DEC-010`).
+* **Status:** splits, `train_subgraph/` and the leakage report are done (`DEC-012`); matched pairs are not built (need `DEC-006`).
+* **Method:** drugs are linked when Morgan(r2, 2048) Tanimoto >= 0.60 and when joined by a `DRG-DRG` `PARENT` edge; each connected component is one cluster (so max cross-split similarity < 0.60 holds by construction, unlike plain Butina). Whole clusters go 60/20/20 (seed 42). Clusters with no structured drug are `train`-only; a structure-less `PARENT` child moves with its structured parent.
+* **CLI:** `python -m src.data.build_splits --subgraph-dir <M4a dir> --out-dir data --sets data/harm_benefit_sets.parquet` then `python -m src.data.check_leakage --splits data/splits_v1.parquet --train-subgraph data/train_subgraph --subgraph-dir <M4a dir>` (about 1 minute each).
+* **Outputs:** `data/splits_v1.parquet` (`drug_id`, `split`, `cluster_id`, `seed`, `has_smiles`, `forced_train`); `data/train_subgraph/{nodes,edges}.parquet` (all `DRG-DIS` edges of `cal`/`test` drugs stripped); `data/matched_pairs_v1.parquet` (`disease_id`, `benefit_drug_id`, `harm_drug_id`, `tier`, `degree_bin`, `match_basis`); `results/leakage_report.json`, `results/split_stats.csv`.
+* **Leakage report (5 checks, CLI exits 1 on any failure):** max Tanimoto test/cal vs train < 0.60; zero `cal`/`test` `DRG-DIS` edges in `train_subgraph/`; zero `PARENT` edges bridging `train` and held-out drugs; no cluster spans two splits; only `DRG-DIS` edges were removed. It also lists **the relation types of every remaining edge touching a `cal`/`test` drug** (this is how `DEC-013` was found).
 * **Open decision:** `DEC-006` (matched-pair grouping; no ATC in v3.2).
 
 #### `M6` — Heuristics (`src/models/baselines.py`)

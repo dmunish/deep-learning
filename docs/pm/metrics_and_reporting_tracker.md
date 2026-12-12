@@ -42,8 +42,18 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `results/set_stats.csv` | Harm pairs (any tier) / pairs in more than one tier | `53,823` / `35` | Observed |
 | `results/set_stats.csv` | `harm_benefit_sets.parquet` sha256 | `7bdf41e4…d87cf` (full hash in the CSV) | Observed; confirms which parquet the stats describe |
 | `docs/validation_summary.md` | Clinical precision: `INDICATION`, Tier 1, **Tier 2 per shared-target stratum (2 / 3–4 / 5+)**, Tier 3 | `PENDING (M4c)` | A to fill from `validation_sample_for_A.csv`; decides `DEC-009` |
-| `results/split_stats.csv` | `train` / `cal` / `test` drugs & clusters; eligible test diseases; matched pairs | `PENDING (M7)` | Not started |
-| `results/leakage_report.json` | Max test-vs-train Tanimoto; test `DRG-DIS` edges in `train_subgraph` (`must be 0`); relation types on edges touching `cal`/`test` drugs (`DEC-010`) | `PENDING (M7)` | Blocked on `M7` |
+| `results/split_stats.csv` | Drugs in `train` / `cal` / `test` (seed 42, 60/20/20 of assignable drugs, `train_only` policy) | `12,898` / `2,426` / `2,423` | Observed |
+| `results/split_stats.csv` | Clusters total / largest cluster (drugs, % of all drugs) | `11,238` / `192` (`1.08%`) | Observed |
+| `results/split_stats.csv` | Drugs with / without a usable SMILES; forced `train`-only drugs | `9,881` / `7,866`; `5,627` | Observed |
+| `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 1 (all / with >= 3 benefit and >= 3 harm) | `188` / `187` (`77` / `84`) | Observed |
+| `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 2 (all / >= 3 each) | `549` / `626` (`332` / `423`) | Observed |
+| `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 3 (all / >= 3 each) | `11` / `11` (`1` / `4`) | Observed; confirms Tier 3 is appendix-only |
+| `results/split_stats.csv` | Matched pairs (`matched_pairs_v1.parquet`) | `PENDING (M7, DEC-006)` | Not built yet |
+| `results/leakage_report.json` | Max Tanimoto test vs train / cal vs train / test vs cal (threshold `0.60`) | `0.598` / `0.597` / `0.596` | Observed; all `< 0.60` |
+| `results/leakage_report.json` | `DRG-DIS` edges on `cal`/`test` drugs in `train_subgraph` (must be 0) | `0` | Observed |
+| `results/leakage_report.json` | `PARENT` edges bridging `train` and held-out drugs (must be 0) / total `PARENT` edges | `0` / `3,836` | Observed (`DEC-010`) |
+| `results/leakage_report.json` | Held-out drugs without a SMILES (travel with a structured `PARENT` relative) | `930` | Observed |
+| `results/leakage_report.json` | Indication-like non-`DRG-DIS` edges still on held-out drugs: `DRG-PHE:INDICATION` / `DRG-PHE:OFF_LABEL_USE` / `DRG-BPO:INDICATION` | `440` / `111` / `31` | Observed; see `DEC-013` |
 | `results/id_map_coverage.json` & `docs/id_map_check.csv` | TxGNN mapped test disease % / drug % / 50-pair precision | `PENDING (M9)` | Coverage JSON exists for the full ID map; test-pool coverage and A's 50-row precision pending |
 
 ---

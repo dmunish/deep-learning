@@ -1,0 +1,98 @@
+{
+  "passed": true,
+  "n_drugs": {
+    "train": 12898,
+    "cal": 2426,
+    "test": 2423
+  },
+  "heldout_drugs_without_smiles": 930,
+  "checks": {
+    "max_tanimoto": {
+      "passed": true,
+      "threshold": 0.6,
+      "fingerprint": "morgan_r2_2048bit",
+      "test_vs_train": {
+        "max_similarity": 0.5984251968503937,
+        "pair": [
+          "CHEMBL236297",
+          "CHEMBL444633"
+        ],
+        "n_a": 1975,
+        "n_b": 5962
+      },
+      "cal_vs_train": {
+        "max_similarity": 0.5974025974025974,
+        "pair": [
+          "CHEMBL281948",
+          "CHEMBL388978"
+        ],
+        "n_a": 1944,
+        "n_b": 5962
+      },
+      "test_vs_cal": {
+        "max_similarity": 0.5964912280701754,
+        "pair": [
+          "CHEMBL1201151",
+          "CHEMBL2106236"
+        ],
+        "n_a": 1975,
+        "n_b": 1944
+      }
+    },
+    "no_drg_dis_for_heldout": {
+      "passed": true,
+      "n_leaking_edges": 0,
+      "examples": []
+    },
+    "parent_edges_do_not_bridge": {
+      "passed": true,
+      "n_parent_edges_total": 3836,
+      "n_parent_edges_bridging_train_and_heldout": 0
+    },
+    "clusters_not_split": {
+      "passed": true,
+      "n_clusters_spanning_splits": 0,
+      "examples": []
+    },
+    "only_drg_dis_removed": {
+      "passed": true,
+      "edges_removed_by_label": {
+        "DRG-DIS": 25143
+      }
+    }
+  },
+  "relation_types_on_edges_touching_heldout_drugs": {
+    "DRG-DRG:SYNERGISTIC_INTERACTION": 769163,
+    "DRG-GEN:TARGET": 4022,
+    "DRG-PHE:CONTRAINDICATION": 3917,
+    "DRG-GEN:ENZYME": 2068,
+    "DRG-GEN:INHIBITOR": 1736,
+    "DRG-DRG:PARENT": 1529,
+    "DRG-PHE:ASSOCIATED_WITH": 1348,
+    "DRG-GEN:TRANSPORTER": 1269,
+    "DRG-GEN:ANTAGONIST": 652,
+    "DRG-GEN:BLOCKER": 625,
+    "DRG-GEN:AGONIST": 589,
+    "DRG-PHE:INDICATION": 440,
+    "DRG-GEN:POSITIVE_ALLOSTERIC_MODULATOR": 408,
+    "DRG-GEN:CARRIER": 339,
+    "DRG-PHE:OFF_LABEL_USE": 111,
+    "DRG-GEN:STABILISER": 108,
+    "DRG-GEN:MODULATOR": 82,
+    "DRG-GEN:POSITIVE_MODULATOR": 71,
+    "DRG-GEN:PARTIAL_AGONIST": 43,
+    "DRG-GEN:ACTIVATOR": 39,
+    "DRG-BPO:INDICATION": 31,
+    "DRG-GEN:RELEASING_AGENT": 23,
+    "DRG-GEN:NEGATIVE_ALLOSTERIC_MODULATOR": 18,
+    "DRG-GEN:INVERSE_AGONIST": 15,
+    "DRG-GEN:OPENER": 11,
+    "DRG-GEN:SUBSTRATE": 10,
+    "DRG-GEN:BINDING_AGENT": 9,
+    "DRG-GEN:RNAI_INHIBITOR": 2,
+    "DRG-GEN:OTHER": 2,
+    "DRG-GEN:ANTISENSE_INHIBITOR": 2,
+    "DRG-GEN:DEGRADER": 1,
+    "DRG-GEN:CROSS_LINKING_AGENT": 1
+  }
+}

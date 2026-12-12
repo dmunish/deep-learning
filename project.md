@@ -123,7 +123,7 @@ For each disease *d* in the OptimusKG v3.2 LCC drug-centric subgraph:
 
 ## 2.2 Leakage-safe splits & matched-pair probe (`M7`)
 
-1. Compute Morgan fingerprints (radius 2, 2048 bits) via RDKit on drug SMILES; Butina-cluster at Tanimoto threshold `0.60` (fallback grouping by primary target or external WHO ATC if SMILES absent, else singleton cluster).
+1. Compute Morgan fingerprints (radius 2, 2048 bits) via RDKit on drug SMILES; link two drugs when Tanimoto >= `0.60` and also link every `DRG-DRG` `PARENT` pair; each connected component is one cluster (`DEC-012`; unlike plain Butina this guarantees max Tanimoto(test, train) < 0.60). A cluster with no structured drug is `train`-only; a structure-less `PARENT` child moves with its structured parent.
 2. Assign **whole clusters** to `train` (~60%), `cal` (~20%), `test` (~20%) with seed `42`.
 3. Strip all `DRG-DIS` edges for `cal` and `test` drugs to build `data/train_subgraph/` (keeping their `DRG-GEN` and `DRG-PHE` edges).
 4. Automated check (`src/data/check_leakage.py`): verify max Tanimoto(test, train) < threshold and `0` `cal`/`test` `DRG-DIS` edges in `data/train_subgraph/`; also report the relation types of every remaining edge touching a `cal`/`test` drug (notably `DRG-DRG`) so no indication-encoding relation survives (`DEC-010`).
@@ -283,9 +283,9 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 - **Owner:** B, reviewed by A (`matched_pairs_v1`).
 - **Steps:**
   1. Resolve `DEC-006` (primary target / scaffold fallback or external WHO ATC mapping since `has_atc = 0`).
-  2. Cluster SMILES via RDKit Morgan fingerprints (`radius=2, 2048 bits`, Butina Tanimoto `0.60`), assign whole clusters `60/20/20` (`train`/`cal`/`test`, seed `42`).
-  3. Strip all `cal`/`test` `DRG-DIS` edges from `data/train_subgraph/`.
-  4. Verify zero leakage via `src/data/check_leakage.py` $\to$ `results/leakage_report.json`.
+  2. Cluster drugs as connected components of Tanimoto >= `0.60` (`radius=2, 2048 bits`) plus `PARENT` links (`DEC-012`), assign whole clusters `60/20/20` (`train`/`cal`/`test`, seed `42`). **Done** (`src/data/build_splits.py`).
+  3. Strip all `cal`/`test` `DRG-DIS` edges from `data/train_subgraph/`. **Done.**
+  4. Verify zero leakage via `src/data/check_leakage.py` $\to$ `results/leakage_report.json`. **Done, all checks pass.** Open: `DEC-013` (indication-like `DRG-PHE`/`DRG-BPO` edges still touch held-out drugs).
   5. Build `data/matched_pairs_v1.parquet` (degree-bin + class/target matched `(b, h)` pairs per eligible test disease); A spot-checks 30 pairs.
 - **Deliverables:** `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json`, `results/split_stats.csv`.
 
@@ -397,18 +397,18 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 
 # Part 6: Progress Tracker
 
-*Last synced with branch `develop` at commit `c109802` (2026-12-12).*
+*Last synced with branch `develop` at commit `4bb6c6a` (2026-12-12); local `develop` equals `origin/develop`.*
 
 ## 6.1 Branch & Gate Summary
 
 - **`main` (`5a90d8f`):** Holds early Stage 1/2 files (`M1a`, `M3`, `M4a`, `M5` core). **Needs merge from `develop` once Gate 2 stabilizes.**
-- **`develop` (`c109802`, 1 commit ahead of `origin/develop`):** Holds `M1b`, `M2a`/`M2b`, `M4b` code, `M6`/`M8`/`M9`/`M10`/`M11`/`M14` implementations, PM docs, and `src/test/`.
+- **`develop` (`4bb6c6a`):** Holds `M0`, `M1b`, `M2a`/`M2b`, `M4b` (code + `results/set_stats.csv`), `M5` (metrics + `src/eval/run.py`), `M6`/`M8`/`M9`/`M10`/`M11`/`M14` implementations, the `DRG-DRG` inventory (`DEC-010`), PM docs, and `src/test/` (all feature branches are merged in). Open PRs #2 and #3 against `main` duplicate content already on `develop` and are stale.
 
 | Gate | Status | Notes |
 |---|---|---|
 | **Gate 1 (Stage 1)** | **DONE** | `M0`, `M1a`, `M1b`, `M2a`, `M2b`, `M3` complete (incl. `docs/primer_notes.md`). |
-| **Gate 2 (Stage 2)** | **IN PROGRESS (Critical Path)** | `M4a` & `M5` core done; `M4b` code committed locally (`c109802`); `M4c`, `M5` CLI, `M7`, and final `M6` run remaining. |
-| **Gate 3 (Stage 3)** | **CODE READY / RUNS BLOCKED** | Runners for `M6`, `M8`, `M9`, `M10`, `M11` exist; `M8` needs polarity-ablation flags; all final runs wait on Gate 2. |
+| **Gate 2 (Stage 2)** | **IN PROGRESS (Critical Path)** | `M4a`, `M4b` (run done, `set_stats.csv` committed) and `M5` (metrics + CLI) done. **Blocked on A:** `M4c` clinical validation (fixes the Tier 2 cutoff, `DEC-009`, and freezes sets v1) and `DEC-006` (matched-pair grouping). B: `M7` splits, `train_subgraph/` and leakage report are done (matched pairs wait on `DEC-006`); next is the final `M6` run. |
+| **Gate 3 (Stage 3)** | **CODE READY / RUNS BLOCKED** | Runners for `M6`, `M8` (all four ablation modes implemented), `M9`, `M10`, `M11` exist; all final runs wait on Gate 2. |
 | **Gate 4 (Stage 4)** | **CRC CORE READY / BLOCKED** | `src/safety/crc.py` core & synthetic tests done; CLI & real runs wait on `M12`. |
 | **Stage 5 (Paper)** | **NOT STARTED** | Waits on Gate 4 (methods sections can start early). |
 
@@ -423,13 +423,13 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 | **M2b** | Qwen3-8B feasibility | D | `DONE` | `src/models/llm/{download_hf_gguf,score_yes_no}.py`, `results/m2b_qwen3_feasibility.json`, `docs/feasibility.md` | Verdict: **GO** (`73.38 q/min` on RTX 3050) |
 | **M3** | Prediction schema & validator | C | `DONE` | `docs/prediction_schema.md`, `src/eval/validate_predictions.py`, `src/test/test_validate_predictions.py` | — |
 | **M4a** | Drug-centric subgraph | B | `DONE` | `B/02_m4_subgraph_and_sets.ipynb`, `results/subgraph_stats.json` | Optional refactor into `src/data/build_subgraph.py` |
-| **M4b** | Benefit/harm sets | B | `RUN_DONE` | `src/data/build_sets.py`, `B/03_m4b_benefit_harm_sets.ipynb` (with run outputs), `src/test/test_build_sets.py`, `DEC-007..009` | Push `c109802`, copy `results/set_stats.csv` from Drive, send parquet + stratified `validation_sample_for_A.csv` to A, finalize `DEC-009` from A's per-stratum Tier 2 precision, freeze v1 |
-| **M4c** | Clinical validation | A | `NOT_STARTED` | Stratified sample exported by `B/03` (50 Tier 3, 20 Tier 1, 20 benefit, 30 Tier 2 = 10 each from 2 / 3-4 / 5+ shared targets) | Produce `docs/validation_sheet.csv` & `docs/validation_summary.md`, **with Tier 2 precision per shared-target stratum** (picks the `DEC-009` cutoff) |
-| **M5** | Metrics suite & CLI | B | `PARTIAL` | `src/eval/metrics.py`, `src/test/test_metrics.py` | Implement `src/eval/run.py` CLI + tier/area/degree breakdown flags |
+| **M4b** | Benefit/harm sets | B | `RUN_DONE` | `src/data/build_sets.py`, `B/03_m4b_benefit_harm_sets.ipynb` (with run outputs), `results/set_stats.csv`, `src/test/test_build_sets.py`, `DEC-007..009` | Sample and parquet shared with the team via Drive; finalize `DEC-009` from A's per-stratum Tier 2 precision, then freeze v1 |
+| **M4c** | Clinical validation | A | `NOT_STARTED` | Stratified sample exported by `B/03` (50 Tier 3, 20 Tier 1, 20 benefit, 30 Tier 2 = 10 each from 2 / 3-4 / 5+ shared targets); no `docs/validation_*` file in the repo yet | **BLOCKING Gate 2.** Produce `docs/validation_sheet.csv` & `docs/validation_summary.md`, **with Tier 2 precision per shared-target stratum** (picks the `DEC-009` cutoff) |
+| **M5** | Metrics suite & CLI | B | `DONE` | `src/eval/metrics.py`, `src/eval/run.py`, `src/test/test_metrics.py`, `src/test/test_eval_run.py` | Runs for real once `M7` produces `splits_v1.parquet` |
 | **M6** | Graph baselines (S1) | C | `CODE_READY` | `src/models/baselines.py`, `src/data/target_loader.py`, `src/test/test_baselines.py` | Run on frozen Gate 2 splits $\to$ `results/preds/*.jsonl`, `results/baselines.csv` |
-| **M7** | Splits & matched pairs | B (+A) | `NOT_STARTED` | — | Resolve `DEC-006`, build `splits_v1.parquet`, `train_subgraph/`, `matched_pairs_v1.parquet`, `check_leakage.py` |
-| **M8** | KGE polarity ablation (S3) | C | `PARTIAL` | `src/models/kge/{train,log_utils}.py`, `src/test/test_kge*.py` | Inventory `DRG-DRG` relations (`DEC-010`); add `--ablation-mode {blind,undirected,typed,harm_aware}` per Table 2.4a + per-mode vocabulary test + leakage guard; run GPU training after Gate 2 |
-| **M9** | TxGNN map & export (S2) | C (+A) | `PARTIAL` | `src/models/txgnn/{build_id_map,infer,sample_id_map}.py`, `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json` | A's 50-row spot check (`docs/id_map_check.csv`), then export `results/preds/txgnn.jsonl` after Gate 2 |
+| **M7** | Splits & matched pairs | B (+A) | `PARTIAL` | `src/data/build_splits.py`, `src/data/check_leakage.py`, `src/test/test_build_splits.py`, `src/test/test_check_leakage.py`, `results/split_stats.csv`, `results/leakage_report.json` (all checks pass), `DEC-012`; `data/splits_v1.parquet` and `data/train_subgraph/` exist locally (gitignored, share via Drive) | `DEC-006`, then `data/matched_pairs_v1.parquet` (A spot-checks 30 pairs); decide `DEC-013` (strip indication-like `DRG-PHE`/`DRG-BPO` edges?) and re-run if yes |
+| **M8** | KGE polarity ablation (S3) | C | `CODE_READY` | `src/models/kge/{train,log_utils}.py` (`--ablation-mode {blind,undirected,typed,harm_aware}`, hard negatives, leakage guard), `src/test/test_kge*.py`, `DEC-010` signed off | GPU training after Gate 2 and user OK |
+| **M9** | TxGNN map & export (S2) | C (+A) | `PARTIAL` | `src/models/txgnn/{build_id_map,infer,sample_id_map}.py`, `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `docs/id_map_check.csv` (50 rows, `verdict` column empty) | A fills the `verdict` column (0 of 50 filled), then export `results/preds/txgnn.jsonl` after Gate 2 |
 | **M10** | KG-context serializer | D | `PARTIAL` | `src/models/llm/{serialize,prompts}.py`, `src/test/test_serialize.py` | Add length-matched `KG-RandomText` regime; generate `results/prompt_examples.md` for A's sign-off (incl. `KG-Signed` leakage check on `DRG-PHE` `CONTRAINDICATION`); token-budget test (`num_ctx=2048`); deduplicate `_parse_props` |
 | **M11** | LLM inference (S4–S5) | D | `CODE_READY` | `src/models/llm/run_inference.py`, `src/test/test_phase3_runners.py` | Add stratified disease sampler & `llm_run_log.md`; run on GPU after Gate 2 |
 | **M12** | Master audit table | B | `NOT_STARTED` | — | Blocked on Gate 3 + `M5` `run.py` |
@@ -441,7 +441,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 | **M18** | Verification & `v1.0` | All (B) | `NOT_STARTED` | — | Blocked on `M17` |
 
 ## 6.3 Immediate Next Checklist (To Close Gate 2)
-1. [ ] **B:** Push `c109802` to `origin/develop`, lock `DEC-009` (`min_shared_targets`), commit `results/set_stats.csv`, and share frozen `harm_benefit_sets.parquet` v1.
-2. [ ] **A:** Complete `M4c` (`docs/validation_sheet.csv`, `docs/validation_summary.md`), `M9` 50-row ID check (`docs/id_map_check.csv`), and agree `DEC-006` fallback with B.
-3. [ ] **B:** Implement `M5` `src/eval/run.py` CLI and `M7` (`splits_v1.parquet`, `train_subgraph/`, `matched_pairs_v1.parquet`, `check_leakage.py`).
-4. [ ] **C & D (parallel prep while Gate 2 finishes):** Add `M8` `--ablation-mode {undirected,typed,harm_aware}` (`C`), generate `M10` `results/prompt_examples.md` & wire `M14` CRC CLI (`D`).
+1. [ ] **B:** Lock `DEC-009` (`min_shared_targets`) once A's `M4c` is in, then freeze `harm_benefit_sets.parquet` v1. (Done already: pushed `c109802`, committed `results/set_stats.csv`, shared the Drive folder with the team.)
+2. [ ] **A (blocking):** Complete `M4c`
+3. [ ] **B:** `M5` `src/eval/run.py` CLI is done; `M7` splits, `train_subgraph/` and `results/leakage_report.json` are done; still to do for `M7`:
+4. [ ] **C & D (parallel prep while Gate 2 finishes; `M8` flags already done):**
