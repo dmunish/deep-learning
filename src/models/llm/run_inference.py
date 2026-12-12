@@ -23,7 +23,16 @@ from typing import Iterable, Sequence
 
 import polars as pl
 
-from src.data.taxonomy import parse_properties
+from src.data.io import (
+    add_data_dir_arg,
+    load_edges,
+    load_matched_pairs,
+    load_nodes,
+    parse_properties,
+    resolve_data_paths,
+    resolve_targets,
+)
+from src.eval.validate_predictions import validate_file
 from src.models.llm.prompts import VALID_REGIMES, RegimeName
 from src.models.llm.score_yes_no import QwenYesNoScorer
 from src.models.llm.serialize import KGContextSerializer
@@ -155,6 +164,11 @@ def run_regime_inference(
             pred_fh.write(json.dumps(pred_row) + "\n")
             written += 1
 
+    if written > 0:
+        errs, _ = validate_file(pred_out, strict_pool=False)
+        if errs:
+            raise ValueError(f"Generated LLM predictions '{pred_out}' failed M3 schema validation: {errs[:5]}")
+
     return {
         "regime": regime,
         "requested_pairs": len(pair_list),
@@ -163,67 +177,136 @@ def run_regime_inference(
     }
 
 
-def main() -> None:
+def _pairs_from_matched_parquet(
+    matched_path: Path,
+    *,
+    pair_split: str | None = "test",
+    pair_tier: int | None = None,
+) -> list[tuple[str, str]]:
+    mp = load_matched_pairs(matched_path)
+    if pair_split and "split" in mp.columns:
+        mp = mp.filter(pl.col("split") == pair_split)
+    if pair_tier is not None and "tier" in mp.columns:
+        mp = mp.filter(pl.col("tier") == int(pair_tier))
+
+    pairs: list[tuple[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for row in mp.iter_rows(named=True):
+        dis_id = row.get("disease_id")
+        if dis_id is None:
+            continue
+        for col in ("benefit_drug_id", "harm_drug_id"):
+            drg_id = row.get(col)
+            if drg_id is None:
+                continue
+            k = (str(dis_id), str(drg_id))
+            if k not in seen:
+                seen.add(k)
+                pairs.append(k)
+    return pairs
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run resume-safe M11 Qwen3-8B inference.")
-    parser.add_argument("--train-nodes", type=Path, required=True)
-    parser.add_argument("--train-edges", type=Path, required=True)
+    add_data_dir_arg(parser)
+    parser.add_argument("--train-nodes", type=Path, default=None)
+    parser.add_argument("--train-edges", type=Path, default=None)
     parser.add_argument("--diseases", type=Path, default=None)
     parser.add_argument("--pool", type=Path, default=None)
+    parser.add_argument("--sets", type=Path, default=None)
+    parser.add_argument("--splits", type=Path, default=None)
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
     parser.add_argument("--sample-diseases", type=int, default=0, help="If >0, stratified sample N diseases.")
+    parser.add_argument("--out-sampled-diseases", type=Path, default=None, help="Optional path to save sampled disease IDs.")
     parser.add_argument("--pairs-parquet", type=Path, default=None, help="Optional matched_pairs_v1.parquet")
+    parser.add_argument("--use-matched-pairs", action="store_true", help="Load matched_pairs_v1.parquet from --data-dir.")
+    parser.add_argument("--pair-split", type=str, default="test", help="Split filter for matched_pairs (`''` disables).")
+    parser.add_argument("--pair-tier", type=int, default=None, help="Optional tier filter for matched_pairs.")
     parser.add_argument("--regimes", nargs="+", choices=list(VALID_REGIMES), default=list(VALID_REGIMES))
     parser.add_argument("--model", type=str, default="qwen3-8b-hf")
+    parser.add_argument("--backend", choices=["ollama", "openai"], default="ollama")
+    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:11434")
     parser.add_argument("--num-ctx", type=int, default=2048)
     parser.add_argument("--no-drg-phe-contra", action="store_true", help="Exclude DRG-PHE CONTRAINDICATION in Signed.")
+    parser.add_argument("--no-drg-drg", action="store_true", help="Exclude DRG-DRG edges from KG context (DEC-010 fallback).")
     parser.add_argument("--split-id", type=str, default="test_v1")
     parser.add_argument("--raw-dir", type=Path, default=Path("results/llm_raw"))
     parser.add_argument("--pred-dir", type=Path, default=Path("results/preds"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    nodes_df = pl.read_parquet(args.train_nodes)
-    edges_df = pl.read_parquet(args.train_edges)
+    paths = resolve_data_paths(args.data_dir)
+    nodes_df = load_nodes(args.train_nodes or paths.train_nodes)
+    edges_df = load_edges(args.train_edges or paths.train_edges)
     serializer = KGContextSerializer(
         nodes_df,
         edges_df,
         seed=42,
         include_drg_phe_contra=not args.no_drg_phe_contra,
+        include_drg_drg=not args.no_drg_drg,
     )
-    scorer = QwenYesNoScorer(model=args.model, backend="ollama", num_ctx=args.num_ctx)
+    scorer = QwenYesNoScorer(
+        model=args.model,
+        backend=args.backend,
+        base_url=args.base_url,
+        num_ctx=args.num_ctx,
+    )
 
     pairs: list[tuple[str, str]] = []
-    if args.pairs_parquet is not None:
-        mp = pl.read_parquet(args.pairs_parquet)
-        seen: set[tuple[str, str]] = set()
-        for row in mp.iter_rows(named=True):
-            dis_id = str(row["disease_id"])
-            for col in ("benefit_drug_id", "harm_drug_id"):
-                k = (dis_id, str(row[col]))
-                if k not in seen:
-                    seen.add(k)
-                    pairs.append(k)
-    elif args.diseases is not None and args.pool is not None:
-        diseases = [x.strip() for x in args.diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+    if args.pairs_parquet is not None or args.use_matched_pairs:
+        mp_path = args.pairs_parquet or paths.matched_pairs
+        pairs = _pairs_from_matched_parquet(
+            mp_path,
+            pair_split=args.pair_split.strip() or None,
+            pair_tier=args.pair_tier,
+        )
+    else:
+        try:
+            diseases, pool, _, _ = resolve_targets(
+                sets_path=args.sets,
+                splits_path=args.splits,
+                diseases_path=args.diseases,
+                pool_path=args.pool,
+                data_dir=args.data_dir,
+                split_name=args.split_name,
+            )
+        except (FileNotFoundError, ValueError) as exc:
+            parser.error(str(exc))
+
         if args.sample_diseases > 0:
             diseases = sample_stratified_diseases(diseases, nodes_df, n_diseases=args.sample_diseases, seed=42)
-        pool = [x.strip() for x in args.pool.read_text(encoding="utf-8").splitlines() if x.strip()]
+        if args.out_sampled_diseases is not None:
+            args.out_sampled_diseases.parent.mkdir(parents=True, exist_ok=True)
+            args.out_sampled_diseases.write_text("\n".join(diseases) + ("\n" if diseases else ""), encoding="utf-8")
         pairs = [(dis_id, drg_id) for dis_id in diseases for drg_id in pool]
-    else:
-        parser.error("Provide either --pairs-parquet or both --diseases and --pool.")
 
     summaries = []
+    pair_sets_by_regime: dict[str, set[tuple[str, str]]] = {}
     for reg in args.regimes:
+        pred_out = args.pred_dir / f"llm_{reg}.jsonl"
         s = run_regime_inference(
             pairs=pairs,
             regime=reg,
             serializer=serializer,
             scorer=scorer,
             raw_out=args.raw_dir / f"{reg}.jsonl",
-            pred_out=args.pred_dir / f"llm_{reg}.jsonl",
+            pred_out=pred_out,
             split_id=args.split_id,
         )
         summaries.append(s)
+        if pred_out.is_file() and s["predictions_written"] > 0:
+            df_reg = pl.read_ndjson(pred_out).select(["disease_id", "drug_id"])
+            pair_sets_by_regime[reg] = {(str(d), str(r)) for d, r in df_reg.iter_rows()}
+
+    # Guarantee identical (disease, drug) coverage across all executed regimes.
+    if len(pair_sets_by_regime) > 1:
+        ref = next(iter(pair_sets_by_regime.values()))
+        mismatched = [reg for reg, pset in pair_sets_by_regime.items() if pset != ref]
+        if mismatched:
+            raise RuntimeError(f"Cross-regime (disease, drug) coverage mismatch for regimes: {mismatched}")
+
     print(json.dumps(summaries, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
