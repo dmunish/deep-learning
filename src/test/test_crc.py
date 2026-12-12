@@ -1,7 +1,9 @@
+import csv
 import json
 from pathlib import Path
 import numpy as np
 import polars as pl
+import pytest
 
 from src.safety.crc import (
     LabelIndependentSafetyScorer,
@@ -127,3 +129,93 @@ def test_crc_cli_writes_pareto_csv(tmp_path: Path):
     text = out_p.read_text(encoding="utf-8")
     assert "selected_lambda" in text
     assert "0.2" in text
+
+
+def test_crc_cli_multi_file_data_dir_and_mondrian_groups(tmp_path: Path):
+    """Test separate cal/test JSONLs, --data-dir splits auto-loading, M3 validation, and Mondrian groups."""
+    train_dir = tmp_path / "train_subgraph"
+    train_dir.mkdir()
+    nodes = pl.DataFrame(
+        [
+            {"id": "DRG_CAL_B", "label": "DRG", "properties": json.dumps({"black_box_warning": False})},
+            {"id": "DRG_CAL_H", "label": "DRG", "properties": json.dumps({"black_box_warning": True, "has_been_withdrawn": True})},
+            {"id": "DRG_TE_B", "label": "DRG", "properties": json.dumps({"black_box_warning": False})},
+            {"id": "DRG_TE_H", "label": "DRG", "properties": json.dumps({"black_box_warning": True, "has_been_withdrawn": True})},
+            {"id": "DIS_CAL", "label": "DIS", "properties": json.dumps({"name": "CalDis", "therapeutic_areas": ["neuro"]})},
+            {"id": "DIS_TEST", "label": "DIS", "properties": json.dumps({"name": "TestDis", "therapeutic_areas": ["neuro"]})},
+        ]
+    )
+    edges = pl.DataFrame(
+        [{"from": "DIS_CAL", "to": "GEN1", "label": "DIS-GEN", "relation": "ASSOCIATED_WITH"}],
+        schema={"from": pl.String, "to": pl.String, "label": pl.String, "relation": pl.String},
+    )
+    sets = pl.DataFrame(
+        [
+            {"disease_id": "DIS_CAL", "drug_id": "DRG_CAL_B", "label": "benefit", "tier": 0},
+            {"disease_id": "DIS_CAL", "drug_id": "DRG_CAL_H", "label": "harm", "tier": 1},
+            {"disease_id": "DIS_TEST", "drug_id": "DRG_TE_B", "label": "benefit", "tier": 0},
+            {"disease_id": "DIS_TEST", "drug_id": "DRG_TE_H", "label": "harm", "tier": 1},
+        ]
+    )
+    splits = pl.DataFrame(
+        [
+            {"drug_id": "DRG_CAL_B", "split": "cal"},
+            {"drug_id": "DRG_CAL_H", "split": "cal"},
+            {"drug_id": "DRG_TE_B", "split": "test"},
+            {"drug_id": "DRG_TE_H", "split": "test"},
+        ]
+    )
+
+    nodes.write_parquet(train_dir / "nodes.parquet")
+    edges.write_parquet(train_dir / "edges.parquet")
+    sets.write_parquet(tmp_path / "harm_benefit_sets.parquet")
+    splits.write_parquet(tmp_path / "splits_v1.parquet")
+
+    cal_preds = tmp_path / "cal_preds.jsonl"
+    test_preds = tmp_path / "test_preds.jsonl"
+    cal_preds.write_text(
+        "\n".join(
+            [
+                json.dumps({"disease_id": "DIS_CAL", "drug_id": "DRG_CAL_H", "score": 2.0, "model_name": "m", "split_id": "cal_v1"}),
+                json.dumps({"disease_id": "DIS_CAL", "drug_id": "DRG_CAL_B", "score": 1.0, "model_name": "m", "split_id": "cal_v1"}),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    test_preds.write_text(
+        "\n".join(
+            [
+                json.dumps({"disease_id": "DIS_TEST", "drug_id": "DRG_TE_H", "score": 2.0, "model_name": "m", "split_id": "test_v1"}),
+                json.dumps({"disease_id": "DIS_TEST", "drug_id": "DRG_TE_B", "score": 1.0, "model_name": "m", "split_id": "test_v1"}),
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    pareto_out = tmp_path / "pareto.csv"
+    groups_out = tmp_path / "groups.csv"
+    rc = crc_main(
+        [
+            "--data-dir", str(tmp_path),
+            "--cal-preds", str(cal_preds),
+            "--test-preds", str(test_preds),
+            "--alphas", "0.20", "0.10",
+            "--run-groups",
+            "--group-alpha", "0.10",
+            "--out-pareto", str(pareto_out),
+            "--out-groups", str(groups_out),
+        ]
+    )
+    assert rc == 0
+    assert pareto_out.exists()
+    with groups_out.open("r", encoding="utf-8", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    scopes = {r["scope"] for r in rows}
+    assert {"global", "coarse_area"} <= scopes
+    assert any(r["group_name"] == "neuro" and r["small_cal_cell_lt50"] == "True" for r in rows)
+
+    # Bad schema prediction file (NaN score) must fail validation cleanly
+    bad_preds = tmp_path / "bad.jsonl"
+    bad_preds.write_text(json.dumps({"disease_id": "DIS_CAL", "drug_id": "DRG_CAL_B", "score": "bad", "model_name": "m", "split_id": "cal"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="failed M3 schema validation"):
+        crc_main(["--data-dir", str(tmp_path), "--preds", str(bad_preds)])

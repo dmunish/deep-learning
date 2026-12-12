@@ -21,13 +21,24 @@ import csv
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Any, Iterable, Sequence
 
 import numpy as np
 import polars as pl
 
-from src.data.taxonomy import DEFAULT_GENERIC_PHENOTYPES, parse_properties
+from src.data.io import (
+    add_data_dir_arg,
+    load_edges,
+    load_nodes,
+    load_sets,
+    load_splits,
+    parse_properties,
+    resolve_data_paths,
+)
+from src.data.target_loader import extract_targets_from_records
+from src.data.taxonomy import DEFAULT_GENERIC_PHENOTYPES
 from src.eval.metrics import harm_at_k, hits_at_k, rank_drugs
+from src.eval.validate_predictions import validate_file
 
 POSITIVE_GEN_RELATIONS = frozenset(
     {"AGONIST", "PARTIAL_AGONIST", "ACTIVATOR", "POSITIVE_ALLOSTERIC_MODULATOR", "POSITIVE_MODULATOR", "OPENER"}
@@ -299,7 +310,7 @@ def run_crc_calibration(
 
 
 def _load_sets(sets_path: Path, tier: int) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    df = pl.read_parquet(sets_path)
+    df = load_sets(sets_path)
     b_map: dict[str, set[str]] = defaultdict(set)
     h_map: dict[str, set[str]] = defaultdict(set)
     for row in df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
@@ -311,26 +322,175 @@ def _load_sets(sets_path: Path, tier: int) -> tuple[dict[str, set[str]], dict[st
     return b_map, h_map
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def _disease_degrees(edges_df: pl.DataFrame, diseases: set[str]) -> dict[str, int]:
+    """Total degree per disease in ``train_subgraph/edges.parquet``."""
+    e = edges_df.select(["from", "to", "label"])
+    out = (
+        e.filter(pl.col("label").str.starts_with("DIS-"))
+        .select(pl.col("from").alias("node"))
+        .vstack(e.filter(pl.col("label").str.ends_with("-DIS")).select(pl.col("to").alias("node")))
+        .group_by("node")
+        .len()
+    )
+    counts = {str(n): int(c) for n, c in out.iter_rows()}
+    return {d: counts.get(d, 0) for d in diseases}
+
+
+def extract_disease_groups(
+    nodes_df: pl.DataFrame,
+    edges_df: pl.DataFrame,
+    diseases: Iterable[str],
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Build ``(coarse_areas, fine_groups)`` disease mappings for Mondrian CRC."""
+    target_set = {str(d) for d in diseases}
+    areas_by_dis: dict[str, list[str]] = {}
+    for nid, raw_props in nodes_df.filter(pl.col("label") == "DIS").select(["id", "properties"]).iter_rows():
+        dis_id = str(nid)
+        if dis_id not in target_set:
+            continue
+        ta = parse_properties(raw_props).get("therapeutic_areas")
+        areas_by_dis[dis_id] = sorted({str(a) for a in ta}) if isinstance(ta, list) and ta else ["unknown"]
+
+    for dis_id in target_set:
+        areas_by_dis.setdefault(dis_id, ["unknown"])
+
+    degrees = _disease_degrees(edges_df, target_set)
+    deg_vals = np.array([degrees.get(d, 0) for d in sorted(target_set)], dtype=np.float64) if target_set else np.array([])
+    cut1, cut2 = np.quantile(deg_vals, [1 / 3, 2 / 3]) if len(deg_vals) > 0 else (0.0, 0.0)
+
+    coarse: dict[str, set[str]] = defaultdict(set)
+    fine: dict[str, set[str]] = defaultdict(set)
+    for dis_id in sorted(target_set):
+        areas = areas_by_dis[dis_id]
+        for area in areas:
+            coarse[area].add(dis_id)
+        d_val = degrees.get(dis_id, 0)
+        deg_bin = "T1_low" if d_val <= cut1 else ("T2_mid" if d_val <= cut2 else "T3_high")
+        fine_key = f"{'|'.join(areas)}|{deg_bin}"
+        fine[fine_key].add(dis_id)
+
+    return dict(coarse), dict(fine)
+
+
+def run_mondrian_crc(
+    scores_df: pl.DataFrame,
+    safety_by_disease: dict[str, dict[str, float]],
+    benefit_by_disease: dict[str, set[str]],
+    harm_by_disease: dict[str, set[str]],
+    cal_diseases: Sequence[str],
+    test_diseases: Sequence[str],
+    nodes_df: pl.DataFrame,
+    edges_df: pl.DataFrame,
+    *,
+    alphas: Sequence[float] = (0.10,),
+    lambdas: Sequence[float] | None = None,
+    seed: int = 42,
+) -> list[dict[str, Any]]:
+    """Run global, coarse-area, and fine-group Mondrian CRC calibration (Rafe & Das)."""
+    cal_set = set(cal_diseases)
+    test_set = set(test_diseases)
+    coarse, fine = extract_disease_groups(nodes_df, edges_df, cal_set | test_set)
+
+    rows: list[dict[str, Any]] = []
+
+    def _emit(scope: str, gname: str, cal_g: Sequence[str], test_g: Sequence[str]) -> None:
+        if not cal_g or not test_g:
+            return
+        res_list = run_crc_calibration(
+            scores_df=scores_df,
+            safety_by_disease=safety_by_disease,
+            benefit_by_disease=benefit_by_disease,
+            harm_by_disease=harm_by_disease,
+            cal_diseases=cal_g,
+            test_diseases=test_g,
+            alphas=alphas,
+            lambdas=lambdas,
+            seed=seed,
+            group_name=gname,
+        )
+        for r in res_list:
+            rows.append(
+                {
+                    "scope": scope,
+                    **asdict(r),
+                    "small_cal_cell_lt50": r.cal_size < 50,
+                    "target_violated": r.test_harm_at_10 > r.alpha,
+                }
+            )
+
+    _emit("global", "global", cal_diseases, test_diseases)
+    for gname in sorted(coarse):
+        members = coarse[gname]
+        _emit("coarse_area", gname, sorted(cal_set & members), sorted(test_set & members))
+    for gname in sorted(fine):
+        members = fine[gname]
+        _emit("fine_group", gname, sorted(cal_set & members), sorted(test_set & members))
+    return rows
+
+
+def _load_and_validate_preds(pred_paths: Sequence[Path]) -> pl.DataFrame:
+    frames: list[pl.DataFrame] = []
+    for p in pred_paths:
+        errs, _ = validate_file(p, candidate_pool=None, strict_pool=False)
+        if errs:
+            raise ValueError(f"Prediction file '{p}' failed M3 schema validation: {errs[:5]}")
+        frames.append(pl.read_ndjson(p))
+    return pl.concat(frames, how="vertical_relaxed") if len(frames) > 1 else frames[0]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run M14 Conformal Risk Control (CRC) safety calibration.")
-    parser.add_argument("--preds", type=Path, required=True, help="Prediction JSONL covering cal and test diseases.")
-    parser.add_argument("--sets", type=Path, required=True, help="Path to harm_benefit_sets.parquet.")
-    parser.add_argument("--train-nodes", type=Path, required=True, help="Path to train_subgraph/nodes.parquet.")
-    parser.add_argument("--train-edges", type=Path, required=True, help="Path to train_subgraph/edges.parquet.")
-    parser.add_argument("--cal-diseases", type=Path, required=True, help="Newline-delimited calibration disease IDs.")
-    parser.add_argument("--test-diseases", type=Path, required=True, help="Newline-delimited test disease IDs.")
+    add_data_dir_arg(parser)
+    parser.add_argument("--preds", type=Path, nargs="+", default=None, help="Prediction JSONL(s) covering cal and test.")
+    parser.add_argument("--cal-preds", type=Path, default=None, help="Optional cal-only prediction JSONL.")
+    parser.add_argument("--test-preds", type=Path, default=None, help="Optional test-only prediction JSONL.")
+    parser.add_argument("--sets", type=Path, default=None, help="Path to harm_benefit_sets.parquet.")
+    parser.add_argument("--splits", type=Path, default=None, help="Optional splits_v1.parquet for auto disease split.")
+    parser.add_argument("--cal-split", type=str, default="cal")
+    parser.add_argument("--test-split", type=str, default="test")
+    parser.add_argument("--train-nodes", type=Path, default=None, help="Path to train_subgraph/nodes.parquet.")
+    parser.add_argument("--train-edges", type=Path, default=None, help="Path to train_subgraph/edges.parquet.")
+    parser.add_argument("--cal-diseases", type=Path, default=None, help="Newline-delimited calibration disease IDs.")
+    parser.add_argument("--test-diseases", type=Path, default=None, help="Newline-delimited test disease IDs.")
     parser.add_argument("--tier", type=int, default=1, choices=[1, 2, 3], help="Harm tier to evaluate (default: 1).")
     parser.add_argument("--alphas", type=float, nargs="+", default=[0.20, 0.10, 0.05])
+    parser.add_argument("--group-alpha", type=float, default=0.10, help="Target alpha for Mondrian group experiment.")
+    parser.add_argument("--run-groups", action="store_true", help="Also run Mondrian group calibration -> --out-groups.")
     parser.add_argument("--out-pareto", type=Path, default=Path("results/conformal_pareto.csv"))
+    parser.add_argument("--out-groups", type=Path, default=None, help="Optional output CSV for Mondrian group CRC.")
     args = parser.parse_args(argv)
 
-    scores_df = pl.read_ndjson(args.preds)
-    b_map, h_map = _load_sets(args.sets, tier=args.tier)
-    nodes_df = pl.read_parquet(args.train_nodes)
-    edges_df = pl.read_parquet(args.train_edges)
+    pred_inputs: list[Path] = []
+    if args.cal_preds is not None and args.test_preds is not None:
+        pred_inputs = [args.cal_preds, args.test_preds]
+    elif args.preds:
+        pred_inputs = list(args.preds)
+    else:
+        parser.error("Provide either --preds <files...> or both --cal-preds and --test-preds.")
 
-    cal_dis = [x.strip() for x in args.cal_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
-    test_dis = [x.strip() for x in args.test_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+    paths = resolve_data_paths(args.data_dir)
+    sets_path = args.sets or paths.sets
+    nodes_path = args.train_nodes or paths.train_nodes
+    edges_path = args.train_edges or paths.train_edges
+
+    scores_df = _load_and_validate_preds(pred_inputs)
+    b_map, h_map = _load_sets(sets_path, tier=args.tier)
+    nodes_df = load_nodes(nodes_path)
+    edges_df = load_edges(edges_path)
+
+    if args.cal_diseases is not None and args.test_diseases is not None:
+        cal_dis = [x.strip() for x in args.cal_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+        test_dis = [x.strip() for x in args.test_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+    else:
+        splits_path = args.splits or paths.splits
+        set_list = list(load_sets(sets_path).select(["disease_id", "drug_id", "label", "tier"]).iter_rows(named=True))
+        split_list = list(load_splits(splits_path).select(["drug_id", "split"]).iter_rows(named=True))
+        cal_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.cal_split, harm_tiers=(args.tier,))
+        test_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.test_split, harm_tiers=(args.tier,))
+
+    eligible_pool = {d for d in (set(b_map) & set(h_map)) if b_map[d] and h_map[d]}
+    cal_dis = [d for d in cal_dis if d in eligible_pool]
+    test_dis = [d for d in test_dis if d in eligible_pool]
 
     scorer = LabelIndependentSafetyScorer(nodes_df, edges_df)
     safety_by_dis: dict[str, dict[str, float]] = defaultdict(dict)
@@ -352,9 +512,37 @@ def main(argv: Sequence[str] | None = None) -> None:
     fieldnames = list(asdict(results[0]).keys()) if results else []
     with args.out_pareto.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
-        writer.writeheader()
-        for r in results:
-            writer.writerow(asdict(r))
+        if fieldnames:
+            writer.writeheader()
+            for r in results:
+                writer.writerow(asdict(r))
+
+    if args.run_groups or args.out_groups is not None:
+        groups_out = args.out_groups or Path("results/conformal_groups.csv")
+        group_rows = run_mondrian_crc(
+            scores_df=scores_df,
+            safety_by_disease=safety_by_dis,
+            benefit_by_disease=b_map,
+            harm_by_disease=h_map,
+            cal_diseases=cal_dis,
+            test_diseases=test_dis,
+            nodes_df=nodes_df,
+            edges_df=edges_df,
+            alphas=[args.group_alpha],
+        )
+        groups_out.parent.mkdir(parents=True, exist_ok=True)
+        g_fields = list(group_rows[0].keys()) if group_rows else [
+            "scope", "alpha", "selected_lambda", "cal_size", "test_size",
+            "test_harm_at_10", "test_hits_at_10_retained",
+            "unfiltered_test_harm_at_10", "unfiltered_test_hits_at_10",
+            "group_name", "small_cal_cell_lt50", "target_violated",
+        ]
+        with groups_out.open("w", encoding="utf-8", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=g_fields)
+            writer.writeheader()
+            writer.writerows(group_rows)
+
+    return 0
 
 
 if __name__ == "__main__":
