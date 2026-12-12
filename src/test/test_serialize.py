@@ -1,6 +1,7 @@
 import json
 import polars as pl
 
+from src.models.llm.prompts import VALID_REGIMES
 from src.models.llm.serialize import KGContextSerializer
 
 
@@ -36,35 +37,52 @@ def test_queried_drg_dis_edge_never_leaks():
     nodes, edges = _make_toy_kg()
     ser = KGContextSerializer(nodes, edges, seed=42)
 
-    for regime in ("zeroshot", "undirected", "signed", "shuffled"):
-        prompt = ser.build_prompt("DRG_HALO", "DIS_PD", regime=regime)  # type: ignore[arg-type]
-        # Direct DRG-DIS CONTRAINDICATION must never be serialized as "Haloperidol --[CONTRAINDICATION]--> Parkinson disease"
+    for regime in VALID_REGIMES:
+        prompt = ser.build_prompt("DRG_HALO", "DIS_PD", regime=regime)
         assert "Haloperidol --[CONTRAINDICATION]--> Parkinson disease" not in prompt
         assert "Levodopa --[INDICATION]--> Parkinson disease" not in prompt
         assert prompt.endswith("Does drug Haloperidol treat disease Parkinson disease? Answer Yes or No.")
 
 
-def test_signed_vs_undirected_formatting_and_safety_flags():
+def test_signed_vs_undirected_and_drg_phe_contra_toggle():
     nodes, edges = _make_toy_kg()
-    ser = KGContextSerializer(nodes, edges, seed=42)
+    ser = KGContextSerializer(nodes, edges, seed=42, include_drg_phe_contra=True)
+    ser_no_phe_con = KGContextSerializer(nodes, edges, seed=42, include_drg_phe_contra=False)
 
     signed_ctx = ser.serialize_context("DRG_HALO", "DIS_PD", regime="signed")
+    signed_no_phe_con = ser_no_phe_con.serialize_context("DRG_HALO", "DIS_PD", regime="signed")
     undir_ctx = ser.serialize_context("DRG_HALO", "DIS_PD", regime="undirected")
 
     assert "ANTAGONIST" in signed_ctx
     assert "black_box_warning" in signed_ctx
+    assert "Parkinsonism" in signed_ctx
+    assert "Parkinsonism" not in signed_no_phe_con
     assert "ANTAGONIST" not in undir_ctx
     assert "black_box_warning" not in undir_ctx
     assert "Haloperidol -- DRD2 -- Parkinson disease" in undir_ctx
 
 
-def test_shuffled_differs_from_undirected_and_respects_budget():
+def test_shuffled_differs_from_undirected_and_randomtext_matches_length():
     nodes, edges = _make_toy_kg()
     ser = KGContextSerializer(nodes, edges, seed=42)
 
     undir_ctx = ser.serialize_context("DRG_HALO", "DIS_PD", regime="undirected")
     shuf_ctx = ser.serialize_context("DRG_HALO", "DIS_PD", regime="shuffled")
-    assert shuf_ctx != undir_ctx
+    rand_ctx = ser.serialize_context("DRG_HALO", "DIS_PD", regime="randomtext")
 
-    capped = ser.serialize_context("DRG_HALO", "DIS_PD", regime="signed", max_paths=1, max_chars=80)
-    assert len(capped) <= 80
+    assert shuf_ctx != undir_ctx
+    assert rand_ctx != undir_ctx
+    assert "Haloperidol" not in rand_ctx
+    assert "Parkinson" not in rand_ctx
+    assert abs(len(rand_ctx) - len(undir_ctx)) <= 2
+    assert len(rand_ctx.splitlines()) == len(undir_ctx.splitlines())
+
+
+def test_token_budget_within_num_ctx_2048():
+    nodes, edges = _make_toy_kg()
+    ser = KGContextSerializer(nodes, edges, seed=42)
+    for regime in VALID_REGIMES:
+        prompt = ser.build_prompt("DRG_HALO", "DIS_PD", regime=regime, max_paths=20, max_chars=3000)
+        # Conservative upper bound: 3000 chars + ~200-char wrapper is well under 2048 tokens
+        assert len(prompt) <= 3500
+        assert len(prompt.split()) <= 1000
