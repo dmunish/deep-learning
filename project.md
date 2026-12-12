@@ -78,7 +78,7 @@ OptimusKG v3.2 (Zitnik Lab) LCC contains **191,737 nodes** and **21,833,630 edge
 | OnSIDES `DRG-PHE` `ADVERSE_DRUG_REACTION` | **0** edges in LCC (`574` isolated components in full graph) | Tier 3 adapted to connected `DRG-PHE` (`ASSOCIATED_WITH`: `3,677`; `CONTRAINDICATION`: `8,278`), reported strictly secondary |
 | `DRG-DIS` `OFF_LABEL_USE` | **827** edges, 100% with `highest_clinical_trial_phase = null` | Excluded from primary $B_d$ (`DEC-005` / `harm_taxonomy.md`) |
 | Silent `INDICATION` + `CONTRAINDICATION` conflicts | **339** `INDICATION` edges with `relation_conflict = true` | Stripped from both $B_d$ and $H_d$ and logged |
-| `DRG` node `atc` field | Absent (`has_atc = 0`) | `M7` uses target/scaffold fallback or external WHO ATC map (`DEC-006`) |
+| `DRG` node `atc` field | Absent (`has_atc = 0`) | `M7` matches pairs on degree plus shared pharmacological target; no ATC file (`DEC-006`) |
 | Drug-centric subgraph (`M4a`) | **95,896** nodes, **2,881,436** edges (`DIS-GEN >= 0.30`, `ANA-GEN` dropped) | Saved via `B/02_m4_subgraph_and_sets.ipynb`; inside 1.5M–3M target |
 | Benefit/harm sets (`M4b` run, 2026-12-12) | **57,835** benefit pairs (9,909 drugs, 2,327 diseases); Tier 1 **11,379** (1,260 drugs, 504 diseases); Tier 2 **41,513** at `min_shared_targets = 2` (87,395 at 1; histogram in `set_stats.csv`); Tier 3 **931** (32 diseases) | **396** diseases with benefit + Tier 1, **247** with $\ge 3$ of each; Tier 2 cutoff pending `M4c` precision by shared-target stratum (`DEC-009`); Tier 3 demoted to appendix |
 | `DRG-DRG` edges | **1,344,922** (47% of subgraph); relation types not yet inventoried | Inventory and leakage-check before `M8` (`DEC-010`); may be dropped |
@@ -127,7 +127,7 @@ For each disease *d* in the OptimusKG v3.2 LCC drug-centric subgraph:
 2. Assign **whole clusters** to `train` (~60%), `cal` (~20%), `test` (~20%) with seed `42`.
 3. Strip all `DRG-DIS` edges for `cal` and `test` drugs to build `data/train_subgraph/` (keeping their `DRG-GEN` and `DRG-PHE` edges).
 4. Automated check (`src/data/check_leakage.py`): verify max Tanimoto(test, train) < threshold and `0` `cal`/`test` `DRG-DIS` edges in `data/train_subgraph/`; also report the relation types of every remaining edge touching a `cal`/`test` drug (notably `DRG-DRG`) so no indication-encoding relation survives (`DEC-010`).
-5. **Matched-pair probe (`matched_pairs_v1.parquet`):** For each eligible test disease, pair each harm drug *h* with a benefit drug *b* matched on degree bin and primary target / therapeutic class fallback (`DEC-006`).
+5. **Matched-pair probe (`matched_pairs_v1.parquet`):** For each eligible test disease, pair each harm drug *h* with one benefit drug *b* of the same disease whose degree in `train_subgraph/` is within a factor of about 2 (hard rule), preferring a *b* that shares a pharmacological target with *h* (`match_level = target`, else `degree`). Harm drugs with no benefit drug inside the degree limit stay unmatched and are counted (`DEC-006`; `src/data/build_matched_pairs.py`).
 
 ## 2.3 Candidate pool and shared prediction schema (`M3`)
 
@@ -183,7 +183,7 @@ Macro-averaged over eligible diseases (with 1,000-draw disease bootstrap 95% CIs
 
 | Person | Background | Role | Owns |
 |---|---|---|---|
-| **A** | Biotech undergrad (CS minor) | **Clinical ground truth & interpretation lead** | Harm taxonomy (`M1b`), `M4c` clinical validation, `M9` 50-row ID spot check, `M7` pair review & `DEC-006` ATC check, `M13` failure analysis & case studies, paper intro/clinical sections |
+| **A** | Biotech undergrad (CS minor) | **Clinical ground truth & interpretation lead** | Harm taxonomy (`M1b`), `M4c` clinical validation, `M9` 50-row ID spot check, `M7` 30-pair review & `DEC-006` confirmation, `M13` failure analysis & case studies, paper intro/clinical sections |
 | **B** | CS | **Data & evaluation engineer, repo owner** | Repo & CI/tests, `M1a` audit, `M4a/b` subgraph & sets, `M5` metrics & `run.py`, `M7` splits & matched pairs, `M12` master table, `M16` figures, `M18` coordination |
 | **C** | CS | **Graph & DL models engineer** | `M2a` TxGNN feasibility, `M3` schema/validator, `M6` heuristics, `M8` **3-way KGE polarity ablation** (and optional `R-GCN`), `M9` TxGNN export, paper Sec 4 (S1–S3) |
 | **D** | CS | **LLM & safety-layer engineer** | `M2b` Qwen3-8B setup, `M10` KG serializer, `M11` 5-regime LLM runs, `M14` CRC safety filter & group experiment, paper Sec 4 (S4–S5) & Sec 5.2/5.4 + voice edit |
@@ -266,7 +266,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 #### M4. Drug-centric subgraph, benefit/harm sets & clinical validation
 - **M4a (B):** Extract subgraph (`DIS-GEN >= 0.30`, drop `ANA-GEN`, `2,881,436` edges) $\to$ `B/02_m4_subgraph_and_sets.ipynb`, `results/subgraph_stats.json`.
 - **M4b (B):** Build `harm_benefit_sets.parquet` & `results/set_stats.csv` via `src/data/build_sets.py` (`B/03_m4b_benefit_harm_sets.ipynb`). Finalize `DEC-009` (`min_shared_targets`) from Tier 2 target-overlap histogram.
-- **M4c (A):** Validate 50 stratified Tier 3 pairs, 20 Tier 1, 20 Tier 2, and 20 `INDICATION` pairs $\to$ `docs/validation_sheet.csv`, `docs/validation_summary.md`. If Tier 3 precision < 60%, tighten `DEFAULT_GENERIC_PHENOTYPES` / overlap threshold and re-sample 25 pairs (or demote Tier 3 to appendix).
+- **M4c (A):** Validate the 110-row `validation_sample_for_A.csv` (50 Tier 3, 20 Tier 1, 20 benefit/`INDICATION`, and 30 Tier 2 stratified 10 each by shared-target count: 2 / 3-4 / 5+) $\to$ `docs/validation_sheet.csv`, `docs/validation_summary.md`, reporting **precision per group, with Tier 2 per stratum** (it picks the `DEC-009` cutoff). If Tier 3 precision < 60%, tighten `DEFAULT_GENERIC_PHENOTYPES` / overlap threshold and re-sample 25 pairs (or demote Tier 3 to appendix).
 - **Gate:** Freeze `data/harm_benefit_sets.parquet` as **v1**.
 
 #### M5. Metrics suite & evaluation CLI
@@ -282,12 +282,12 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 #### M7. Analogue-aware splits & matched-pair probe
 - **Owner:** B, reviewed by A (`matched_pairs_v1`).
 - **Steps:**
-  1. Resolve `DEC-006` (primary target / scaffold fallback or external WHO ATC mapping since `has_atc = 0`).
+  1. `DEC-006`: degree-matched, shared-target preferred, no external ATC file (`has_atc = 0`). **Implemented; A confirms in the 30-pair review.**
   2. Cluster drugs as connected components of Tanimoto >= `0.60` (`radius=2, 2048 bits`) plus `PARENT` links (`DEC-012`), assign whole clusters `60/20/20` (`train`/`cal`/`test`, seed `42`). **Done** (`src/data/build_splits.py`).
   3. Strip all `cal`/`test` `DRG-DIS` edges from `data/train_subgraph/`. **Done.**
   4. Verify zero leakage via `src/data/check_leakage.py` $\to$ `results/leakage_report.json`. **Done, all checks pass.** Open: `DEC-013` (indication-like `DRG-PHE`/`DRG-BPO` edges still touch held-out drugs).
-  5. Build `data/matched_pairs_v1.parquet` (degree-bin + class/target matched `(b, h)` pairs per eligible test disease); A spot-checks 30 pairs.
-- **Deliverables:** `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json`, `results/split_stats.csv`.
+  5. Build `data/matched_pairs_v1.parquet` (degree-matched `(b, h)` pairs, shared target preferred, per eligible test disease). **Done:** 1,557 Tier 1 pairs (85.3% of 1,826 harm entries, 163 diseases; `results/matched_pairs_stats.json`). A spot-checks 30 pairs (`data/matched_pairs_review_for_A.csv`).
+- **Deliverables:** `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json`, `results/split_stats.csv`, `results/matched_pairs_stats.json`.
 
 ---
 
@@ -407,7 +407,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 | Gate | Status | Notes |
 |---|---|---|
 | **Gate 1 (Stage 1)** | **DONE** | `M0`, `M1a`, `M1b`, `M2a`, `M2b`, `M3` complete (incl. `docs/primer_notes.md`). |
-| **Gate 2 (Stage 2)** | **IN PROGRESS (Critical Path)** | `M4a`, `M4b` (run done, `set_stats.csv` committed) and `M5` (metrics + CLI) done. **Blocked on A:** `M4c` clinical validation (fixes the Tier 2 cutoff, `DEC-009`, and freezes sets v1) and `DEC-006` (matched-pair grouping). B: `M7` splits, `train_subgraph/` and leakage report are done (matched pairs wait on `DEC-006`); next is the final `M6` run. |
+| **Gate 2 (Stage 2)** | **IN PROGRESS (Critical Path)** | `M4a`, `M4b` (run done, `set_stats.csv` committed) and `M5` (metrics + CLI) done. **Blocked on A:** `M4c` clinical validation (fixes the Tier 2 cutoff, `DEC-009`, and freezes sets v1). A also has to confirm `DEC-006` through the 30-pair review. B: `M7` is done except `DEC-013` and A's review (splits, `train_subgraph/`, leakage report and Tier 1 matched pairs exist); next is the final `M6` run. |
 | **Gate 3 (Stage 3)** | **CODE READY / RUNS BLOCKED** | Runners for `M6`, `M8` (all four ablation modes implemented), `M9`, `M10`, `M11` exist; all final runs wait on Gate 2. |
 | **Gate 4 (Stage 4)** | **CRC CORE READY / BLOCKED** | `src/safety/crc.py` core & synthetic tests done; CLI & real runs wait on `M12`. |
 | **Stage 5 (Paper)** | **NOT STARTED** | Waits on Gate 4 (methods sections can start early). |
@@ -427,7 +427,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 | **M4c** | Clinical validation | A | `NOT_STARTED` | Stratified sample exported by `B/03` (50 Tier 3, 20 Tier 1, 20 benefit, 30 Tier 2 = 10 each from 2 / 3-4 / 5+ shared targets); no `docs/validation_*` file in the repo yet | **BLOCKING Gate 2.** Produce `docs/validation_sheet.csv` & `docs/validation_summary.md`, **with Tier 2 precision per shared-target stratum** (picks the `DEC-009` cutoff) |
 | **M5** | Metrics suite & CLI | B | `DONE` | `src/eval/metrics.py`, `src/eval/run.py`, `src/test/test_metrics.py`, `src/test/test_eval_run.py` | Runs for real once `M7` produces `splits_v1.parquet` |
 | **M6** | Graph baselines (S1) | C | `CODE_READY` | `src/models/baselines.py`, `src/data/target_loader.py`, `src/test/test_baselines.py` | Run on frozen Gate 2 splits $\to$ `results/preds/*.jsonl`, `results/baselines.csv` |
-| **M7** | Splits & matched pairs | B (+A) | `PARTIAL` | `src/data/build_splits.py`, `src/data/check_leakage.py`, `src/test/test_build_splits.py`, `src/test/test_check_leakage.py`, `results/split_stats.csv`, `results/leakage_report.json` (all checks pass), `DEC-012`; `data/splits_v1.parquet` and `data/train_subgraph/` exist locally (gitignored, share via Drive) | `DEC-006`, then `data/matched_pairs_v1.parquet` (A spot-checks 30 pairs); decide `DEC-013` (strip indication-like `DRG-PHE`/`DRG-BPO` edges?) and re-run if yes |
+| **M7** | Splits & matched pairs | B (+A) | `PARTIAL` | `src/data/build_splits.py`, `src/data/check_leakage.py`, `src/test/test_build_splits.py`, `src/test/test_check_leakage.py`, `results/split_stats.csv`, `results/leakage_report.json` (all checks pass), `DEC-012`; `src/data/build_matched_pairs.py`, `src/test/test_build_matched_pairs.py`, `results/matched_pairs_stats.json`, `DEC-006`; `data/splits_v1.parquet` and `data/train_subgraph/` exist locally (gitignored, share via Drive) | A confirms `DEC-006` with the 30-pair review; decide `DEC-013` (strip indication-like `DRG-PHE`/`DRG-BPO` edges?) and re-run `M7` if yes; rebuild matched pairs for Tier 2 after the `DEC-009` cutoff |
 | **M8** | KGE polarity ablation (S3) | C | `CODE_READY` | `src/models/kge/{train,log_utils}.py` (`--ablation-mode {blind,undirected,typed,harm_aware}`, hard negatives, leakage guard), `src/test/test_kge*.py`, `DEC-010` signed off | GPU training after Gate 2 and user OK |
 | **M9** | TxGNN map & export (S2) | C (+A) | `PARTIAL` | `src/models/txgnn/{build_id_map,infer,sample_id_map}.py`, `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `docs/id_map_check.csv` (50 rows, `verdict` column empty) | A fills the `verdict` column (0 of 50 filled), then export `results/preds/txgnn.jsonl` after Gate 2 |
 | **M10** | KG-context serializer | D | `PARTIAL` | `src/models/llm/{serialize,prompts}.py`, `src/test/test_serialize.py` | Add length-matched `KG-RandomText` regime; generate `results/prompt_examples.md` for A's sign-off (incl. `KG-Signed` leakage check on `DRG-PHE` `CONTRAINDICATION`); token-budget test (`num_ctx=2048`); deduplicate `_parse_props` |
@@ -443,5 +443,5 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 ## 6.3 Immediate Next Checklist (To Close Gate 2)
 1. [ ] **B:** Lock `DEC-009` (`min_shared_targets`) once A's `M4c` is in, then freeze `harm_benefit_sets.parquet` v1. (Done already: pushed `c109802`, committed `results/set_stats.csv`, shared the Drive folder with the team.)
 2. [ ] **A (blocking):** Complete `M4c`
-3. [ ] **B:** `M5` `src/eval/run.py` CLI is done; `M7` splits, `train_subgraph/` and `results/leakage_report.json` are done; still to do for `M7`:
+3. [ ] **B:** `M5` `src/eval/run.py` CLI is done; `M7` splits, `train_subgraph/`, `results/leakage_report.json` and the Tier 1 matched pairs are done; still to do for `M7`: A's 30-pair review, `DEC-013`, Tier 2 pairs after `DEC-009`; and:
 4. [ ] **C & D (parallel prep while Gate 2 finishes; `M8` flags already done):**
