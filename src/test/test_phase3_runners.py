@@ -8,7 +8,7 @@ from src.eval.validate_predictions import validate_file
 from src.models.llm.run_inference import main as run_inference_main, run_regime_inference, sample_stratified_diseases
 from src.models.llm.score_yes_no import YesNoScore
 from src.models.llm.serialize import KGContextSerializer
-from src.models.txgnn.infer import export_txgnn_predictions
+from src.models.txgnn.infer import export_and_report_coverage, export_txgnn_predictions
 
 
 class _StubScorer:
@@ -50,6 +50,59 @@ def test_txgnn_export_omits_unmapped_and_validates(tmp_path: Path):
     assert summary["rows_written"] == 2
     errs, _ = validate_file(out, candidate_pool={"CHEMBL1", "CHEMBL2", "CHEMBL3"}, strict_pool=False)
     assert errs == []
+
+
+def test_txgnn_export_applies_review_override_filtering(tmp_path: Path):
+    import csv
+    import pickle
+
+    eval_pkl = tmp_path / "eval.pkl"
+    with eval_pkl.open("wb") as fh:
+        pickle.dump({"prediction": {"1.0": {"DB00001": 1.5, "DB00002": -0.5}}}, fh)
+
+    id_map_csv = tmp_path / "id_map.csv"
+    fieldnames = ["entity_type", "optimuskg_id", "optimuskg_name", "primekg_id", "primekg_name", "match_type"]
+    rows = [
+        {"entity_type": "disease", "optimuskg_id": "MONDO_0000001", "optimuskg_name": "Dis1", "primekg_id": "1.0", "primekg_name": "Dis1", "match_type": "exact_id"},
+        {"entity_type": "drug", "optimuskg_id": "CHEMBL1", "optimuskg_name": "Drg1", "primekg_id": "DB00001", "primekg_name": "Drg1", "match_type": "exact_id"},
+        {"entity_type": "drug", "optimuskg_id": "CHEMBL2", "optimuskg_name": "Drg2", "primekg_id": "DB00002", "primekg_name": "Drg2", "match_type": "name"},
+    ]
+    with id_map_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fieldnames)
+        w.writeheader()
+        w.writerows(rows)
+
+    prov_csv = tmp_path / "prov.csv"
+    prim_csv = tmp_path / "prim.csv"
+    rev_fields = [*fieldnames, "verdict", "note"]
+    with prov_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=rev_fields)
+        w.writeheader()
+        w.writerow({**rows[1], "verdict": "correct", "note": "prov"})
+        w.writerow({**rows[2], "verdict": "wrong", "note": "prov"})
+    with prim_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=rev_fields)
+        w.writeheader()
+        w.writerow({**rows[1], "verdict": "wrong", "note": "A rejected"})
+        w.writerow({**rows[2], "verdict": "correct", "note": "A accepted"})
+
+    out_jsonl = tmp_path / "txgnn_filtered.jsonl"
+    out_cov = tmp_path / "cov.json"
+    summary = export_and_report_coverage(
+        eval_pkl_path=eval_pkl,
+        id_map_csv=id_map_csv,
+        diseases=["MONDO_0000001"],
+        candidate_drugs=["CHEMBL1", "CHEMBL2"],
+        out_jsonl=out_jsonl,
+        out_coverage_json=out_cov,
+        split_id="test_toy",
+        review_csv=prim_csv,
+        fallback_review_csv=prov_csv,
+    )
+    assert summary["rows_written"] == 1
+    assert summary["review_summary"]["primary_overrides"] == 2
+    lines = [json.loads(line) for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert [row["drug_id"] for row in lines] == ["CHEMBL2"]
 
 
 def test_llm_batch_inference_resume_safe_and_randomtext(tmp_path: Path):

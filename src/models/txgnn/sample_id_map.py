@@ -25,6 +25,119 @@ EXPECTED_COLUMNS: tuple[str, ...] = (
     "match_type",
 )
 
+REVIEW_VERDICT_ALIASES: dict[str, str] = {
+    "": "",
+    "correct": "correct",
+    "ok": "correct",
+    "yes": "correct",
+    "wrong": "wrong",
+    "bad": "wrong",
+    "no": "wrong",
+    "ambiguous": "ambiguous",
+    "unsure": "ambiguous",
+    "uncertain": "ambiguous",
+}
+
+
+def normalize_review_verdict(raw: str | None) -> str:
+    """Normalize M9 spot-check verdicts (`correct|wrong|ambiguous` or blank)."""
+    key = (raw or "").strip().lower()
+    if key not in REVIEW_VERDICT_ALIASES:
+        raise ValueError(f"Unsupported review verdict {raw!r}; expected one of correct, wrong, ambiguous, or blank.")
+    return REVIEW_VERDICT_ALIASES[key]
+
+
+def _read_review_csv(path: Path) -> list[dict[str, str]]:
+    with path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        required = set(EXPECTED_COLUMNS) | {"verdict"}
+        if reader.fieldnames is None or not required.issubset(reader.fieldnames):
+            raise ValueError(f"Review CSV {path} missing required columns {sorted(required)}; got {reader.fieldnames}")
+        rows: list[dict[str, str]] = []
+        for row in reader:
+            cleaned = {k: str(row[k]) for k in EXPECTED_COLUMNS}
+            cleaned["verdict"] = normalize_review_verdict(row.get("verdict"))
+            cleaned["note"] = str(row.get("note") or "")
+            rows.append(cleaned)
+        return rows
+
+
+def load_review_verdicts(
+    review_csv: Path | None = None,
+    fallback_review_csv: Path | None = None,
+) -> tuple[list[dict[str, str]], set[tuple[str, str]], dict[str, Any]]:
+    """Load ID-map spot-check verdicts where `review_csv` overrides `fallback_review_csv` row-by-row.
+
+    Keeping provisional ontology/name checks in a separate fallback CSV allows Person A
+    to replace or override any row cleanly by filling `docs/id_map_check.csv`.
+    """
+    merged_by_key: dict[tuple[str, str], dict[str, str]] = {}
+    ordered_keys: list[tuple[str, str]] = []
+
+    if fallback_review_csv is not None and fallback_review_csv.exists():
+        for row in _read_review_csv(fallback_review_csv):
+            key = (row["entity_type"], row["optimuskg_id"])
+            if key not in merged_by_key:
+                ordered_keys.append(key)
+            merged_by_key[key] = {
+                **row,
+                "verdict_source": "provisional" if row["verdict"] else "pending",
+            }
+
+    primary_overrides = 0
+    if review_csv is not None and review_csv.exists():
+        for row in _read_review_csv(review_csv):
+            key = (row["entity_type"], row["optimuskg_id"])
+            if key not in merged_by_key:
+                ordered_keys.append(key)
+                merged_by_key[key] = {
+                    **row,
+                    "verdict_source": "primary" if row["verdict"] else "pending",
+                }
+                if row["verdict"]:
+                    primary_overrides += 1
+            elif row["verdict"]:
+                merged_by_key[key] = {**row, "verdict_source": "primary"}
+                primary_overrides += 1
+
+    merged_rows = [merged_by_key[k] for k in ordered_keys]
+    excluded_pairs = {(r["entity_type"], r["optimuskg_id"]) for r in merged_rows if r["verdict"] == "wrong"}
+
+    counts = {"correct": 0, "wrong": 0, "ambiguous": 0, "pending": 0}
+    provisional_used = 0
+    for row in merged_rows:
+        v = row["verdict"] or "pending"
+        counts[v] += 1
+        if row["verdict_source"] == "provisional":
+            provisional_used += 1
+
+    decided_clear = counts["correct"] + counts["wrong"]
+    reviewed = decided_clear + counts["ambiguous"]
+    summary: dict[str, Any] = {
+        "total": len(merged_rows),
+        "reviewed": reviewed,
+        "correct": counts["correct"],
+        "wrong": counts["wrong"],
+        "ambiguous": counts["ambiguous"],
+        "pending": counts["pending"],
+        "primary_overrides": primary_overrides,
+        "provisional_used": provisional_used,
+        "excluded_count": len(excluded_pairs),
+        "precision_excl_ambiguous": round(counts["correct"] / decided_clear, 4) if decided_clear else None,
+        "precision_strict": round(counts["correct"] / reviewed, 4) if reviewed else None,
+    }
+    return merged_rows, excluded_pairs, summary
+
+
+def filter_id_map_rows(
+    rows: Sequence[dict[str, str]],
+    excluded_pairs: set[tuple[str, str]],
+) -> list[dict[str, str]]:
+    """Drop rows explicitly flagged as `wrong` during M9 spot-check review."""
+    if not excluded_pairs:
+        return list(rows)
+    return [r for r in rows if (r["entity_type"], r["optimuskg_id"]) not in excluded_pairs]
+
 
 def load_id_map_rows(map_csv: Path) -> list[dict[str, str]]:
     """Read `data/id_map_primekg_optimuskg.csv` and verify required columns exist."""
@@ -141,7 +254,19 @@ def main() -> None:
     parser.add_argument("--diseases", type=Path, default=None, help="Optional test diseases .txt for coverage JSON.")
     parser.add_argument("--pool", type=Path, default=None, help="Optional test pool .txt for coverage JSON.")
     parser.add_argument("--out-coverage", type=Path, default=None)
+    parser.add_argument("--summarize-review", type=Path, default=None, help="Primary M9 review CSV (e.g., docs/id_map_check.csv).")
+    parser.add_argument("--fallback-review", type=Path, default=None, help="Optional provisional review CSV overridden by primary.")
+    parser.add_argument("--out-review-summary", type=Path, default=None, help="Optional JSON path for merged M9 review summary.")
     args = parser.parse_args()
+
+    if args.summarize_review is not None or args.fallback_review is not None:
+        _, _, summary = load_review_verdicts(args.summarize_review, args.fallback_review)
+        payload = json.dumps(summary, indent=2)
+        if args.out_review_summary is not None:
+            args.out_review_summary.parent.mkdir(parents=True, exist_ok=True)
+            args.out_review_summary.write_text(payload, encoding="utf-8")
+        print(payload)
+        return
 
     rows = load_id_map_rows(args.id_map)
     dups = validate_id_map_uniqueness(rows)
