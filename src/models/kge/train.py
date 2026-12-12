@@ -22,11 +22,8 @@ from typing import Any, Literal, Mapping, Sequence
 import numpy as np
 import polars as pl
 
-from src.data.target_loader import (
-    assert_no_drg_dis_leakage,
-    load_id_list,
-    load_targets_from_parquet,
-)
+from src.data.io import add_data_dir_arg, resolve_data_paths, resolve_targets
+from src.data.target_loader import assert_no_drg_dis_leakage
 from src.eval.validate_predictions import validate_file
 from src.models.kge.log_utils import (
     build_kge_log_row,
@@ -378,7 +375,8 @@ def train_and_score_seed(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train PyKEEN KGE polarity ablation model (M8 / S3).")
-    parser.add_argument("--train-edges", type=Path, required=True)
+    add_data_dir_arg(parser)
+    parser.add_argument("--train-edges", type=Path, default=None)
     parser.add_argument("--diseases", type=Path, default=None)
     parser.add_argument("--pool", type=Path, default=None)
     parser.add_argument("--sets", type=Path, default=None, help="Optional harm_benefit_sets.parquet")
@@ -399,19 +397,25 @@ def main() -> None:
     parser.add_argument("--out-curves", type=Path, default=Path("results/kge_loss_curves.json"))
     args = parser.parse_args()
 
-    if args.sets is not None and args.splits is not None:
-        diseases, pool = load_targets_from_parquet(args.sets, args.splits, split_name=args.split_name)
-    elif args.diseases is not None and args.pool is not None:
-        diseases = load_id_list(args.diseases)
-        pool = load_id_list(args.pool)
-    else:
-        parser.error("Provide either (--sets and --splits) or (--diseases and --pool).")
+    paths = resolve_data_paths(args.data_dir)
+    train_edges_path = args.train_edges or paths.train_edges
+    try:
+        diseases, pool, _, _ = resolve_targets(
+            sets_path=args.sets,
+            splits_path=args.splits,
+            diseases_path=args.diseases,
+            pool_path=args.pool,
+            data_dir=args.data_dir,
+            split_name=args.split_name,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        parser.error(str(exc))
 
     log_rows = []
     losses_by_seed: dict[int, list[float]] = {}
     for seed in args.seeds:
         res = train_and_score_seed(
-            train_edges_path=args.train_edges,
+            train_edges_path=train_edges_path,
             diseases=diseases,
             candidate_drugs=pool,
             model_name=args.model,

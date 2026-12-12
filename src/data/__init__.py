@@ -1,1 +1,1 @@
-"""Data utilities and clinical taxonomy definitions."""
+"""Data utilities, shared path/Parquet I/O (`src.data.io`), and clinical taxonomy rules."""

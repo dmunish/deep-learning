@@ -17,7 +17,7 @@ from typing import Any
 
 import polars as pl
 
-from src.data.taxonomy import parse_properties
+from src.data.io import add_data_dir_arg, load_edges, load_splits, parse_properties, resolve_data_paths
 
 INDICATION_LIKE_KEYWORDS: tuple[str, ...] = (
     "INDICATION",
@@ -118,13 +118,15 @@ def inventory_drg_drg(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Inventory DRG-DRG relation types and split bridges (DEC-010).")
-    parser.add_argument("--edges", type=Path, required=True, help="Path to subgraph/train_subgraph edges.parquet")
+    add_data_dir_arg(parser)
+    parser.add_argument("--edges", type=Path, default=None, help="Path to subgraph/train_subgraph edges.parquet")
     parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
     parser.add_argument("--out-json", type=Path, default=Path("results/drg_drg_inventory.json"))
     args = parser.parse_args()
 
-    edges_df = pl.read_parquet(args.edges)
-    splits_df = pl.read_parquet(args.splits) if args.splits is not None else None
+    edges_path = args.edges or resolve_data_paths(args.data_dir).subgraph_edges
+    edges_df = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
+    splits_df = load_splits(args.splits) if args.splits is not None else None
     report = inventory_drg_drg(edges_df, splits_df)
 
     args.out_json.parent.mkdir(parents=True, exist_ok=True)

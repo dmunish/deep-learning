@@ -352,3 +352,110 @@ def test_kge_cli_e2e_with_lightweight_pykeen_stub(tmp_path: Path, monkeypatch) -
         errs, summary = validate_file(p, candidate_pool={"DRG_TE_B", "DRG_TE_H"}, strict_pool=True)
         assert errs == []
         assert summary["rows"] == 4
+
+    # Also verify kge/train CLI works with --data-dir alone (without --train-edges/--sets/--splits).
+    ddir = tmp_path / "kge_data_dir"
+    (ddir / "train_subgraph").mkdir(parents=True)
+    pl.read_parquet(paths["train_edges"]).write_parquet(ddir / "train_subgraph" / "edges.parquet")
+    pl.read_parquet(paths["sets"]).write_parquet(ddir / "harm_benefit_sets.parquet")
+    pl.read_parquet(paths["splits"]).write_parquet(ddir / "splits_v1.parquet")
+    ddir_preds = tmp_path / "kge_ddir_preds"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "train",
+            "--data-dir",
+            str(ddir),
+            "--ablation-mode",
+            "typed",
+            "--seeds",
+            "42",
+            "--epochs",
+            "2",
+            "--dim",
+            "8",
+            "--out-dir",
+            str(ddir_preds),
+            "--out-log",
+            str(tmp_path / "kge_ddir_log.csv"),
+            "--out-curves",
+            str(tmp_path / "kge_ddir_curves.json"),
+        ],
+    )
+    kge_main()
+    errs, summary = validate_file(ddir_preds / "kge_typed_seed42.jsonl", candidate_pool={"DRG_TE_B", "DRG_TE_H"}, strict_pool=True)
+    assert errs == [] and summary["rows"] == 4
+
+
+def test_c_clis_resolve_paths_from_data_dir_and_env(tmp_path: Path, monkeypatch) -> None:
+    """Verify `--data-dir` and `$CURE_DATA_DIR` work across C's CLIs without explicit Parquet flags."""
+    src_tmp = tmp_path / "src_tmp"
+    src_tmp.mkdir()
+    src_paths = _build_synthetic_stage2_artifacts(src_tmp)
+    data_root = tmp_path / "data_root"
+    (data_root / "drug_centric_subgraph").mkdir(parents=True)
+    (data_root / "train_subgraph").mkdir(parents=True)
+
+    train_edges_df = pl.read_parquet(src_paths["train_edges"])
+    train_edges_df.write_parquet(data_root / "drug_centric_subgraph" / "edges.parquet")
+    train_edges_df.write_parquet(data_root / "train_subgraph" / "edges.parquet")
+    pl.read_parquet(src_paths["sets"]).write_parquet(data_root / "harm_benefit_sets.parquet")
+    pl.read_parquet(src_paths["splits"]).write_parquet(data_root / "splits_v1.parquet")
+
+    # 1. baselines CLI using only --data-dir
+    preds_dir = tmp_path / "out_preds"
+    out_csv = tmp_path / "out_baselines.csv"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "baselines",
+            "--data-dir",
+            str(data_root),
+            "--out-dir",
+            str(preds_dir),
+            "--out-csv",
+            str(out_csv),
+            "--split-id",
+            "test_ddir",
+        ],
+    )
+    baselines_main()
+    assert out_csv.exists()
+    errs, summary = validate_file(preds_dir / "degree.jsonl", candidate_pool={"DRG_TE_B", "DRG_TE_H"}, strict_pool=True)
+    assert errs == [] and summary["rows"] == 4
+
+    # 2. inventory_drg_drg & txgnn/infer using $CURE_DATA_DIR
+    monkeypatch.setenv("CURE_DATA_DIR", str(data_root))
+    inv_json = tmp_path / "inv_env.json"
+    monkeypatch.setattr(sys, "argv", ["inventory_drg_drg", "--out-json", str(inv_json)])
+    inventory_main()
+    assert json.loads(inv_json.read_text(encoding="utf-8"))["total_drg_drg_edges"] == 1
+
+    id_map_csv = data_root / "id_map_primekg_optimuskg.csv"
+    with id_map_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(EXPECTED_COLUMNS))
+        w.writeheader()
+        w.writerow({"entity_type": "disease", "optimuskg_id": "DIS1", "optimuskg_name": "PD", "primekg_id": "1.0", "primekg_name": "PD", "match_type": "exact_id"})
+        w.writerow({"entity_type": "drug", "optimuskg_id": "DRG_TE_B", "optimuskg_name": "Pramipexole", "primekg_id": "DB1", "primekg_name": "Pramipexole", "match_type": "exact_id"})
+
+    pkl_path = tmp_path / "eval.pkl"
+    pkl_path.write_bytes(pickle.dumps({"prediction": {"1.0": {"DB1": 2.5}}}))
+    tx_jsonl = tmp_path / "tx_env.jsonl"
+    tx_cov = tmp_path / "tx_env_cov.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "infer",
+            "--eval-pkl",
+            str(pkl_path),
+            "--out-jsonl",
+            str(tx_jsonl),
+            "--out-coverage",
+            str(tx_cov),
+        ],
+    )
+    txgnn_infer_main()
+    assert json.loads(tx_cov.read_text(encoding="utf-8"))["rows_written"] == 1

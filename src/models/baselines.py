@@ -23,11 +23,17 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import polars as pl
 
-from src.data.target_loader import (
-    assert_no_drg_dis_leakage,
-    load_id_list,
-    load_targets_from_parquet,
+from src.data.io import (
+    ENV_DATA_DIR,
+    add_data_dir_arg,
+    load_edges,
+    load_matched_pairs,
+    load_sets,
+    load_splits,
+    resolve_data_paths,
+    resolve_targets,
 )
+from src.data.target_loader import assert_no_drg_dis_leakage
 from src.eval.metrics import evaluate_predictions
 from src.eval.validate_predictions import validate_file
 
@@ -269,8 +275,11 @@ def evaluate_baselines_to_csv(
 
 
 def main() -> None:
+    import os
+
     parser = argparse.ArgumentParser(description="Run M6 trivial graph baselines on train_subgraph.")
-    parser.add_argument("--train-edges", type=Path, required=True, help="Path to train_subgraph/edges.parquet")
+    add_data_dir_arg(parser)
+    parser.add_argument("--train-edges", type=Path, default=None, help="Path to train_subgraph/edges.parquet")
     parser.add_argument("--diseases", type=Path, default=None, help="Text file of eligible test disease IDs")
     parser.add_argument("--pool", type=Path, default=None, help="Text file of candidate test drug IDs")
     parser.add_argument("--sets", type=Path, default=None, help="Optional data/harm_benefit_sets.parquet")
@@ -283,17 +292,23 @@ def main() -> None:
     parser.add_argument("--split-id", type=str, default="test_v1")
     args = parser.parse_args()
 
-    edges_df = pl.read_parquet(args.train_edges)
-    if args.sets is not None and args.splits is not None:
-        diseases, pool = load_targets_from_parquet(args.sets, args.splits, split_name=args.split_name)
-    elif args.diseases is not None and args.pool is not None:
-        diseases = load_id_list(args.diseases)
-        pool = load_id_list(args.pool)
-    else:
-        parser.error("Provide either (--sets and --splits) or (--diseases and --pool).")
+    paths = resolve_data_paths(args.data_dir)
+    train_edges_path = args.train_edges or paths.train_edges
+    try:
+        edges_df = load_edges(train_edges_path)
+        diseases, pool, resolved_sets, resolved_splits = resolve_targets(
+            sets_path=args.sets,
+            splits_path=args.splits,
+            diseases_path=args.diseases,
+            pool_path=args.pool,
+            data_dir=args.data_dir,
+            split_name=args.split_name,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        parser.error(str(exc))
 
-    if args.splits is not None:
-        splits_df = pl.read_parquet(args.splits)
+    if resolved_splits is not None:
+        splits_df = load_splits(resolved_splits)
         held_out = set(splits_df.filter(pl.col("split").is_in(["cal", "test"]))["drug_id"].cast(pl.String).to_list())
         drg_dis_rows = edges_df.filter(pl.col("label") == "DRG-DIS").select(["from", "to", "label"]).iter_rows(named=True)
         assert_no_drg_dis_leakage(drg_dis_rows, held_out)
@@ -313,9 +328,13 @@ def main() -> None:
         if errs:
             raise ValueError(f"Generated baseline file {p} failed validation: {errs[:5]}")
 
-    if args.sets is not None:
-        sets_df = pl.read_parquet(args.sets)
-        mp_df = pl.read_parquet(args.matched_pairs) if args.matched_pairs is not None else None
+    if resolved_sets is not None:
+        sets_df = load_sets(resolved_sets)
+        mp_path = args.matched_pairs
+        if mp_path is None and (args.data_dir is not None or os.environ.get(ENV_DATA_DIR, "").strip()):
+            if paths.matched_pairs.is_file():
+                mp_path = paths.matched_pairs
+        mp_df = load_matched_pairs(mp_path) if mp_path is not None else None
         evaluate_baselines_to_csv(
             pred_paths=pred_paths,
             sets_df=sets_df,
