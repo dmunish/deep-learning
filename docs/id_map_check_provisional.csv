@@ -1,0 +1,51 @@
+entity_type,optimuskg_id,optimuskg_name,primekg_id,primekg_name,match_type,verdict,note
+disease,MONDO_0019963,bronchial endocrine tumor,19963.0,bronchial endocrine tumor,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0019312,Hermansky-Pudlak syndrome,13558_14885_30903_13555_8748_13559_13560_13556_13606_11997_13557_19312,Hermansky-Pudlak syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match (grouped PrimeKG MONDO)
+disease,MONDO_0008966,Aagenaes syndrome,8966.0,Aagenaes syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0000412,neonatal period electroclinical syndrome,412.0,neonatal period electroclinical syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0000602,autoimmune disorder of blood,602.0,autoimmune disease of blood,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0030927,myofibrillar myopathy 11,12277_14993_33620_12215_13061_14922_11076_12130_12289_18943_30927,myofibrillar myopathy,exact_id,ambiguous,provisional: exact MONDO ID contained in PrimeKG parent subtype group; confirm granularity
+disease,MONDO_0018894,distal hereditary motor neuropathy,15355_15352_18894,distal hereditary motor neuropathy,exact_id,correct,provisional: exact MONDO ID and normalized disease name match (grouped PrimeKG MONDO)
+disease,MONDO_0014118,congenital neutropenia-myelofibrosis-nephromegaly syndrome,14118.0,congenital neutropenia-myelofibrosis-nephromegaly syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0014572,Lichtenstein-Knorr syndrome,14572.0,Lichtenstein-Knorr syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0013967,peroxisome biogenesis disorder 14B,13967_13950_13931_13952_18264_54549_30899_13942_13938_13948_8736_13949_13937_13945_13930_13933_11683_9959_13936_8745_8746_13932_8953_13951_14127_11101_8954_13939_13943_14070_11749_8747_13927_18910_18135_19234_20275,peroxisome biogenesis disorder,exact_id,ambiguous,provisional: exact MONDO ID contained in PrimeKG parent subtype group; confirm granularity
+disease,MONDO_0003297,gallbladder leiomyoma,3297.0,gallbladder leiomyoma,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0007862,Waardenburg syndrome type 3,10841_8671_13201_12698_13202_12144_10192_7862_8670_19517_18094_11697,Waardenburg syndrome,exact_id,ambiguous,provisional: exact MONDO ID contained in PrimeKG parent subtype group; confirm granularity
+disease,MONDO_0020541,maligant granulosa cell tumor of ovary,20541.0,maligant granulosa cell tumor of ovary,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0018001,inverse Klippel-Trenaunay syndrome,18001.0,inverse Klippel-Trenaunay syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0014137,"precocious puberty, central, 2",14137.0,"precocious puberty, central, 2",exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0100130,adult acute respiratory distress syndrome,100130.0,adult acute respiratory distress syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0017734,sialidosis,9738_19346_17734,sialidosis,exact_id,correct,provisional: exact MONDO ID and normalized disease name match (grouped PrimeKG MONDO)
+disease,MONDO_0000920,duodenum cancer,920.0,duodenum cancer,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0011882,skin fragility-woolly hair-palmoplantar keratoderma syndrome,11882.0,skin fragility-woolly hair-palmoplantar keratoderma syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0016061,immunodeficiency with factor H anomaly,16061.0,immunodeficiency with factor H anomaly,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0008245,piebald trait-neurologic defects syndrome,8245.0,piebald trait-neurologic defects syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0034145,oculocerebrodental syndrome,34145.0,oculocerebrodental syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,MONDO_0030916,"intellectual disability, autosomal dominant 50",14376_13657_54837_30918_20847_13820_14486_13805_30917_12947_7974_13581_14855_30910_14858_30911_14482_14599_12869_30914_13658_30922_13819_14699_30920_13821_12960_30919_13656_14357_14580_30913_30916_13266_13509_14842_14678_13655_14617_12946_30912_100172,"intellectual disability, autosomal dominant",exact_id,ambiguous,provisional: exact MONDO ID contained in PrimeKG parent subtype group; confirm granularity
+disease,MONDO_0017995,spondylocostal dysostosis-hypospadias-intellectual disability syndrome,17995.0,spondylocostal dysostosis-hypospadias-intellectual disability syndrome,exact_id,correct,provisional: exact MONDO ID and normalized disease name match
+disease,EFO_1001162,rickettsiosis,6956.0,Rickettsiosis,name,correct,provisional: exact normalized disease name match
+disease,EFO_1001209,temporal arteritis,16848_8538,temporal arteritis,name,correct,provisional: exact normalized disease name match
+disease,EFO_0007391,Nematoda infectious disease,5871.0,Nematoda infectious disease,name,correct,provisional: exact normalized disease name match
+disease,Orphanet_69028,Syndrome with brachydactyly,19066.0,syndrome with brachydactyly,name,correct,provisional: exact normalized disease name match
+disease,EFO_0700130,ovarioleukodystrophy,20506.0,ovarioleukodystrophy,name,correct,provisional: exact normalized disease name match
+disease,Orphanet_247820,Ectodermal dysplasia - syndactyly syndrome,13311.0,ectodermal dysplasia-syndactyly syndrome,name,correct,provisional: exact normalized disease name match
+disease,EFO_0003918,obstructive sleep apnea,7147.0,obstructive sleep apnea syndrome,synonym,correct,provisional: standard disease/syndrome synonym match
+drug,CHEMBL2107816,RADIUM RA 223 DICHLORIDE,DB08913,Radium Ra 223 dichloride,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,CHEMBL89705,TALLIMUSTINE,DB15466,Tallimustine,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,DRUGBANK:DB11057,Mineral oil,DB11057,Mineral oil,exact_id,correct,provisional: identical DrugBank ID and normalized drug name
+drug,CHEMBL1095607,REPROTEROL,DB12846,Reproterol,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,CHEMBL173809,EMOPAMIL,DB14064,Emopamil,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,CHEMBL1469,PHENYLBUTANOIC ACID,DB06819,Phenylbutyric acid,exact_id,correct,provisional: DrugBank exact_id xref and IUPAC/common acid synonym
+drug,CHEMBL1463345,CANRENONE,DB12221,Canrenone,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,DRUGBANK:DB04009,Dimethyl Propionate Ester Heme,DB04009,Dimethyl Propionate Ester Heme,exact_id,correct,provisional: identical DrugBank ID and normalized drug name
+drug,CHEMBL216697,CHEMBL216697,DB07280,5-[4-(DIMETHYLAMINO)PHENYL]-6-[(6-MORPHOLIN-4-YLPYRIDIN-3-YL)ETHYNYL]PYRIMIDIN-4-AMINE,exact_id,ambiguous,"provisional: exact DrugBank xref in properties, but optimuskg_name is an unlabelled ChEMBL ID"
+drug,CHEMBL97355,CHEMBL97355,DB04512,2-Isobutyl-3-methoxypyrazine,exact_id,ambiguous,"provisional: exact DrugBank xref in properties, but optimuskg_name is an unlabelled ChEMBL ID"
+drug,DRUGBANK:DB06226,Nelipepimut-S,DB06226,Nelipepimut-S,exact_id,correct,provisional: identical DrugBank ID and normalized drug name
+drug,CHEMBL817,TOLAZAMIDE,DB00839,Tolazamide,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,CHEMBL1235112,CHEMBL1235112,DB13863,Fosfructose,exact_id,ambiguous,"provisional: exact DrugBank xref in properties, but optimuskg_name is an unlabelled ChEMBL ID"
+drug,CHEMBL83626,SUCCINOBUCOL,DB05399,Succinobucol,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,CHEMBL220467,CHEMBL220467,DB03480,Brequinar Analog,exact_id,ambiguous,"provisional: exact DrugBank xref in properties, but optimuskg_name is an unlabelled ChEMBL ID"
+drug,DRUGBANK:DB09195,Lorpiprazole,DB09195,Lorpiprazole,exact_id,correct,provisional: identical DrugBank ID and normalized drug name
+drug,DRUGBANK:DB07579,"Bis-1,2-{[(Z)-2-carboxy-2-methyl-1,3-dioxane]-5-yloxycarbamoyl}-ethane",DB07579,"Bis-1,2-{[(Z)-2-carboxy-2-methyl-1,3-dioxane]-5-yloxycarbamoyl}-ethane",exact_id,correct,provisional: identical DrugBank ID and normalized drug name
+drug,CHEMBL399121,HESPERETIN,DB01094,Hesperetin,exact_id,correct,provisional: DrugBank exact_id xref and identical normalized drug name
+drug,RXNORM:134748,rasagiline,DB01367,Rasagiline,name,correct,provisional: exact normalized drug name match

@@ -18,18 +18,14 @@ from src.data.io import add_data_dir_arg, resolve_data_paths, resolve_targets
 from src.eval.validate_predictions import validate_file
 from src.models.txgnn.sample_id_map import (
     compute_test_pool_coverage,
+    filter_id_map_rows,
     load_id_map_rows,
+    load_review_verdicts,
     validate_id_map_uniqueness,
 )
 
 
-def load_id_map(map_csv: Path) -> tuple[dict[str, str], dict[str, str]]:
-    """Return `(opt_disease_to_primekg, opt_drug_to_primekg)`, asserting 1-to-1 keys."""
-    rows = load_id_map_rows(map_csv)
-    dups = validate_id_map_uniqueness(rows)
-    if dups:
-        raise ValueError(f"Duplicate optimuskg_id entries in {map_csv}: {dups[:5]} (total {len(dups)})")
-
+def _rows_to_id_dicts(rows: list[dict[str, str]]) -> tuple[dict[str, str], dict[str, str]]:
     dis_map: dict[str, str] = {}
     drg_map: dict[str, str] = {}
     for row in rows:
@@ -38,6 +34,20 @@ def load_id_map(map_csv: Path) -> tuple[dict[str, str], dict[str, str]]:
         elif row["entity_type"] == "drug":
             drg_map[row["optimuskg_id"]] = row["primekg_id"]
     return dis_map, drg_map
+
+
+def load_id_map(
+    map_csv: Path,
+    excluded_pairs: set[tuple[str, str]] | None = None,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Return `(opt_disease_to_primekg, opt_drug_to_primekg)`, asserting 1-to-1 keys."""
+    rows = load_id_map_rows(map_csv)
+    dups = validate_id_map_uniqueness(rows)
+    if dups:
+        raise ValueError(f"Duplicate optimuskg_id entries in {map_csv}: {dups[:5]} (total {len(dups)})")
+    if excluded_pairs:
+        rows = filter_id_map_rows(rows, excluded_pairs)
+    return _rows_to_id_dicts(rows)
 
 
 def export_txgnn_predictions(
@@ -104,10 +114,24 @@ def export_and_report_coverage(
     out_coverage_json: Path | None = None,
     split_id: str = "test_v1",
     model_name: str = "txgnn_explorer_full_graph",
+    review_csv: Path | None = None,
+    fallback_review_csv: Path | None = None,
 ) -> dict[str, Any]:
     """Export TxGNN predictions, validate JSONL schema, and optionally write test-pool coverage JSON."""
     rows = load_id_map_rows(id_map_csv)
-    dis_map, drg_map = load_id_map(id_map_csv)
+    dups = validate_id_map_uniqueness(rows)
+    if dups:
+        raise ValueError(f"Duplicate optimuskg_id entries in {id_map_csv}: {dups[:5]} (total {len(dups)})")
+
+    excluded_pairs: set[tuple[str, str]] = set()
+    review_summary: dict[str, Any] | None = None
+    if (review_csv is not None and review_csv.exists()) or (
+        fallback_review_csv is not None and fallback_review_csv.exists()
+    ):
+        _, excluded_pairs, review_summary = load_review_verdicts(review_csv, fallback_review_csv)
+        rows = filter_id_map_rows(rows, excluded_pairs)
+
+    dis_map, drg_map = _rows_to_id_dicts(rows)
 
     with eval_pkl_path.open("rb") as fh:
         payload = pickle.load(fh)
@@ -129,6 +153,8 @@ def export_and_report_coverage(
 
     pool_cov = compute_test_pool_coverage(rows, diseases, candidate_drugs)
     combined: dict[str, Any] = {**pool_cov, **export_stats}
+    if review_summary is not None:
+        combined["review_summary"] = review_summary
     if out_coverage_json is not None:
         out_coverage_json.parent.mkdir(parents=True, exist_ok=True)
         out_coverage_json.write_text(json.dumps(combined, indent=2), encoding="utf-8")
@@ -148,6 +174,23 @@ def main() -> None:
     parser.add_argument("--out-jsonl", type=Path, default=Path("results/preds/txgnn.jsonl"))
     parser.add_argument("--out-coverage", type=Path, default=Path("results/id_map_coverage_test.json"))
     parser.add_argument("--split-id", type=str, default="test_v1")
+    parser.add_argument(
+        "--review-csv",
+        type=Path,
+        default=Path("docs/id_map_check.csv"),
+        help="Primary M9 spot-check CSV (Person A's non-empty verdicts override provisional).",
+    )
+    parser.add_argument(
+        "--fallback-review-csv",
+        type=Path,
+        default=Path("docs/id_map_check_provisional.csv"),
+        help="Optional provisional M9 review CSV used when primary verdicts are blank.",
+    )
+    parser.add_argument(
+        "--no-review-filter",
+        action="store_true",
+        help="Skip dropping `wrong` rows from M9 review CSVs.",
+    )
     args = parser.parse_args()
 
     id_map_csv = args.id_map or resolve_data_paths(args.data_dir).id_map
@@ -171,6 +214,8 @@ def main() -> None:
         out_jsonl=args.out_jsonl,
         out_coverage_json=args.out_coverage,
         split_id=args.split_id,
+        review_csv=None if args.no_review_filter else args.review_csv,
+        fallback_review_csv=None if args.no_review_filter else args.fallback_review_csv,
     )
     print(json.dumps(summary, indent=2))
 

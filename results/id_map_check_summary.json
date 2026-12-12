@@ -1,0 +1,13 @@
+{
+  "total": 50,
+  "reviewed": 50,
+  "correct": 42,
+  "wrong": 0,
+  "ambiguous": 8,
+  "pending": 0,
+  "primary_overrides": 0,
+  "provisional_used": 50,
+  "excluded_count": 0,
+  "precision_excl_ambiguous": 1.0,
+  "precision_strict": 0.84
+}

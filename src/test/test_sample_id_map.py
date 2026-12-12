@@ -10,7 +10,9 @@ from pathlib import Path
 from src.models.txgnn.sample_id_map import (
     EXPECTED_COLUMNS,
     compute_test_pool_coverage,
+    filter_id_map_rows,
     load_id_map_rows,
+    load_review_verdicts,
     sample_id_map_for_review,
     validate_id_map_uniqueness,
 )
@@ -91,6 +93,52 @@ class TestSampleIdMap(unittest.TestCase):
         self.assertEqual(cov["eligible_test_diseases_coverage_pct"], 50.0)
         self.assertEqual(cov["test_pool_drugs_mapped"], 2)
         self.assertEqual(cov["test_pool_drugs_coverage_pct"], 66.67)
+
+    def test_review_verdicts_primary_overrides_provisional_and_filters_wrong(self) -> None:
+        rows = _make_sample_rows()[:4]
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            prov = tmp_dir / "prov.csv"
+            prim = tmp_dir / "prim.csv"
+            fieldnames = [*EXPECTED_COLUMNS, "verdict", "note"]
+
+            with prov.open("w", encoding="utf-8", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=fieldnames)
+                w.writeheader()
+                w.writerow({**rows[0], "verdict": "correct", "note": "prov ok"})
+                w.writerow({**rows[1], "verdict": "ambiguous", "note": "prov ambig"})
+                w.writerow({**rows[2], "verdict": "wrong", "note": "prov bad"})
+
+            # Person A fills only row 1 (wrong) and row 2 (ok override), leaves row 0 blank.
+            with prim.open("w", encoding="utf-8", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=fieldnames)
+                w.writeheader()
+                w.writerow({**rows[0], "verdict": "", "note": ""})
+                w.writerow({**rows[1], "verdict": "bad", "note": "A flagged wrong"})
+                w.writerow({**rows[2], "verdict": "ok", "note": "A verified valid"})
+
+            merged, excluded, summary = load_review_verdicts(prim, prov)
+            self.assertEqual(len(merged), 3)
+            self.assertEqual(excluded, {("drug", "CHEMBL1")})
+            self.assertEqual(summary["primary_overrides"], 2)
+            self.assertEqual(summary["provisional_used"], 1)
+            self.assertEqual(summary["correct"], 2)
+            self.assertEqual(summary["wrong"], 1)
+            self.assertEqual(summary["precision_excl_ambiguous"], round(2 / 3, 4))
+
+            kept = filter_id_map_rows(rows, excluded)
+            self.assertEqual([r["optimuskg_id"] for r in kept], ["CHEMBL0", "CHEMBL2", "CHEMBL3"])
+
+    def test_repo_provisional_id_map_check_passes_schema(self) -> None:
+        repo_root = Path(__file__).resolve().parents[2]
+        prim = repo_root / "docs" / "id_map_check.csv"
+        prov = repo_root / "docs" / "id_map_check_provisional.csv"
+        if prov.exists():
+            merged, excluded, summary = load_review_verdicts(prim, prov)
+            self.assertEqual(summary["total"], 50)
+            self.assertEqual(summary["pending"], 0)
+            self.assertEqual(len(merged), 50)
+            self.assertEqual(excluded, set())
 
 
 if __name__ == "__main__":
