@@ -78,6 +78,10 @@ def test_classify_priority_domain() -> None:
     assert classify_priority_domain(["nervous system disease"]) == "neuro_psychiatry"
     assert classify_priority_domain(["cardiovascular disease"]) == "cardiology"
     assert classify_priority_domain(["neoplasm"]) == "oncology"
+    assert classify_priority_domain(["EFO_0000618"]) == "neuro_psychiatry"
+    assert classify_priority_domain(["MONDO_0002025"]) == "neuro_psychiatry"
+    assert classify_priority_domain(["EFO_0000319"]) == "cardiology"
+    assert classify_priority_domain(["MONDO_0045024"]) == "oncology"
     assert classify_priority_domain(["metabolic disease"]) == "other"
 
 

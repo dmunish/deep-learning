@@ -38,6 +38,7 @@ from src.data.io import (
 from src.data.target_loader import extract_targets_from_records
 from src.data.taxonomy import DEFAULT_GENERIC_PHENOTYPES
 from src.eval.metrics import harm_at_k, hits_at_k, rank_drugs
+from src.eval.run import split_pool
 from src.eval.validate_predictions import validate_file
 
 POSITIVE_GEN_RELATIONS = frozenset(
@@ -236,6 +237,16 @@ def evaluate_crc_curve(
     return out
 
 
+def _rank_by_disease(scores_df: pl.DataFrame, rng: np.random.Generator) -> dict[str, list[str]]:
+    ranked: dict[str, list[str]] = {}
+    if scores_df.height == 0:
+        return ranked
+    for (dis_id,), sub_df in scores_df.partition_by("disease_id", as_dict=True).items():
+        s_map = dict(zip(sub_df["drug_id"].to_list(), sub_df["score"].to_list()))
+        ranked[str(dis_id)] = rank_drugs(s_map, rng=rng)
+    return ranked
+
+
 def run_crc_calibration(
     scores_df: pl.DataFrame,
     safety_by_disease: dict[str, dict[str, float]],
@@ -247,40 +258,53 @@ def run_crc_calibration(
     lambdas: Sequence[float] | None = None,
     seed: int = 42,
     group_name: str = "global",
+    *,
+    cal_scores_df: pl.DataFrame | None = None,
+    test_scores_df: pl.DataFrame | None = None,
+    cal_benefit_by_disease: dict[str, set[str]] | None = None,
+    cal_harm_by_disease: dict[str, set[str]] | None = None,
+    test_benefit_by_disease: dict[str, set[str]] | None = None,
+    test_harm_by_disease: dict[str, set[str]] | None = None,
 ) -> list[CRCResult]:
     """Calibrate CRC thresholds on `cal_diseases` and evaluate on `test_diseases`."""
     rng = np.random.default_rng(seed)
     grid = list(lambdas) if lambdas is not None else [round(x, 2) for x in np.linspace(0.0, 1.0, 21)]
 
-    ranked_by_disease: dict[str, list[str]] = {}
-    for (dis_id,), sub_df in scores_df.partition_by("disease_id", as_dict=True).items():
-        s_map = dict(zip(sub_df["drug_id"].to_list(), sub_df["score"].to_list()))
-        ranked_by_disease[str(dis_id)] = rank_drugs(s_map, rng=rng)
+    cal_ranked = _rank_by_disease(cal_scores_df if cal_scores_df is not None else scores_df, rng)
+    if test_scores_df is None and cal_scores_df is None:
+        test_ranked = cal_ranked
+    else:
+        test_ranked = _rank_by_disease(test_scores_df if test_scores_df is not None else scores_df, rng)
 
-    cal_set = [d for d in cal_diseases if d in ranked_by_disease]
-    test_set = [d for d in test_diseases if d in ranked_by_disease]
+    cal_benefit = cal_benefit_by_disease if cal_benefit_by_disease is not None else benefit_by_disease
+    cal_harm = cal_harm_by_disease if cal_harm_by_disease is not None else harm_by_disease
+    test_benefit = test_benefit_by_disease if test_benefit_by_disease is not None else benefit_by_disease
+    test_harm = test_harm_by_disease if test_harm_by_disease is not None else harm_by_disease
+
+    cal_set = [d for d in cal_diseases if d in cal_ranked]
+    test_set = [d for d in test_diseases if d in test_ranked]
 
     cal_losses_by_lam: dict[float, list[float]] = {}
     for lam in grid:
         losses: list[float] = []
         for dis_id in cal_set:
             filtered = filter_ranking_by_safety(
-                ranked_by_disease[dis_id],
+                cal_ranked[dis_id],
                 safety_by_disease.get(dis_id, {}),
                 lam=float(lam),
             )
             if not filtered:
                 losses.append(0.0)
             else:
-                hm = harm_at_k(filtered, harm_by_disease.get(dis_id, set()), k=10)
+                hm = harm_at_k(filtered, cal_harm.get(dis_id, set()), k=10)
                 losses.append(hm if hm is not None else 0.0)
         cal_losses_by_lam[float(lam)] = losses
 
     test_curve = evaluate_crc_curve(
-        ranked_by_disease,
+        test_ranked,
         safety_by_disease,
-        benefit_by_disease,
-        harm_by_disease,
+        test_benefit,
+        test_harm,
         test_set,
         lambdas=grid,
     )
@@ -309,12 +333,18 @@ def run_crc_calibration(
     return results
 
 
-def _load_sets(sets_path: Path, tier: int) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+def _load_sets(
+    sets_path: Path,
+    tier: int,
+    pool: set[str] | None = None,
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     df = load_sets(sets_path)
     b_map: dict[str, set[str]] = defaultdict(set)
     h_map: dict[str, set[str]] = defaultdict(set)
     for row in df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
         dis_id, drg_id, lbl, t = str(row[0]), str(row[1]), str(row[2]), int(row[3])
+        if pool is not None and drg_id not in pool:
+            continue
         if lbl == "benefit":
             b_map[dis_id].add(drg_id)
         elif lbl == "harm" and t == tier:
@@ -385,6 +415,12 @@ def run_mondrian_crc(
     alphas: Sequence[float] = (0.10,),
     lambdas: Sequence[float] | None = None,
     seed: int = 42,
+    cal_scores_df: pl.DataFrame | None = None,
+    test_scores_df: pl.DataFrame | None = None,
+    cal_benefit_by_disease: dict[str, set[str]] | None = None,
+    cal_harm_by_disease: dict[str, set[str]] | None = None,
+    test_benefit_by_disease: dict[str, set[str]] | None = None,
+    test_harm_by_disease: dict[str, set[str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Run global, coarse-area, and fine-group Mondrian CRC calibration (Rafe & Das)."""
     cal_set = set(cal_diseases)
@@ -407,6 +443,12 @@ def run_mondrian_crc(
             lambdas=lambdas,
             seed=seed,
             group_name=gname,
+            cal_scores_df=cal_scores_df,
+            test_scores_df=test_scores_df,
+            cal_benefit_by_disease=cal_benefit_by_disease,
+            cal_harm_by_disease=cal_harm_by_disease,
+            test_benefit_by_disease=test_benefit_by_disease,
+            test_harm_by_disease=test_harm_by_disease,
         )
         for r in res_list:
             rows.append(
@@ -472,9 +514,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     sets_path = args.sets or paths.sets
     nodes_path = args.train_nodes or paths.train_nodes
     edges_path = args.train_edges or paths.train_edges
+    splits_path = args.splits or paths.splits
 
-    scores_df = _load_and_validate_preds(pred_inputs)
-    b_map, h_map = _load_sets(sets_path, tier=args.tier)
+    if args.cal_preds is not None and args.test_preds is not None:
+        cal_scores_df = _load_and_validate_preds([args.cal_preds])
+        test_scores_df = _load_and_validate_preds([args.test_preds])
+    else:
+        shared_df = _load_and_validate_preds(pred_inputs)
+        cal_scores_df = shared_df
+        test_scores_df = shared_df
+
+    cal_pool: set[str] | None = None
+    test_pool: set[str] | None = None
+    splits_df: pl.DataFrame | None = None
+    if splits_path is not None and splits_path.exists():
+        splits_df = load_splits(splits_path)
+        cal_pool = split_pool(splits_df, args.cal_split)
+        test_pool = split_pool(splits_df, args.test_split)
+        cal_scores_df = cal_scores_df.filter(pl.col("drug_id").cast(pl.String).is_in(list(cal_pool)))
+        test_scores_df = test_scores_df.filter(pl.col("drug_id").cast(pl.String).is_in(list(test_pool)))
+
+    cal_b_map, cal_h_map = _load_sets(sets_path, tier=args.tier, pool=cal_pool)
+    test_b_map, test_h_map = _load_sets(sets_path, tier=args.tier, pool=test_pool)
     nodes_df = load_nodes(nodes_path)
     edges_df = load_edges(edges_path)
 
@@ -482,30 +543,46 @@ def main(argv: Sequence[str] | None = None) -> int:
         cal_dis = [x.strip() for x in args.cal_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
         test_dis = [x.strip() for x in args.test_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
     else:
-        splits_path = args.splits or paths.splits
+        if splits_df is None:
+            raise FileNotFoundError(f"splits parquet required for auto disease extraction: {splits_path}")
         set_list = list(load_sets(sets_path).select(["disease_id", "drug_id", "label", "tier"]).iter_rows(named=True))
-        split_list = list(load_splits(splits_path).select(["drug_id", "split"]).iter_rows(named=True))
+        split_list = list(splits_df.select(["drug_id", "split"]).iter_rows(named=True))
         cal_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.cal_split, harm_tiers=(args.tier,))
         test_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.test_split, harm_tiers=(args.tier,))
 
-    eligible_pool = {d for d in (set(b_map) & set(h_map)) if b_map[d] and h_map[d]}
-    cal_dis = [d for d in cal_dis if d in eligible_pool]
-    test_dis = [d for d in test_dis if d in eligible_pool]
+    cal_eligible = {d for d in (set(cal_b_map) & set(cal_h_map)) if cal_b_map[d] and cal_h_map[d]}
+    test_eligible = {d for d in (set(test_b_map) & set(test_h_map)) if test_b_map[d] and test_h_map[d]}
+    cal_dis = [d for d in cal_dis if d in cal_eligible]
+    test_dis = [d for d in test_dis if d in test_eligible]
 
     scorer = LabelIndependentSafetyScorer(nodes_df, edges_df)
     safety_by_dis: dict[str, dict[str, float]] = defaultdict(dict)
-    for row in scores_df.select(["disease_id", "drug_id"]).unique().iter_rows():
+    unique_pairs = (
+        pl.concat(
+            [cal_scores_df.select(["disease_id", "drug_id"]), test_scores_df.select(["disease_id", "drug_id"])],
+            how="vertical_relaxed",
+        )
+        .unique()
+        .iter_rows()
+    )
+    for row in unique_pairs:
         dis_id, drg_id = str(row[0]), str(row[1])
         safety_by_dis[dis_id][drg_id] = scorer.score_pair(dis_id, drg_id)
 
     results = run_crc_calibration(
-        scores_df=scores_df,
+        scores_df=test_scores_df,
         safety_by_disease=safety_by_dis,
-        benefit_by_disease=b_map,
-        harm_by_disease=h_map,
+        benefit_by_disease=test_b_map,
+        harm_by_disease=test_h_map,
         cal_diseases=cal_dis,
         test_diseases=test_dis,
         alphas=args.alphas,
+        cal_scores_df=cal_scores_df,
+        test_scores_df=test_scores_df,
+        cal_benefit_by_disease=cal_b_map,
+        cal_harm_by_disease=cal_h_map,
+        test_benefit_by_disease=test_b_map,
+        test_harm_by_disease=test_h_map,
     )
 
     args.out_pareto.parent.mkdir(parents=True, exist_ok=True)
@@ -520,15 +597,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.run_groups or args.out_groups is not None:
         groups_out = args.out_groups or Path("results/conformal_groups.csv")
         group_rows = run_mondrian_crc(
-            scores_df=scores_df,
+            scores_df=test_scores_df,
             safety_by_disease=safety_by_dis,
-            benefit_by_disease=b_map,
-            harm_by_disease=h_map,
+            benefit_by_disease=test_b_map,
+            harm_by_disease=test_h_map,
             cal_diseases=cal_dis,
             test_diseases=test_dis,
             nodes_df=nodes_df,
             edges_df=edges_df,
             alphas=[args.group_alpha],
+            cal_scores_df=cal_scores_df,
+            test_scores_df=test_scores_df,
+            cal_benefit_by_disease=cal_b_map,
+            cal_harm_by_disease=cal_h_map,
+            test_benefit_by_disease=test_b_map,
+            test_harm_by_disease=test_h_map,
         )
         groups_out.parent.mkdir(parents=True, exist_ok=True)
         g_fields = list(group_rows[0].keys()) if group_rows else [
