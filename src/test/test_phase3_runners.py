@@ -1,12 +1,20 @@
 from pathlib import Path
+import csv
 import json
+import pickle
 import polars as pl
+import pytest
 
 from src.eval.validate_predictions import validate_file
 from src.models.llm.run_inference import run_regime_inference
 from src.models.llm.score_yes_no import YesNoScore
 from src.models.llm.serialize import KGContextSerializer
-from src.models.txgnn.infer import export_txgnn_predictions
+from src.models.txgnn.infer import (
+    export_and_report_coverage,
+    export_txgnn_predictions,
+    load_id_map,
+)
+from src.models.txgnn.sample_id_map import EXPECTED_COLUMNS
 
 
 class _StubScorer:
@@ -76,3 +84,41 @@ def test_llm_batch_inference_resume_safe(tmp_path: Path):
     assert scorer.calls == 2
     errs, _ = validate_file(pred_out, candidate_pool={"DRG1", "DRG2"}, strict_pool=True)
     assert errs == []
+
+
+def test_txgnn_load_id_map_rejects_duplicates_and_writes_coverage(tmp_path: Path):
+    dup_csv = tmp_path / "dup_map.csv"
+    with dup_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(EXPECTED_COLUMNS))
+        w.writeheader()
+        w.writerow({"entity_type": "drug", "optimuskg_id": "C1", "optimuskg_name": "A", "primekg_id": "DB1", "primekg_name": "A", "match_type": "exact_id"})
+        w.writerow({"entity_type": "drug", "optimuskg_id": "C1", "optimuskg_name": "A", "primekg_id": "DB2", "primekg_name": "A", "match_type": "name"})
+
+    with pytest.raises(ValueError, match="Duplicate optimuskg_id"):
+        load_id_map(dup_csv)
+
+    clean_csv = tmp_path / "clean_map.csv"
+    with clean_csv.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(EXPECTED_COLUMNS))
+        w.writeheader()
+        w.writerow({"entity_type": "disease", "optimuskg_id": "MONDO_1", "optimuskg_name": "D1", "primekg_id": "1.0", "primekg_name": "D1", "match_type": "exact_id"})
+        w.writerow({"entity_type": "drug", "optimuskg_id": "C1", "optimuskg_name": "A", "primekg_id": "DB1", "primekg_name": "A", "match_type": "exact_id"})
+
+    pkl_path = tmp_path / "eval.pkl"
+    pkl_path.write_bytes(pickle.dumps({"prediction": {"1.0": {"DB1": 2.5}}}))
+
+    out_jsonl = tmp_path / "txgnn.jsonl"
+    out_cov = tmp_path / "cov.json"
+    summary = export_and_report_coverage(
+        eval_pkl_path=pkl_path,
+        id_map_csv=clean_csv,
+        diseases=["MONDO_1", "MONDO_2"],
+        candidate_drugs=["C1", "C2"],
+        out_jsonl=out_jsonl,
+        out_coverage_json=out_cov,
+        split_id="test_toy",
+    )
+    assert summary["eligible_test_diseases_coverage_pct"] == 50.0
+    assert summary["test_pool_drugs_coverage_pct"] == 50.0
+    assert summary["rows_written"] == 1
+    assert json.loads(out_cov.read_text(encoding="utf-8"))["rows_written"] == 1

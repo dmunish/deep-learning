@@ -8,24 +8,35 @@ coverage statistics. Note: `TxGNNExplorer` weights were pretrained on full Prime
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import math
 import pickle
 from pathlib import Path
-from typing import Sequence
+from typing import Any, Sequence
+
+from src.data.target_loader import load_id_list, load_targets_from_parquet
+from src.eval.validate_predictions import validate_file
+from src.models.txgnn.sample_id_map import (
+    compute_test_pool_coverage,
+    load_id_map_rows,
+    validate_id_map_uniqueness,
+)
 
 
 def load_id_map(map_csv: Path) -> tuple[dict[str, str], dict[str, str]]:
-    """Return `(opt_disease_to_primekg, opt_drug_to_primekg)` dictionaries."""
+    """Return `(opt_disease_to_primekg, opt_drug_to_primekg)`, asserting 1-to-1 keys."""
+    rows = load_id_map_rows(map_csv)
+    dups = validate_id_map_uniqueness(rows)
+    if dups:
+        raise ValueError(f"Duplicate optimuskg_id entries in {map_csv}: {dups[:5]} (total {len(dups)})")
+
     dis_map: dict[str, str] = {}
     drg_map: dict[str, str] = {}
-    with map_csv.open("r", encoding="utf-8", newline="") as fh:
-        for row in csv.DictReader(fh):
-            if row["entity_type"] == "disease":
-                dis_map[row["optimuskg_id"]] = row["primekg_id"]
-            elif row["entity_type"] == "drug":
-                drg_map[row["optimuskg_id"]] = row["primekg_id"]
+    for row in rows:
+        if row["entity_type"] == "disease":
+            dis_map[row["optimuskg_id"]] = row["primekg_id"]
+        elif row["entity_type"] == "drug":
+            drg_map[row["optimuskg_id"]] = row["primekg_id"]
     return dis_map, drg_map
 
 
@@ -84,31 +95,75 @@ def export_txgnn_predictions(
     }
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Export TxGNN predictions to M3 JSONL (M9).")
-    parser.add_argument("--eval-pkl", type=Path, required=True, help="Path to full_graph_split1_eval.pkl")
-    parser.add_argument("--id-map", type=Path, default=Path("data/id_map_primekg_optimuskg.csv"))
-    parser.add_argument("--diseases", type=Path, required=True)
-    parser.add_argument("--pool", type=Path, required=True)
-    parser.add_argument("--out-jsonl", type=Path, default=Path("results/preds/txgnn.jsonl"))
-    parser.add_argument("--split-id", type=str, default="test_v1")
-    args = parser.parse_args()
+def export_and_report_coverage(
+    eval_pkl_path: Path,
+    id_map_csv: Path,
+    diseases: Sequence[str],
+    candidate_drugs: Sequence[str],
+    out_jsonl: Path,
+    out_coverage_json: Path | None = None,
+    split_id: str = "test_v1",
+    model_name: str = "txgnn_explorer_full_graph",
+) -> dict[str, Any]:
+    """Export TxGNN predictions, validate JSONL schema, and optionally write test-pool coverage JSON."""
+    rows = load_id_map_rows(id_map_csv)
+    dis_map, drg_map = load_id_map(id_map_csv)
 
-    dis_map, drg_map = load_id_map(args.id_map)
-    diseases = [x.strip() for x in args.diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
-    pool = [x.strip() for x in args.pool.read_text(encoding="utf-8").splitlines() if x.strip()]
-
-    with args.eval_pkl.open("rb") as fh:
+    with eval_pkl_path.open("rb") as fh:
         payload = pickle.load(fh)
     preds = payload["prediction"] if isinstance(payload, dict) and "prediction" in payload else payload
 
-    summary = export_txgnn_predictions(
+    export_stats = export_txgnn_predictions(
         predictions_by_prime_pair=preds,
         dis_map=dis_map,
         drg_map=drg_map,
         diseases=diseases,
+        candidate_drugs=candidate_drugs,
+        out_jsonl=out_jsonl,
+        split_id=split_id,
+        model_name=model_name,
+    )
+    errs, _ = validate_file(out_jsonl, candidate_pool=set(candidate_drugs), strict_pool=False)
+    if errs:
+        raise ValueError(f"Generated TxGNN file {out_jsonl} failed schema check: {errs[:5]}")
+
+    pool_cov = compute_test_pool_coverage(rows, diseases, candidate_drugs)
+    combined: dict[str, Any] = {**pool_cov, **export_stats}
+    if out_coverage_json is not None:
+        out_coverage_json.parent.mkdir(parents=True, exist_ok=True)
+        out_coverage_json.write_text(json.dumps(combined, indent=2), encoding="utf-8")
+    return combined
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Export TxGNN predictions to M3 JSONL (M9).")
+    parser.add_argument("--eval-pkl", type=Path, required=True, help="Path to full_graph_split1_eval.pkl")
+    parser.add_argument("--id-map", type=Path, default=Path("data/id_map_primekg_optimuskg.csv"))
+    parser.add_argument("--diseases", type=Path, default=None)
+    parser.add_argument("--pool", type=Path, default=None)
+    parser.add_argument("--sets", type=Path, default=None, help="Optional data/harm_benefit_sets.parquet")
+    parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
+    parser.add_argument("--out-jsonl", type=Path, default=Path("results/preds/txgnn.jsonl"))
+    parser.add_argument("--out-coverage", type=Path, default=Path("results/id_map_coverage_test.json"))
+    parser.add_argument("--split-id", type=str, default="test_v1")
+    args = parser.parse_args()
+
+    if args.sets is not None and args.splits is not None:
+        diseases, pool = load_targets_from_parquet(args.sets, args.splits, split_name=args.split_name)
+    elif args.diseases is not None and args.pool is not None:
+        diseases = load_id_list(args.diseases)
+        pool = load_id_list(args.pool)
+    else:
+        parser.error("Provide either (--sets and --splits) or (--diseases and --pool).")
+
+    summary = export_and_report_coverage(
+        eval_pkl_path=args.eval_pkl,
+        id_map_csv=args.id_map,
+        diseases=diseases,
         candidate_drugs=pool,
         out_jsonl=args.out_jsonl,
+        out_coverage_json=args.out_coverage,
         split_id=args.split_id,
     )
     print(json.dumps(summary, indent=2))
