@@ -1,12 +1,12 @@
-"""Prompt templates for all four LLM regimes in M10 / M11 (S4 & S5)."""
+"""Prompt templates for all five LLM regimes in M10 / M11 (S4 & S5)."""
 
 from __future__ import annotations
 
 from typing import Literal
 
-RegimeName = Literal["zeroshot", "undirected", "signed", "shuffled"]
+RegimeName = Literal["zeroshot", "undirected", "signed", "shuffled", "randomtext"]
 
-VALID_REGIMES: tuple[RegimeName, ...] = ("zeroshot", "undirected", "signed", "shuffled")
+VALID_REGIMES: tuple[RegimeName, ...] = ("zeroshot", "undirected", "signed", "shuffled", "randomtext")
 
 SYSTEM_PROMPT = "You are a biomedical pharmacology assistant. Respond with a single word: Yes or No."
 YES_NO_QUESTION = "Does drug {drug_name} treat disease {disease_name}? Answer Yes or No."
@@ -18,10 +18,10 @@ def format_regime_prompt(
     disease_name: str,
     kg_context: str = "",
 ) -> str:
-    """Build the user prompt for one of the four M10/M11 evaluation regimes.
+    """Build the user prompt for one of the five M10/M11 evaluation regimes.
 
     Args:
-        regime: One of `'zeroshot'`, `'undirected'`, `'signed'`, `'shuffled'`.
+        regime: One of `'zeroshot'`, `'undirected'`, `'signed'`, `'shuffled'`, `'randomtext'`.
         drug_name: Human-readable drug name.
         disease_name: Human-readable disease name.
         kg_context: Serialized 1-2 hop KG context (ignored for `'zeroshot'`).
@@ -35,7 +35,7 @@ def format_regime_prompt(
     if regime == "zeroshot":
         return question
 
-    if regime not in ("undirected", "signed", "shuffled"):
+    if regime not in ("undirected", "signed", "shuffled", "randomtext"):
         raise ValueError(f"Unsupported regime {regime!r}; expected one of {VALID_REGIMES}.")
 
     context_block = kg_context.strip() if kg_context.strip() else "No connecting graph paths found."
@@ -45,6 +45,8 @@ def format_regime_prompt(
             "direct drug-disease labels are withheld):"
         )
     else:
+        # Undirected, Shuffled, and RandomText share the exact same wrapper so token
+        # differences are strictly controlled by the context lines.
         header = "Knowledge graph evidence (undirected connections; direct drug-disease labels are withheld):"
 
     return f"{header}\n{context_block}\n\n{question}"

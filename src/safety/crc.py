@@ -3,26 +3,30 @@
 Implements:
 1. Label-independent `(disease_id, drug_id)` safety scoring from:
    - Drug regulatory flags (`black_box_warning`, `has_been_withdrawn`).
-   - Non-generic `DRG-PHE` <-> `DIS-PHE` phenotype overlap.
+   - Non-generic `DRG-PHE` <-> `DIS-PHE` phenotype overlap (excluding
+     `DEFAULT_GENERIC_PHENOTYPES` from `src.data.taxonomy`).
    - Opposing `DRG-GEN` mechanism polarity vs. known *training* `INDICATION` drugs
      on shared targets (strictly never reading any `CONTRAINDICATION` edge).
 2. Finite-sample Conformal Risk Control threshold selection (De Toni et al.):
        R_hat(lambda) = (n / (n + 1)) * mean(L_cal(lambda)) + B / (n + 1) <= alpha
    where `L_cal(lambda)` is `Harm@10` after filtering drugs with `safety_score > lambda`
    (bounded in `[0, 1]`, so `B = 1.0`).
-3. Global and group-wise (Mondrian) calibration + risk-utility Pareto curves.
+3. Global and group-wise (Mondrian) calibration + risk-utility Pareto CSV exports.
 """
 
 from __future__ import annotations
 
-import json
+import argparse
+import csv
 from collections import defaultdict
-from dataclasses import dataclass
-from typing import Any, Iterable, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Iterable, Sequence
 
 import numpy as np
 import polars as pl
 
+from src.data.taxonomy import DEFAULT_GENERIC_PHENOTYPES, parse_properties
 from src.eval.metrics import harm_at_k, hits_at_k, rank_drugs
 
 POSITIVE_GEN_RELATIONS = frozenset(
@@ -43,16 +47,6 @@ NEGATIVE_GEN_RELATIONS = frozenset(
 )
 
 
-def _parse_props(raw: Any) -> dict[str, Any]:
-    if not raw:
-        return {}
-    if isinstance(raw, dict):
-        return raw
-    if isinstance(raw, str):
-        return json.loads(raw)
-    return dict(raw)
-
-
 def _polarity_sign(relation: str) -> int:
     rel = relation.upper()
     if rel in POSITIVE_GEN_RELATIONS:
@@ -70,15 +64,15 @@ class LabelIndependentSafetyScorer:
         nodes_df: pl.DataFrame,
         edges_df: pl.DataFrame,
         train_indications: dict[str, set[str]] | None = None,
-        generic_phenotypes: set[str] | None = None,
+        generic_phenotypes: Iterable[str] | None = DEFAULT_GENERIC_PHENOTYPES,
     ) -> None:
-        self.generic_phenotypes = {g.strip().lower() for g in (generic_phenotypes or set())}
+        self.generic_phenotypes = {g.strip().lower() for g in (generic_phenotypes or ())}
         self.drug_flag_risk: dict[str, float] = {}
         self.phe_names: dict[str, str] = {}
 
         for row in nodes_df.select(["id", "label", "properties"]).iter_rows():
             nid, lbl, raw_props = str(row[0]), str(row[1]), row[2]
-            props = _parse_props(raw_props)
+            props = parse_properties(raw_props)
             if lbl == "DRG":
                 risk = 0.0
                 if props.get("black_box_warning") is True:
@@ -107,11 +101,9 @@ class LabelIndependentSafetyScorer:
                 if sign != 0:
                     self.drg_gen_sign[src][dst] = sign
             elif lbl == "DRG-DIS" and rel == "INDICATION":
-                # Only use INDICATION edges (never CONTRAINDICATION) for target-polarity reference
                 inferred_train_ind[dst].add(src)
 
         ind_map = train_indications if train_indications is not None else inferred_train_ind
-        # Aggregate expected therapeutic direction per (disease_id, gene_id) from train indications
         self.dis_target_sign: dict[str, dict[str, int]] = defaultdict(dict)
         for dis_id, drg_ids in ind_map.items():
             gene_votes: dict[str, int] = defaultdict(int)
@@ -126,7 +118,6 @@ class LabelIndependentSafetyScorer:
         """Return risk score in `[0.0, 1.0]`; higher means more likely unsafe."""
         flag_component = self.drug_flag_risk.get(drug_id, 0.0)
 
-        # Phenotype overlap component (up to 0.40)
         d_phes = self.dis_phes.get(disease_id, set())
         r_phes = self.drg_phes.get(drug_id, set())
         phe_component = 0.0
@@ -136,7 +127,6 @@ class LabelIndependentSafetyScorer:
                 overlap_ratio = shared / min(len(d_phes), 10)
                 phe_component = min(0.40, 0.40 * overlap_ratio)
 
-        # Opposing target mechanism component (0.45 if any shared target has opposite sign)
         opp_component = 0.0
         target_signs = self.dis_target_sign.get(disease_id, {})
         for gene_id, drg_sign in self.drg_gen_sign.get(drug_id, {}).items():
@@ -162,13 +152,7 @@ def select_crc_threshold(
     alpha: float,
     loss_bound: float = 1.0,
 ) -> float:
-    """Select the least-restrictive threshold `lambda` satisfying finite-sample CRC bound <= `alpha`.
-
-    Assumes larger `lambda` filters fewer drugs (higher or equal risk). Checks `lambda`
-    values from largest to smallest and returns the largest `lambda` where:
-        (n / (n + 1)) * mean(losses) + loss_bound / (n + 1) <= alpha
-    If no `lambda` satisfies the bound, returns the strictest (smallest) `lambda`.
-    """
+    """Select the least-restrictive threshold `lambda` satisfying finite-sample CRC bound <= `alpha`."""
     if not cal_losses_by_lambda:
         raise ValueError("cal_losses_by_lambda must be non-empty.")
 
@@ -195,6 +179,7 @@ class CRCResult:
     test_hits_at_10_retained: float
     unfiltered_test_harm_at_10: float
     unfiltered_test_hits_at_10: float
+    group_name: str = "global"
 
 
 def evaluate_crc_curve(
@@ -220,7 +205,6 @@ def evaluate_crc_curve(
                 safety_by_disease.get(dis_id, {}),
                 lam=lam,
             )
-            # If all drugs are filtered out, Harm@k is 0.0 and Hits@k is 0.0
             if not filtered:
                 harms.append(0.0)
                 if benefit_by_disease.get(dis_id):
@@ -251,6 +235,7 @@ def run_crc_calibration(
     alphas: Sequence[float] = (0.20, 0.10, 0.05),
     lambdas: Sequence[float] | None = None,
     seed: int = 42,
+    group_name: str = "global",
 ) -> list[CRCResult]:
     """Calibrate CRC thresholds on `cal_diseases` and evaluate on `test_diseases`."""
     rng = np.random.default_rng(seed)
@@ -264,7 +249,6 @@ def run_crc_calibration(
     cal_set = [d for d in cal_diseases if d in ranked_by_disease]
     test_set = [d for d in test_diseases if d in ranked_by_disease]
 
-    # Collect per-disease Harm@10 on calibration set for each lambda
     cal_losses_by_lam: dict[float, list[float]] = {}
     for lam in grid:
         losses: list[float] = []
@@ -308,6 +292,70 @@ def run_crc_calibration(
                 test_hits_at_10_retained=retained,
                 unfiltered_test_harm_at_10=unfiltered_harm,
                 unfiltered_test_hits_at_10=unfiltered_hits,
+                group_name=group_name,
             )
         )
     return results
+
+
+def _load_sets(sets_path: Path, tier: int) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    df = pl.read_parquet(sets_path)
+    b_map: dict[str, set[str]] = defaultdict(set)
+    h_map: dict[str, set[str]] = defaultdict(set)
+    for row in df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
+        dis_id, drg_id, lbl, t = str(row[0]), str(row[1]), str(row[2]), int(row[3])
+        if lbl == "benefit":
+            b_map[dis_id].add(drg_id)
+        elif lbl == "harm" and t == tier:
+            h_map[dis_id].add(drg_id)
+    return b_map, h_map
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run M14 Conformal Risk Control (CRC) safety calibration.")
+    parser.add_argument("--preds", type=Path, required=True, help="Prediction JSONL covering cal and test diseases.")
+    parser.add_argument("--sets", type=Path, required=True, help="Path to harm_benefit_sets.parquet.")
+    parser.add_argument("--train-nodes", type=Path, required=True, help="Path to train_subgraph/nodes.parquet.")
+    parser.add_argument("--train-edges", type=Path, required=True, help="Path to train_subgraph/edges.parquet.")
+    parser.add_argument("--cal-diseases", type=Path, required=True, help="Newline-delimited calibration disease IDs.")
+    parser.add_argument("--test-diseases", type=Path, required=True, help="Newline-delimited test disease IDs.")
+    parser.add_argument("--tier", type=int, default=1, choices=[1, 2, 3], help="Harm tier to evaluate (default: 1).")
+    parser.add_argument("--alphas", type=float, nargs="+", default=[0.20, 0.10, 0.05])
+    parser.add_argument("--out-pareto", type=Path, default=Path("results/conformal_pareto.csv"))
+    args = parser.parse_args(argv)
+
+    scores_df = pl.read_ndjson(args.preds)
+    b_map, h_map = _load_sets(args.sets, tier=args.tier)
+    nodes_df = pl.read_parquet(args.train_nodes)
+    edges_df = pl.read_parquet(args.train_edges)
+
+    cal_dis = [x.strip() for x in args.cal_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+    test_dis = [x.strip() for x in args.test_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+    scorer = LabelIndependentSafetyScorer(nodes_df, edges_df)
+    safety_by_dis: dict[str, dict[str, float]] = defaultdict(dict)
+    for row in scores_df.select(["disease_id", "drug_id"]).unique().iter_rows():
+        dis_id, drg_id = str(row[0]), str(row[1])
+        safety_by_dis[dis_id][drg_id] = scorer.score_pair(dis_id, drg_id)
+
+    results = run_crc_calibration(
+        scores_df=scores_df,
+        safety_by_disease=safety_by_dis,
+        benefit_by_disease=b_map,
+        harm_by_disease=h_map,
+        cal_diseases=cal_dis,
+        test_diseases=test_dis,
+        alphas=args.alphas,
+    )
+
+    args.out_pareto.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = list(asdict(results[0]).keys()) if results else []
+    with args.out_pareto.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        for r in results:
+            writer.writerow(asdict(r))
+
+
+if __name__ == "__main__":
+    main()

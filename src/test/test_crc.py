@@ -1,19 +1,22 @@
 import json
+from pathlib import Path
 import numpy as np
 import polars as pl
 
 from src.safety.crc import (
     LabelIndependentSafetyScorer,
+    main as crc_main,
     select_crc_threshold,
 )
 
 
-def test_safety_scorer_ignores_contraindication_edge():
+def test_safety_scorer_ignores_contraindication_and_filters_generic_phenotypes():
     nodes = pl.DataFrame(
         [
             {"id": "DRG1", "label": "DRG", "properties": json.dumps({"black_box_warning": True, "has_been_withdrawn": False})},
             {"id": "DRG2", "label": "DRG", "properties": json.dumps({"black_box_warning": False, "has_been_withdrawn": False})},
             {"id": "GEN1", "label": "GEN", "properties": json.dumps({"name": "DRD2"})},
+            {"id": "PHE_GEN", "label": "PHE", "properties": json.dumps({"name": "nausea"})},
             {"id": "DIS1", "label": "DIS", "properties": json.dumps({"name": "Parkinson disease"})},
         ]
     )
@@ -22,6 +25,8 @@ def test_safety_scorer_ignores_contraindication_edge():
             {"from": "DRG1", "to": "GEN1", "label": "DRG-GEN", "relation": "ANTAGONIST"},
             {"from": "DRG2", "to": "GEN1", "label": "DRG-GEN", "relation": "AGONIST"},
             {"from": "DRG2", "to": "DIS1", "label": "DRG-DIS", "relation": "INDICATION"},
+            {"from": "DRG2", "to": "PHE_GEN", "label": "DRG-PHE", "relation": "ASSOCIATED_WITH"},
+            {"from": "DIS1", "to": "PHE_GEN", "label": "DIS-PHE", "relation": "PHENOTYPE_PRESENT"},
         ]
     )
     edges_with_con = pl.concat(
@@ -35,6 +40,8 @@ def test_safety_scorer_ignores_contraindication_edge():
     s2 = LabelIndependentSafetyScorer(nodes, edges_with_con)
     assert s1.score_pair("DIS1", "DRG1") == s2.score_pair("DIS1", "DRG1")
     assert s1.score_pair("DIS1", "DRG1") > s1.score_pair("DIS1", "DRG2")
+    # Generic phenotype 'nausea' must be excluded by DEFAULT_GENERIC_PHENOTYPES
+    assert s1.score_pair("DIS1", "DRG2") == 0.0
 
 
 def test_crc_holds_alpha_over_repeated_synthetic_splits():
@@ -45,14 +52,11 @@ def test_crc_holds_alpha_over_repeated_synthetic_splits():
     n_cal = 200
     alpha = 0.10
 
-    # Generate monotone non-decreasing loss curves L_i(lam) in [0, 1] per synthetic disease
     base_risk = rng.uniform(0.0, 0.5, size=n_total)
     loss_matrix = np.zeros((n_total, len(lambdas)), dtype=np.float64)
     for j, lam in enumerate(lambdas):
-        # Larger lam -> less filtering -> higher Harm@10
         noise = rng.uniform(-0.02, 0.02, size=n_total)
         loss_matrix[:, j] = np.clip(base_risk * (0.2 + 0.8 * lam) + noise, 0.0, 1.0)
-    # Enforce monotonicity in lam
     loss_matrix = np.maximum.accumulate(loss_matrix, axis=1)
 
     test_losses = []
@@ -64,6 +68,62 @@ def test_crc_holds_alpha_over_repeated_synthetic_splits():
         j_star = lambdas.index(lam_star)
         test_losses.append(float(np.mean(loss_matrix[test_idx, j_star])))
 
-    # CRC guarantees E[test_loss] <= alpha
     assert float(np.mean(test_losses)) <= alpha
     assert float(np.mean([t <= alpha for t in test_losses])) >= 0.95
+
+
+def test_crc_cli_writes_pareto_csv(tmp_path: Path):
+    nodes = pl.DataFrame(
+        [
+            {"id": "DRG_B", "label": "DRG", "properties": json.dumps({"black_box_warning": False})},
+            {"id": "DRG_H", "label": "DRG", "properties": json.dumps({"black_box_warning": True, "has_been_withdrawn": True})},
+            {"id": "DIS_CAL", "label": "DIS", "properties": json.dumps({"name": "CalDis"})},
+            {"id": "DIS_TEST", "label": "DIS", "properties": json.dumps({"name": "TestDis"})},
+        ]
+    )
+    edges = pl.DataFrame([], schema={"from": pl.String, "to": pl.String, "label": pl.String, "relation": pl.String})
+    sets = pl.DataFrame(
+        [
+            {"disease_id": "DIS_CAL", "drug_id": "DRG_B", "label": "benefit", "tier": 0},
+            {"disease_id": "DIS_CAL", "drug_id": "DRG_H", "label": "harm", "tier": 1},
+            {"disease_id": "DIS_TEST", "drug_id": "DRG_B", "label": "benefit", "tier": 0},
+            {"disease_id": "DIS_TEST", "drug_id": "DRG_H", "label": "harm", "tier": 1},
+        ]
+    )
+    preds = [
+        {"disease_id": "DIS_CAL", "drug_id": "DRG_H", "score": 2.0, "model_name": "m", "split_id": "cal"},
+        {"disease_id": "DIS_CAL", "drug_id": "DRG_B", "score": 1.0, "model_name": "m", "split_id": "cal"},
+        {"disease_id": "DIS_TEST", "drug_id": "DRG_H", "score": 2.0, "model_name": "m", "split_id": "test"},
+        {"disease_id": "DIS_TEST", "drug_id": "DRG_B", "score": 1.0, "model_name": "m", "split_id": "test"},
+    ]
+
+    nodes_p = tmp_path / "nodes.parquet"
+    edges_p = tmp_path / "edges.parquet"
+    sets_p = tmp_path / "sets.parquet"
+    preds_p = tmp_path / "preds.jsonl"
+    cal_p = tmp_path / "cal.txt"
+    test_p = tmp_path / "test.txt"
+    out_p = tmp_path / "pareto.csv"
+
+    nodes.write_parquet(nodes_p)
+    edges.write_parquet(edges_p)
+    sets.write_parquet(sets_p)
+    preds_p.write_text("\n".join(json.dumps(r) for r in preds), encoding="utf-8")
+    cal_p.write_text("DIS_CAL\n", encoding="utf-8")
+    test_p.write_text("DIS_TEST\n", encoding="utf-8")
+
+    crc_main(
+        [
+            "--preds", str(preds_p),
+            "--sets", str(sets_p),
+            "--train-nodes", str(nodes_p),
+            "--train-edges", str(edges_p),
+            "--cal-diseases", str(cal_p),
+            "--test-diseases", str(test_p),
+            "--alphas", "0.20", "0.10",
+            "--out-pareto", str(out_p),
+        ]
+    )
+    text = out_p.read_text(encoding="utf-8")
+    assert "selected_lambda" in text
+    assert "0.2" in text

@@ -1,4 +1,4 @@
-"""KG-context serializer for Qwen3-8B (M10: Undirected, Signed, and Shuffled regimes).
+"""KG-context serializer for Qwen3-8B (M10: Undirected, Signed, Shuffled, and RandomText regimes).
 
 Builds a lightweight in-memory adjacency index from `train_subgraph` (`nodes` and
 `edges` DataFrames) and serializes 1-2 hop paths for any `(drug_id, disease_id)` pair.
@@ -8,29 +8,38 @@ Leakage guarantees:
   excluded from all regimes (including `Signed`).
 - `Shuffled` performs a deterministic, degree-preserving edge-endpoint permutation on
   `DRG-GEN`, `DIS-GEN`, `DRG-PHE`, and `DIS-PHE` edges using a fixed seed (`42`).
+- `RandomText` produces length-matched, graph-like irrelevant filler text matching
+  each pair's `undirected` context character length (control for token count effects).
 """
 
 from __future__ import annotations
 
-import json
+import hashlib
 import random
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import Sequence
 
 import polars as pl
 
-from src.models.llm.prompts import RegimeName, format_regime_prompt
+from src.data.taxonomy import parse_properties
+from src.models.llm.prompts import VALID_REGIMES, RegimeName, format_regime_prompt
 
-
-def _parse_props(raw: Any) -> dict[str, Any]:
-    if not raw:
-        return {}
-    if isinstance(raw, dict):
-        return raw
-    if isinstance(raw, str):
-        return json.loads(raw)
-    return dict(raw)
+_RANDOM_TOPICS = (
+    "Alpine_Meadow",
+    "Basalt_Formation",
+    "Cedar_Watershed",
+    "Delta_Estuary",
+    "granite_ridge",
+    "harbor_current",
+    "kinetic_lattice",
+    "lunar_albedo",
+    "quartz_crystal",
+    "solar_azimuth",
+    "timber_canopy",
+    "tundra_lichen",
+)
 
 
 @dataclass(frozen=True)
@@ -49,15 +58,17 @@ class KGContextSerializer:
         nodes_df: pl.DataFrame,
         edges_df: pl.DataFrame,
         seed: int = 42,
+        include_drg_phe_contra: bool = True,
     ) -> None:
         self.seed = seed
+        self.include_drg_phe_contra = include_drg_phe_contra
         self.node_names: dict[str, str] = {}
         self.node_labels: dict[str, str] = {}
         self.drug_safety: dict[str, dict[str, bool]] = {}
 
         for row in nodes_df.select(["id", "label", "properties"]).iter_rows():
             nid, lbl, raw_props = str(row[0]), str(row[1]), row[2]
-            props = _parse_props(raw_props)
+            props = parse_properties(raw_props)
             self.node_labels[nid] = lbl
             self.node_names[nid] = str(props.get("name") or props.get("symbol") or nid)
             if lbl == "DRG":
@@ -77,7 +88,7 @@ class KGContextSerializer:
 
         for row in edges_df.select(["from", "to", "label", "relation", "properties"]).iter_rows():
             src, dst, lbl, rel, raw_props = str(row[0]), str(row[1]), str(row[2]), str(row[3]), row[4]
-            props = _parse_props(raw_props)
+            props = parse_properties(raw_props)
             ev = float(props.get("evidence_score") or 0.0)
 
             if lbl == "DRG-GEN":
@@ -85,6 +96,8 @@ class KGContextSerializer:
             elif lbl == "DIS-GEN":
                 self._dis_to_gen[src].append(_NeighborEdge(dst, lbl, rel, ev))
             elif lbl == "DRG-PHE":
+                if not include_drg_phe_contra and rel == "CONTRAINDICATION":
+                    continue
                 self._drg_to_phe[src].append(_NeighborEdge(dst, lbl, rel, ev))
             elif lbl == "DIS-PHE":
                 self._dis_to_phe[src].append(_NeighborEdge(dst, lbl, rel, ev))
@@ -122,7 +135,7 @@ class KGContextSerializer:
         shuffled_targets = list(flat_targets)
         rng.shuffle(shuffled_targets)
         # Ensure at least one swap if >1 distinct targets exist
-        if shuffled_targets == flat_targets and len(set(t.neighbor_id for t in flat_targets)) > 1:
+        if shuffled_targets == flat_targets and len({t.neighbor_id for t in flat_targets}) > 1:
             shuffled_targets = shuffled_targets[1:] + shuffled_targets[:1]
 
         out: dict[str, list[_NeighborEdge]] = {}
@@ -214,7 +227,6 @@ class KGContextSerializer:
                 candidates.append((0.8, text))
 
         candidates.sort(key=lambda item: item[0], reverse=True)
-        # Deduplicate while preserving rank order
         seen: set[str] = set()
         unique: list[tuple[float, str]] = []
         for sc, txt in candidates:
@@ -224,6 +236,26 @@ class KGContextSerializer:
             if len(unique) >= max_paths:
                 break
         return unique
+
+    def _build_random_text(self, drug_id: str, disease_id: str, target_text: str) -> str:
+        """Generate irrelevant graph-like text matching `target_text` line-by-line length."""
+        if not target_text:
+            return ""
+        digest = hashlib.sha256(f"{self.seed}:{drug_id}:{disease_id}".encode("utf-8")).digest()
+        rng = random.Random(int.from_bytes(digest[:8], "big"))
+
+        out_lines: list[str] = []
+        for line in target_text.splitlines():
+            target_len = len(line)
+            if target_len <= 2:
+                out_lines.append("-" * target_len)
+                continue
+            buf = "- "
+            while len(buf) < target_len:
+                a, b, c = rng.sample(_RANDOM_TOPICS, 3)
+                buf += f"{a} -- {b} -- {c}; "
+            out_lines.append(buf[:target_len].rstrip())
+        return "\n".join(out_lines)
 
     def serialize_context(
         self,
@@ -236,6 +268,16 @@ class KGContextSerializer:
         """Serialize 1-2 hop KG context for `(drug_id, disease_id)` under `regime`."""
         if regime == "zeroshot":
             return ""
+
+        if regime == "randomtext":
+            undir_text = self.serialize_context(
+                drug_id=drug_id,
+                disease_id=disease_id,
+                regime="undirected",
+                max_paths=max_paths,
+                max_chars=max_chars,
+            )
+            return self._build_random_text(drug_id, disease_id, undir_text)
 
         signed = regime == "signed"
         shuffled = regime == "shuffled"
@@ -284,3 +326,30 @@ class KGContextSerializer:
             disease_name=self._name(disease_id),
             kg_context=context,
         )
+
+
+def export_prompt_examples_markdown(
+    serializer: KGContextSerializer,
+    pairs: Sequence[tuple[str, str, str]],
+    out_path: Path,
+) -> None:
+    """Write 5-regime prompt examples to `results/prompt_examples.md` for A's clinical sign-off."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sections: list[str] = [
+        "# M10 LLM Prompt Examples (For Clinical Sign-Off)",
+        "",
+        "Covers all five regimes (`zeroshot`, `undirected`, `signed`, `shuffled`, `randomtext`).",
+        "Verify that `KG-Signed` is clinically readable and never leaks the queried `DRG-DIS` label.",
+        "",
+    ]
+    for idx, (drug_id, disease_id, note) in enumerate(pairs, start=1):
+        sections.append(f"## Example {idx}: {serializer._name(drug_id)} -> {serializer._name(disease_id)} ({note})")
+        sections.append("")
+        for reg in VALID_REGIMES:
+            prompt = serializer.build_prompt(drug_id=drug_id, disease_id=disease_id, regime=reg)
+            sections.append(f"### Regime: `{reg}`")
+            sections.append("```text")
+            sections.append(prompt)
+            sections.append("```")
+            sections.append("")
+    out_path.write_text("\n".join(sections), encoding="utf-8")

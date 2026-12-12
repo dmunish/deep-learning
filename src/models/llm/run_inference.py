@@ -1,10 +1,10 @@
 """Resume-safe batch LLM inference runner for M11 (Systems S4 & S5).
 
-Runs `Qwen3-8B` (`qwen3-8b-hf`) across all four regimes:
-    zeroshot, undirected, signed, shuffled
+Runs `Qwen3-8B` (`qwen3-8b-hf`) across all five regimes:
+    zeroshot, undirected, signed, shuffled, randomtext
 on either:
   - `--pairs-parquet data/matched_pairs_v1.parquet` (matched-pair probe first), or
-  - `--diseases <txt> --pool <txt>` (stratified test-disease x candidate-pool run).
+  - `--diseases <txt> --pool <txt>` (optionally stratified via `--sample-diseases N`).
 
 Checkpoints every pair into `results/llm_raw/<regime>.jsonl` so interrupted runs
 resume cleanly without recomputing completed `(disease_id, drug_id)` pairs, and
@@ -15,15 +15,67 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
+from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Sequence
 
 import polars as pl
 
+from src.data.taxonomy import parse_properties
 from src.models.llm.prompts import VALID_REGIMES, RegimeName
 from src.models.llm.score_yes_no import QwenYesNoScorer
 from src.models.llm.serialize import KGContextSerializer
+
+
+def sample_stratified_diseases(
+    eligible_diseases: Sequence[str],
+    nodes_df: pl.DataFrame,
+    n_diseases: int = 150,
+    seed: int = 42,
+) -> list[str]:
+    """Stratified sample of `n_diseases` eligible diseases across `therapeutic_areas`."""
+    unique_dis = sorted(set(eligible_diseases))
+    if n_diseases <= 0 or len(unique_dis) <= n_diseases:
+        return unique_dis
+
+    area_by_dis: dict[str, str] = {}
+    target_set = set(unique_dis)
+    for row in nodes_df.filter(pl.col("id").is_in(list(target_set))).select(["id", "properties"]).iter_rows():
+        props = parse_properties(row[1])
+        areas = props.get("therapeutic_areas")
+        primary = str(areas[0]) if isinstance(areas, list) and areas else "unknown"
+        area_by_dis[str(row[0])] = primary
+
+    groups: dict[str, list[str]] = defaultdict(list)
+    for dis_id in unique_dis:
+        groups[area_by_dis.get(dis_id, "unknown")].append(dis_id)
+
+    rng = random.Random(seed)
+    for g_list in groups.values():
+        rng.shuffle(g_list)
+
+    # Round-robin proportional allocation across therapeutic areas
+    selected: list[str] = []
+    area_keys = sorted(groups.keys())
+    total = len(unique_dis)
+    quotas = {k: max(1, round(n_diseases * len(groups[k]) / total)) for k in area_keys}
+
+    for k in area_keys:
+        take = min(quotas[k], len(groups[k]))
+        selected.extend(groups[k][:take])
+        groups[k] = groups[k][take:]
+
+    if len(selected) > n_diseases:
+        rng.shuffle(selected)
+        selected = selected[:n_diseases]
+    elif len(selected) < n_diseases:
+        leftovers = [d for k in area_keys for d in groups[k]]
+        rng.shuffle(leftovers)
+        selected.extend(leftovers[: n_diseases - len(selected)])
+
+    return sorted(selected)
 
 
 def _load_completed_pairs(raw_path: Path) -> set[tuple[str, str]]:
@@ -48,7 +100,7 @@ def run_regime_inference(
     raw_out: Path,
     pred_out: Path,
     split_id: str = "test_v1",
-) -> dict[str, int]:
+) -> dict[str, int | str]:
     """Score all `(disease_id, drug_id)` pairs for `regime`, resuming from `raw_out`."""
     pair_list = list(pairs)
     raw_out.parent.mkdir(parents=True, exist_ok=True)
@@ -78,7 +130,6 @@ def run_regime_inference(
             done.add((dis_id, drg_id))
             newly_scored += 1
 
-    # Materialize clean M3 prediction JSONL matching the requested pair list
     target_set = set(pair_list)
     model_name = f"qwen3_8b_{regime}"
     seen_pred: set[tuple[str, str]] = set()
@@ -105,7 +156,7 @@ def run_regime_inference(
             written += 1
 
     return {
-        "regime": regime,  # type: ignore[dict-item]
+        "regime": regime,
         "requested_pairs": len(pair_list),
         "newly_scored": newly_scored,
         "predictions_written": written,
@@ -118,10 +169,12 @@ def main() -> None:
     parser.add_argument("--train-edges", type=Path, required=True)
     parser.add_argument("--diseases", type=Path, default=None)
     parser.add_argument("--pool", type=Path, default=None)
+    parser.add_argument("--sample-diseases", type=int, default=0, help="If >0, stratified sample N diseases.")
     parser.add_argument("--pairs-parquet", type=Path, default=None, help="Optional matched_pairs_v1.parquet")
     parser.add_argument("--regimes", nargs="+", choices=list(VALID_REGIMES), default=list(VALID_REGIMES))
     parser.add_argument("--model", type=str, default="qwen3-8b-hf")
     parser.add_argument("--num-ctx", type=int, default=2048)
+    parser.add_argument("--no-drg-phe-contra", action="store_true", help="Exclude DRG-PHE CONTRAINDICATION in Signed.")
     parser.add_argument("--split-id", type=str, default="test_v1")
     parser.add_argument("--raw-dir", type=Path, default=Path("results/llm_raw"))
     parser.add_argument("--pred-dir", type=Path, default=Path("results/preds"))
@@ -129,7 +182,12 @@ def main() -> None:
 
     nodes_df = pl.read_parquet(args.train_nodes)
     edges_df = pl.read_parquet(args.train_edges)
-    serializer = KGContextSerializer(nodes_df, edges_df, seed=42)
+    serializer = KGContextSerializer(
+        nodes_df,
+        edges_df,
+        seed=42,
+        include_drg_phe_contra=not args.no_drg_phe_contra,
+    )
     scorer = QwenYesNoScorer(model=args.model, backend="ollama", num_ctx=args.num_ctx)
 
     pairs: list[tuple[str, str]] = []
@@ -145,6 +203,8 @@ def main() -> None:
                     pairs.append(k)
     elif args.diseases is not None and args.pool is not None:
         diseases = [x.strip() for x in args.diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
+        if args.sample_diseases > 0:
+            diseases = sample_stratified_diseases(diseases, nodes_df, n_diseases=args.sample_diseases, seed=42)
         pool = [x.strip() for x in args.pool.read_text(encoding="utf-8").splitlines() if x.strip()]
         pairs = [(dis_id, drg_id) for dis_id in diseases for drg_id in pool]
     else:
