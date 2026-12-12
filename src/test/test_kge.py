@@ -125,15 +125,22 @@ def test_train_and_score_seed_blocks_held_out_drg_dis_leakage(tmp_path: Path) ->
 def test_pykeen_cpu_smoke_if_installed(tmp_path: Path) -> None:
     pytest.importorskip("pykeen")
     pytest.importorskip("torch")
+    import math
+    from src.eval.validate_predictions import validate_file
 
     edges = pl.DataFrame(
         [
             {"from": "DRG_TR1", "to": "DIS1", "label": "DRG-DIS", "relation": "INDICATION"},
+            {"from": "DRG_TR3", "to": "DIS1", "label": "DRG-DIS", "relation": "INDICATION"},
+            {"from": "DRG_TR1", "to": "DIS2", "label": "DRG-DIS", "relation": "INDICATION"},
             {"from": "DRG_TR2", "to": "DIS1", "label": "DRG-DIS", "relation": "CONTRAINDICATION"},
+            {"from": "DRG_TR2", "to": "DIS2", "label": "DRG-DIS", "relation": "CONTRAINDICATION"},
             {"from": "DRG_TR1", "to": "GEN1", "label": "DRG-GEN", "relation": "AGONIST"},
+            {"from": "DRG_TR3", "to": "GEN1", "label": "DRG-GEN", "relation": "AGONIST"},
             {"from": "DRG_TR2", "to": "GEN1", "label": "DRG-GEN", "relation": "ANTAGONIST"},
             {"from": "DRG_TEST", "to": "GEN1", "label": "DRG-GEN", "relation": "AGONIST"},
             {"from": "DIS1", "to": "GEN1", "label": "DIS-GEN", "relation": "ASSOCIATED_WITH"},
+            {"from": "DIS2", "to": "GEN1", "label": "DIS-GEN", "relation": "ASSOCIATED_WITH"},
         ]
     )
     pq_path = tmp_path / "train.parquet"
@@ -142,7 +149,7 @@ def test_pykeen_cpu_smoke_if_installed(tmp_path: Path) -> None:
     out_jsonl = tmp_path / "kge_harm_aware_seed42.jsonl"
     res = train_and_score_seed(
         train_edges_path=pq_path,
-        diseases=["DIS1"],
+        diseases=["DIS1", "DIS2"],
         candidate_drugs=["DRG_TEST", "DRG_ISOLATED"],
         model_name="RotatE",
         embedding_dim=8,
@@ -155,5 +162,28 @@ def test_pykeen_cpu_smoke_if_installed(tmp_path: Path) -> None:
         out_jsonl=out_jsonl,
     )
     assert res["covered_drugs"] == 1
-    assert res["rows_written"] == 1
-    assert out_jsonl.exists()
+    assert res["rows_written"] == 2
+    assert res["epochs_run"] == 2
+    assert len(res["losses"]) == 2 and all(math.isfinite(x) for x in res["losses"])
+    errs, _ = validate_file(out_jsonl, candidate_pool={"DRG_TEST", "DRG_ISOLATED"}, strict_pool=False)
+    assert errs == []
+
+    # Verify `blind` mode with ComplEx also trains and scores DRG-DIS:ASSOCIATED cleanly.
+    blind_jsonl = tmp_path / "kge_blind_seed42.jsonl"
+    res_blind = train_and_score_seed(
+        train_edges_path=pq_path,
+        diseases=["DIS1"],
+        candidate_drugs=["DRG_TEST"],
+        model_name="ComplEx",
+        embedding_dim=8,
+        num_epochs=2,
+        batch_size=4,
+        seed=42,
+        split_id="test_toy",
+        ablation_mode="blind",
+        ckpt_dir=tmp_path / "ckpt",
+        out_jsonl=blind_jsonl,
+    )
+    assert res_blind["rows_written"] == 1
+    errs_b, _ = validate_file(blind_jsonl)
+    assert errs_b == []

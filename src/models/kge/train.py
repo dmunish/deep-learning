@@ -321,32 +321,37 @@ def train_and_score_seed(
     out_jsonl.parent.mkdir(parents=True, exist_ok=True)
     n_written = 0
     model_tag = f"kge_{ablation_mode}_s{seed}"
-    drug_ids_tensor = torch.tensor([e2id[d] for d in covered_drugs], dtype=torch.long, device=device)
 
-    with torch.no_grad(), out_jsonl.open("w", encoding="utf-8") as fh:
-        for dis_id in covered_diseases:
-            dis_idx = e2id[dis_id]
-            hrt_batch = torch.stack(
-                [
-                    drug_ids_tensor,
-                    torch.full_like(drug_ids_tensor, rel_idx),
-                    torch.full_like(drug_ids_tensor, dis_idx),
-                ],
-                dim=1,
-            )
-            scores = model.score_hrt(hrt_batch).detach().cpu().numpy().tolist()
-            for drg_id, sc in zip(covered_drugs, scores):
-                row = {
-                    "disease_id": dis_id,
-                    "drug_id": drg_id,
-                    "score": float(sc),
-                    "model_name": model_tag,
-                    "split_id": split_id,
-                }
-                fh.write(json.dumps(row) + "\n")
-                n_written += 1
+    if covered_drugs and covered_diseases:
+        drug_ids_tensor = torch.tensor([e2id[d] for d in covered_drugs], dtype=torch.long, device=device)
 
-    if validate_output:
+        with torch.no_grad(), out_jsonl.open("w", encoding="utf-8") as fh:
+            for dis_id in covered_diseases:
+                dis_idx = e2id[dis_id]
+                hrt_batch = torch.stack(
+                    [
+                        drug_ids_tensor,
+                        torch.full_like(drug_ids_tensor, rel_idx),
+                        torch.full_like(drug_ids_tensor, dis_idx),
+                    ],
+                    dim=1,
+                )
+                # PyKEEN `score_hrt` returns shape (batch, 1); flatten to 1D scalars.
+                scores = model.score_hrt(hrt_batch).detach().cpu().numpy().reshape(-1).tolist()
+                for drg_id, sc in zip(covered_drugs, scores):
+                    row = {
+                        "disease_id": dis_id,
+                        "drug_id": drg_id,
+                        "score": float(sc),
+                        "model_name": model_tag,
+                        "split_id": split_id,
+                    }
+                    fh.write(json.dumps(row) + "\n")
+                    n_written += 1
+    else:
+        out_jsonl.write_text("", encoding="utf-8")
+
+    if validate_output and n_written > 0:
         errs, _ = validate_file(out_jsonl, candidate_pool=set(candidate_drugs), strict_pool=False)
         if errs:
             raise ValueError(f"Generated KGE file {out_jsonl} failed schema check: {errs[:5]}")
