@@ -406,7 +406,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 
 | Gate | Status | Notes |
 |---|---|---|
-| **Gate 1 (Stage 1)** | **~95% DONE (Ready to close)** | `M1a`, `M1b`, `M2a`, `M2b`, `M3` done; only `docs/primer_notes.md` (`M0`) pending. |
+| **Gate 1 (Stage 1)** | **DONE** | `M0`, `M1a`, `M1b`, `M2a`, `M2b`, `M3` complete (incl. `docs/primer_notes.md`). |
 | **Gate 2 (Stage 2)** | **IN PROGRESS (Critical Path)** | `M4a` & `M5` core done; `M4b` code committed locally (`c109802`); `M4c`, `M5` CLI, `M7`, and final `M6` run remaining. |
 | **Gate 3 (Stage 3)** | **CODE READY / RUNS BLOCKED** | Runners for `M6`, `M8`, `M9`, `M10`, `M11` exist; `M8` needs polarity-ablation flags; all final runs wait on Gate 2. |
 | **Gate 4 (Stage 4)** | **CRC CORE READY / BLOCKED** | `src/safety/crc.py` core & synthetic tests done; CLI & real runs wait on `M12`. |
@@ -416,7 +416,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
 
 | ID | Module | Owner | Status | Key Artifacts Present | Remaining to Close |
 |---|---|---|---|---|---|
-| **M0** | Repo, env, primers | B, C, All | `PARTIAL` | `README.md`, `environment.md`, `requirements.txt`, `docs/decisions.md` | Write `docs/primer_notes.md`; install `requests` in local `.venv` if missing |
+| **M0** | Repo, env, primers | B, C, All | `DONE` | `README.md`, `environment.md`, `requirements.txt`, `docs/decisions.md`, `docs/primer_notes.md` | A/B/D may append optional personal bullets to `primer_notes.md` |
 | **M1a** | OptimusKG v3.2 audit | B | `DONE` | `B/01_m1a_optimuskg_audit.ipynb`, `results/kg_stats.json`, `docs/schema_notes.md` | — |
 | **M1b** | Harm taxonomy v0 | A | `DONE` | `docs/harm_taxonomy.md`, `src/data/taxonomy.py`, `src/test/test_taxonomy.py` | — |
 | **M2a** | TxGNN feasibility | C | `DONE` | `src/models/txgnn/check_feasibility.py`, `results/m2a_txgnn_feasibility.json`, `docs/feasibility.md` | Verdict: **CONDITIONAL GO** (`82.58%` via `TxGNNExplorer_v2.zip`) |

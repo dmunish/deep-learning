@@ -4,7 +4,7 @@ Use this document to see **who owns what**, **what is already done**, **what blo
 
 > **Status legend:** `DONE` (merged on `develop` and verified) · `RUN_DONE` (code merged and executed once; final artifact still to commit/freeze) · `PARTIAL` (some deliverables committed) · `CODE_READY` (code + unit tests exist; real run waits on an upstream gate) · `READY` (prerequisites met, can start now) · `BLOCKED` (waiting on an upstream artifact/gate) · `NOT_STARTED` · `DROPPED`.
 
-*Last synced with `develop` at commit `92e0ca3` (incl. PR #9 `dbb4936`, 2026-12-12). All feature branches (`Taimoor`, `feat/a-m1b-harm-taxonomy`, `feat/c-unblocked-hardening`, `plan/a-and-c-implementation`, `feat/c-m8-ablations-and-wiring`) are merged into `develop`. `main` still holds only early Stage 1/2 files and is merged from `develop` at stage gates.*
+*Last synced with `develop` at commit `97b7942` (plus `M0` Gate 1 closure, 2026-12-12). All feature branches (`Taimoor`, `feat/a-m1b-harm-taxonomy`, `feat/c-unblocked-hardening`, `plan/a-and-c-implementation`, `feat/c-m8-ablations-and-wiring`, `docs/c-dec010-signoff-and-pm-sync`) are merged into `develop`. `main` still holds only early Stage 1/2 files and is merged from `develop` at stage gates.*
 
 ---
 
@@ -12,7 +12,7 @@ Use this document to see **who owns what**, **what is already done**, **what blo
 
 | Gate | Required Artifacts | Current Status | Blocking Impact |
 |---|---|---|---|
-| **Gate 1** (Stage 1) | `kg_stats.json`, `schema_notes.md`, `harm_taxonomy.md`, `feasibility.md`, prediction schema + validator | **~95% DONE** (all on `develop`; only `docs/primer_notes.md` from `M0` missing) | None; close it as soon as `primer_notes.md` exists |
+| **Gate 1** (Stage 1) | `kg_stats.json`, `schema_notes.md`, `harm_taxonomy.md`, `feasibility.md`, prediction schema + validator, `primer_notes.md` | **DONE** (all Gate 1 artifacts on `develop`; A/B/D can optionally append personal bullets to `primer_notes.md`) | None |
 | **Gate 2** (Stage 2) | Frozen `harm_benefit_sets.parquet` v1, `validation_summary.md`, `splits_v1.parquet` + `train_subgraph/`, `matched_pairs_v1.parquet`, `leakage_report.json`, `run.py` CLI, `baselines.csv` | **IN PROGRESS (critical path).** `M4a`, `M5` done; `M4b` run done and `set_stats.csv` committed; remaining: `M4c`, Tier 2 cutoff (`DEC-009`), `M7`, `DEC-006`, final `M6` | Blocks **all final Stage 3 runs** (`M6`, `M8`, `M9`, `M11`) |
 | **Gate 3** (Stage 3) | All validated JSONLs in `results/preds/` (`degree`, `proximity`, `pathcount`, `kge_{undirected,typed,harm_aware}_seed*`, `txgnn`, `llm_{zeroshot,undirected,signed,shuffled,randomtext}`) | **CODE READY; RUNS BLOCKED ON GATE 2** | Blocks Stage 4 |
 | **Gate 4** (Stage 4) | `master_table*.csv`, `rq_summary.md`, `case_studies.md`, `conformal_pareto.csv` (+ `conformal_groups.csv` if the stretch experiment runs) | **CRC CORE READY; ANALYSIS PENDING GATE 3** | Blocks Stage 5 |
@@ -25,7 +25,7 @@ Use this document to see **who owns what**, **what is already done**, **what blo
 
 | ID | Module | Owner | Reviewer | Prerequisites | Status / Progress | Can owner start now? |
 |---|---|---|---|---|---|---|
-| **M0** | Repo, compute, primers, `environment.md`, `requirements.txt`, `primer_notes.md` | B (repo), C (compute), All | All | None | `PARTIAL` (`README.md`, `environment.md`, `requirements.txt` on `develop`; `primer_notes.md` missing; local `.venv` now has `requests`) | **YES** (write `primer_notes.md`) |
+| **M0** | Repo, compute, primers, `environment.md`, `requirements.txt`, `primer_notes.md` | B (repo), C (compute), All | All | None | `DONE` (`README.md`, `environment.md`, `requirements.txt`, `decisions.md`, `docs/primer_notes.md` present; `.venv` has `requests` + PyKEEN) | Completed (A/B/D may append optional personal bullets) |
 | **M1a** | OptimusKG v3.2 audit | B | A | M0 | `DONE` (`B/01_...ipynb`, `results/kg_stats.json`, `docs/schema_notes.md`) | Completed |
 | **M1b** | Harm taxonomy v0 | A | B | M1a | `DONE` (`docs/harm_taxonomy.md`, `src/data/taxonomy.py`, tests) | Completed |
 | **M2a** | TxGNN feasibility | C | Team | M0 | `DONE` (**CONDITIONAL GO** via `TxGNNExplorer_v2.zip` logits) | Completed |
@@ -68,5 +68,5 @@ Build and unit-test on CPU/synthetic fixtures first, then **ask the user** wheth
 
 * **Person A:** (1) `M4c`: validate `validation_sample_for_A.csv` and report **Tier 2 precision per shared-target stratum** (2, 3–4, 5+) plus Tier 1 / benefit / Tier 3 precision. (2) `M9`: 50-row ID-map spot check → `docs/id_map_check.csv`. (3) Agree `DEC-006` (matched-pair grouping, since `has_atc = 0`) with B. (4) Later: review 30 matched pairs (`M7`) and sign off the `KG-Signed` examples (`M10`).
 * **Person B:** (1) Share the `m4b` Drive folder (parquet + sample) with A; `results/set_stats.csv` is already committed. (2) Start `M7` (clustering is independent of A's results). (3) `M5` `src/eval/run.py` is done. (4) Lock `DEC-009` after `M4c`; freeze sets v1. (5) Lower priority: export notebooks to `src/data/` scripts (see backlog: the `B/03` notebook embeds a copy of `src/data/*.py`).
-* **Person C:** (1) `M6`/`M8`/`M9` code, `DEC-010` inventory & sign-off, and `M5` review are complete (`78/78` tests passing on `develop`). (2) Optional unblocked prep while Gate 2 closes: align with B on `src/data/io.py` or `check_leakage.py` (`M7`), contribute to `docs/primer_notes.md` (`M0`), or review D's `M10`/`M14` PRs. (3) Execution waits on Gate 2 (`M7` splits, `M4c`, `M9` A-check) + GPU confirmation.
+* **Person C:** (1) `M6`/`M8`/`M9` code, `DEC-010` inventory & sign-off, `M5` review, and `docs/primer_notes.md` (Gate 1) are complete (`78/78` tests passing on `develop`). (2) Optional unblocked prep while Gate 2 closes: align with B on `src/data/io.py` or `check_leakage.py` (`M7`), or review D's `M10`/`M14` PRs. (3) Execution waits on Gate 2 (`M7` splits, `M4c`, `M9` A-check) + GPU confirmation.
 * **Person D:** (1) `M10`: `KG-RandomText` regime + `prompt_examples.md` + token-budget test. (2) `M11`: stratified sampler + run log. (3) `M14`: CLI. (4) After Gate 3: bonus `d1-2B` / `Nanbeige` probes only if time remains.
