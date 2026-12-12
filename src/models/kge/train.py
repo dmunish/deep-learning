@@ -210,7 +210,11 @@ def _make_harm_aware_sampler(
             )
             return torch.as_tensor(mixed, dtype=neg.dtype, device=neg.device)
 
-    return HarmAwareNegativeSampler(mapped_triples=training_factory.mapped_triples)
+    return HarmAwareNegativeSampler(
+        mapped_triples=training_factory.mapped_triples,
+        num_entities=training_factory.num_entities,
+        num_relations=training_factory.num_relations,
+    )
 
 
 def train_and_score_seed(
