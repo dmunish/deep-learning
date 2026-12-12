@@ -37,6 +37,7 @@ from src.data.build_splits import (
     FP_BITS,
     FP_RADIUS,
     HELD_OUT,
+    STRIPPED_HELDOUT_RELATIONS,
     load_drug_smiles,
     morgan_fingerprints,
 )
@@ -138,20 +139,47 @@ def check_leakage(
     }
 
     if full_edges_df is not None:
-        full = full_edges_df.group_by("label").len().rename({"len": "full"})
-        kept = train_edges_df.group_by("label").len().rename({"len": "kept"})
-        diff = full.join(kept, on="label", how="left").with_columns(pl.col("kept").fill_null(0))
-        removed = {lbl: int(f - k) for lbl, f, k in diff.select(["label", "full", "kept"]).iter_rows()}
-        removed_nonzero = {k: v for k, v in removed.items() if v != 0}
-        only_drg_dis = set(removed_nonzero) <= {"DRG-DIS"} and all(v > 0 for v in removed_nonzero.values())
-        checks["only_drg_dis_removed"] = {"passed": only_drg_dis, "edges_removed_by_label": removed_nonzero}
+        full_rel = full_edges_df.group_by(["label", "relation"]).len().rename({"len": "full"})
+        kept_rel = train_edges_df.group_by(["label", "relation"]).len().rename({"len": "kept"})
+        diff_rel = full_rel.join(kept_rel, on=["label", "relation"], how="left").with_columns(
+            pl.col("kept").fill_null(0)
+        )
+        removed_by_pair: dict[tuple[str, str], int] = {}
+        removed_by_label: dict[str, int] = defaultdict(int)
+        for lbl, rel, f_cnt, k_cnt in diff_rel.select(["label", "relation", "full", "kept"]).iter_rows():
+            delta = int(f_cnt - k_cnt)
+            if delta != 0:
+                removed_by_pair[(str(lbl), str(rel))] = delta
+                removed_by_label[str(lbl)] += delta
+        allowed_extra = set(STRIPPED_HELDOUT_RELATIONS)
+        all_allowed = all(
+            (lbl == "DRG-DIS" or (lbl, rel) in allowed_extra) and cnt > 0
+            for (lbl, rel), cnt in removed_by_pair.items()
+        )
+        checks["only_drg_dis_removed"] = {
+            "passed": all_allowed,
+            "edges_removed_by_label": dict(sorted(removed_by_label.items())),
+            "edges_removed_by_relation": {f"{lbl}:{rel}": cnt for (lbl, rel), cnt in sorted(removed_by_pair.items())},
+        }
+
+    rel_counts = relation_types_touching(train_edges_df, held)
+    extra_leaks = {
+        f"{lbl}:{rel}": rel_counts[f"{lbl}:{rel}"]
+        for lbl, rel in STRIPPED_HELDOUT_RELATIONS
+        if rel_counts.get(f"{lbl}:{rel}", 0) > 0
+    }
+    checks["no_extra_indication_for_heldout"] = {
+        "passed": len(extra_leaks) == 0,
+        "n_leaking_edges": sum(extra_leaks.values()),
+        "leaking_relations": extra_leaks,
+    }
 
     report: dict[str, Any] = {
         "passed": all(c["passed"] for c in checks.values()),
         "n_drugs": {"train": len(train), "cal": len(cal), "test": len(test)},
         "heldout_drugs_without_smiles": len([d for d in held if d not in fp_by_drug]),
         "checks": checks,
-        "relation_types_on_edges_touching_heldout_drugs": relation_types_touching(train_edges_df, held),
+        "relation_types_on_edges_touching_heldout_drugs": rel_counts,
     }
     return report
 

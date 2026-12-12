@@ -21,7 +21,7 @@ Use this document to see **who owns what**, **what is already done**, **what blo
 * **A, `M4c` (clinical validation of the benefit/harm sets).** It fixes the Tier 2 cutoff (`DEC-009`), decides whether Tier 3 is promoted, and is needed to freeze sets v1. No `docs/validation_*` file is in the repo yet.
 * **A + B, `DEC-006` (matched-pair grouping).** Needed for `matched_pairs_v1.parquet`; not needed for the splits.
 * *Not blocking yet, but also open for A:* `M9` ID check (`docs/id_map_check.csv`, 0 of 50 `verdict` cells filled; blocks only the final TxGNN export) and the `M10` `KG-Signed` leakage check.
-* **B, `M7`**: splits, `train_subgraph/` and the leakage report are DONE (all checks pass); matched pairs wait on `DEC-006`. `DEC-013` (strip indication-like `DRG-PHE`/`DRG-BPO` edges?) must be decided by B, C and A before the Gate 2 freeze.
+* **B, `M7`**: splits, `train_subgraph/` and the leakage report are DONE (all checks pass); matched pairs wait on `DEC-006`. `DEC-013` (stripping held-out `DRG-PHE:INDICATION`/`OFF_LABEL_USE` and `DRG-BPO:INDICATION`) is signed off by C & patched in `build_splits.py`/`check_leakage.py`, awaiting A ack + B's `M7` re-run before Gate 2 freeze.
 
 **What did NOT need to wait for A:** the splits use drugs only, not labels, so they are independent of the Tier 2 cutoff and will not change when sets v1 freezes. A's `M4c` result only fixes the Tier 2 cutoff and whether Tier 3 is promoted. (Measured: Tier 3 has only 11 eligible `test` diseases, 4 with >= 3 each, so it stays appendix-only.)
 
