@@ -1,0 +1,32 @@
+metric,value
+benefit_pairs,57835
+benefit_drugs,9909
+diseases_with_benefit,2327
+raw_benefit_pairs_before_conflicts,57835
+raw_tier1_pairs_before_conflicts,11379
+conflicts_relation_conflict_edges,339
+conflicts_removed_total_pairs,339
+conflicts_cross_set_pairs,0
+tier1_pairs,11379
+tier1_drugs,1260
+tier1_diseases,504
+diseases_benefit_and_tier1,396
+diseases_ge3_benefit_and_ge3_tier1,247
+tier2_pairs,41513
+tier2_drugs,645
+tier2_diseases,779
+diseases_benefit_and_tier2,779
+diseases_ge3_benefit_and_ge3_tier2,662
+tier3_pairs,931
+tier3_drugs,739
+tier3_diseases,32
+diseases_benefit_and_tier3,32
+diseases_ge3_benefit_and_ge3_tier3,16
+harm_pairs_any_tier,53823
+harm_pairs_multi_tier,35
+diseases_benefit_and_any_harm,994
+tier2_min_shared_targets,2
+tier2_pairs_before_target_filter,87395
+tier2_shared_targets_histogram,"{""1"": 45882, ""10+"": 5965, ""2"": 18951, ""3"": 6926, ""4"": 2750, ""5-9"": 6921}"
+parquet_sha256,7bdf41e4713282f1a502556786f3044ba48f0a42d466da9efed64bdd2f8d87cf
+params,"{""min_shared"": 3, ""min_overlap"": 0.3, ""include_phe_contra"": true, ""min_shared_targets"": 2}"

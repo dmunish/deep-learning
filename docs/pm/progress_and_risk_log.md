@@ -9,7 +9,7 @@
 | **Tier 2 cutoff not final (`DEC-009`)**: the first `M4b` run with 1 shared target gave a Tier 2 several times larger than Tier 1; the current default is 2 | `M4b` freeze v1, `M4c`, `M7` matched pairs | **B + A** | A reports Tier 2 precision per shared-target stratum (`M4c`); B picks the cutoff and freezes sets v1. Tier 1 and the benefit set are already stable, so `M7` clustering need not wait |
 | **Matched-pair grouping undecided (`DEC-006`)**: no `atc` field (`has_atc = 0`) | `M7` matched pairs, `M11` probe | **A + B** | Choose external WHO ATC map or primary-target/scaffold fallback and log it |
 | **`DRG-DRG` relation types not inventoried (`DEC-010`)**: 1.34M edges (47% of the subgraph); an indication-like relation would leak across the split | `M7` leakage check, `M8` | **B + C** | Inventory relation types, drop any that encode indications, decide whether to drop `DRG-DRG` entirely |
-| **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv` live only on B's Drive** | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Share Drive access now; commit `results/set_stats.csv`; export notebooks to `src/data/` scripts |
+| **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv` live only on B's Drive** | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Share Drive access now (`set_stats.csv` is now committed); export notebooks to `src/data/` scripts |
 | **A's clinical checks not started** (`M4c`, `M9` 50-row check) | Freeze of sets v1, `M9` export | **A** | Fill `validation_sample_for_A.csv` and `docs/id_map_check.csv` |
 | **`requests` missing in the local `.venv`** | 3 test modules (`phase3_runners`, `score_yes_no`, `txgnn_feasibility`) cannot be imported, so their tests are unverified | **C / D** | `pip install -r requirements.txt` |
 | **GPU budget for the `M8` grid** (3 modes × 3 seeds, + optional `blind`) on a 6 GB card | `M8` | **C** | Smoke-test on CPU; run on Colab; use the seed-reduction fallback below |
@@ -32,7 +32,8 @@
 - [x] Subgraph built & stats committed (`M4a`, B)
 - [x] Core metrics & tests (`M5`, B)
 - [x] `M4b` code, tests and one full run (`src/data/build_sets.py`, `B/03` notebook)
-- [ ] `results/set_stats.csv` committed; `DEC-009` locked; `data/harm_benefit_sets.parquet` frozen as v1 (`M4b`, B)
+- [x] `results/set_stats.csv` committed
+- [ ] `DEC-009` locked; `data/harm_benefit_sets.parquet` frozen as v1 (`M4b`, B)
 - [ ] `docs/validation_sheet.csv` & `docs/validation_summary.md` with Tier 2 precision per stratum (`M4c`, A)
 - [ ] `src/eval/run.py` CLI + tier/area/degree breakdowns (`M5`, B)
 - [ ] `DEC-006` and `DEC-010` resolved

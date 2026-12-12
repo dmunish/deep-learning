@@ -30,7 +30,17 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 
 | Artifact | Metric / Field | Value | Status |
 |---|---|---|---|
-| `results/set_stats.csv` | Eligible diseases / Benefit drugs / Tier 1–3 counts / Conflicts removed / Tier 2 shared-target histogram | `PENDING (results/set_stats.csv)` | `M4b` was run in Colab but the CSV is still on B's Drive; do **not** copy numbers from the notebook output: commit the CSV, then quote it |
+| `results/set_stats.csv` | Benefit pairs / drugs / diseases | `57,835` / `9,909` / `2,327` | Observed (`min_shared_targets=2`, `min_shared=3`, `min_overlap=0.30`) |
+| `results/set_stats.csv` | Conflicts removed (`INDICATION` vs `CONTRAINDICATION`) / cross-set conflicts | `339` / `0` | Observed |
+| `results/set_stats.csv` | Tier 1 pairs / drugs / diseases | `11,379` / `1,260` / `504` | Observed |
+| `results/set_stats.csv` | Tier 2 pairs / drugs / diseases (after `min_shared_targets=2`) | `41,513` / `645` / `779` | Observed; **cutoff pending A's `M4c` (`DEC-009`)** |
+| `results/set_stats.csv` | Tier 2 pairs before the shared-target filter | `87,395` | Observed |
+| `results/set_stats.csv` | Tier 2 shared-target histogram (`1` / `2` / `3` / `4` / `5-9` / `10+`) | `45,882` / `18,951` / `6,926` / `2,750` / `6,921` / `5,965` | Observed (pairs with exactly 1 shared target are excluded at the current cutoff) |
+| `results/set_stats.csv` | Tier 3 pairs / drugs / diseases | `931` / `739` / `32` | Observed; exploratory appendix only |
+| `results/set_stats.csv` | Diseases with benefit and Tier 1 / with ≥ 3 of each | `396` / `247` | Observed |
+| `results/set_stats.csv` | Diseases with ≥ 3 benefit and ≥ 3 of Tier 2 / Tier 3 | `662` / `16` | Observed |
+| `results/set_stats.csv` | Harm pairs (any tier) / pairs in more than one tier | `53,823` / `35` | Observed |
+| `results/set_stats.csv` | `harm_benefit_sets.parquet` sha256 | `7bdf41e4…d87cf` (full hash in the CSV) | Observed; confirms which parquet the stats describe |
 | `docs/validation_summary.md` | Clinical precision: `INDICATION`, Tier 1, **Tier 2 per shared-target stratum (2 / 3–4 / 5+)**, Tier 3 | `PENDING (M4c)` | A to fill from `validation_sample_for_A.csv`; decides `DEC-009` |
 | `results/split_stats.csv` | `train` / `cal` / `test` drugs & clusters; eligible test diseases; matched pairs | `PENDING (M7)` | Not started |
 | `results/leakage_report.json` | Max test-vs-train Tanimoto; test `DRG-DIS` edges in `train_subgraph` (`must be 0`); relation types on edges touching `cal`/`test` drugs (`DEC-010`) | `PENDING (M7)` | Blocked on `M7` |
