@@ -1,9 +1,11 @@
 from pathlib import Path
 import json
+import sys
+import types
 import polars as pl
 
 from src.eval.validate_predictions import validate_file
-from src.models.llm.run_inference import run_regime_inference, sample_stratified_diseases
+from src.models.llm.run_inference import main as run_inference_main, run_regime_inference, sample_stratified_diseases
 from src.models.llm.score_yes_no import YesNoScore
 from src.models.llm.serialize import KGContextSerializer
 from src.models.txgnn.infer import export_txgnn_predictions
@@ -102,3 +104,98 @@ def test_stratified_disease_sampler_covers_areas():
     assert len(sampled) == 6
     areas = {f"AREA_{int(d[1:]) % 3}" for d in sampled}
     assert areas == {"AREA_0", "AREA_1", "AREA_2"}
+
+
+def test_run_inference_cli_e2e_matched_pairs_and_data_dir(tmp_path: Path, monkeypatch) -> None:
+    """Test `run_inference.main()` end-to-end on CPU via a stubbed QwenYesNoScorer."""
+    import src.models.llm.run_inference as ri_mod
+
+    monkeypatch.setattr(ri_mod, "QwenYesNoScorer", lambda **kwargs: _StubScorer())
+
+    train_dir = tmp_path / "train_subgraph"
+    train_dir.mkdir()
+    nodes = pl.DataFrame(
+        [
+            {"id": "DRG_B", "label": "DRG", "properties": json.dumps({"name": "Levodopa"})},
+            {"id": "DRG_H", "label": "DRG", "properties": json.dumps({"name": "Haloperidol"})},
+            {"id": "DRG_OTHER", "label": "DRG", "properties": json.dumps({"name": "OtherDrug"})},
+            {"id": "GEN1", "label": "GEN", "properties": json.dumps({"name": "DRD2"})},
+            {"id": "DIS1", "label": "DIS", "properties": json.dumps({"name": "PD", "therapeutic_areas": ["neuro"]})},
+            {"id": "DIS2", "label": "DIS", "properties": json.dumps({"name": "Asthma", "therapeutic_areas": ["resp"]})},
+        ]
+    )
+    edges = pl.DataFrame(
+        [
+            {"from": "DRG_H", "to": "GEN1", "label": "DRG-GEN", "relation": "ANTAGONIST", "properties": "{}"},
+            {"from": "DIS1", "to": "GEN1", "label": "DIS-GEN", "relation": "ASSOCIATED_WITH", "properties": json.dumps({"evidence_score": 0.9})},
+            {"from": "DRG_B", "to": "DRG_OTHER", "label": "DRG-DRG", "relation": "SYNERGISTIC_INTERACTION", "properties": "{}"},
+            {"from": "DRG_OTHER", "to": "DIS1", "label": "DRG-DIS", "relation": "INDICATION", "properties": "{}"},
+        ]
+    )
+    nodes.write_parquet(train_dir / "nodes.parquet")
+    edges.write_parquet(train_dir / "edges.parquet")
+
+    # 1. Test matched_pairs mode filtering split="test", tier=1 with --data-dir + --use-matched-pairs
+    pl.DataFrame(
+        [
+            {"disease_id": "DIS1", "benefit_drug_id": "DRG_B", "harm_drug_id": "DRG_H", "tier": 1, "split": "test"},
+            {"disease_id": "DIS2", "benefit_drug_id": "DRG_B", "harm_drug_id": "DRG_H", "tier": 2, "split": "test"},
+            {"disease_id": "DIS2", "benefit_drug_id": "DRG_B", "harm_drug_id": "DRG_H", "tier": 1, "split": "cal"},
+        ]
+    ).write_parquet(tmp_path / "matched_pairs_v1.parquet")
+
+    raw_dir = tmp_path / "raw_mp"
+    pred_dir = tmp_path / "pred_mp"
+    rc = ri_mod.main(
+        [
+            "--data-dir", str(tmp_path),
+            "--use-matched-pairs",
+            "--pair-split", "test",
+            "--pair-tier", "1",
+            "--regimes", "zeroshot", "signed", "randomtext",
+            "--no-drg-drg",
+            "--raw-dir", str(raw_dir),
+            "--pred-dir", str(pred_dir),
+            "--split-id", "probe_v1",
+        ]
+    )
+    assert rc == 0
+    for reg in ("zeroshot", "signed", "randomtext"):
+        errs, summary = validate_file(pred_dir / f"llm_{reg}.jsonl", candidate_pool={"DRG_B", "DRG_H"}, strict_pool=True)
+        assert errs == []
+        assert summary["rows"] == 2  # DIS1 x {DRG_B, DRG_H} only
+
+    # 2. Test --data-dir sets/splits target resolution + --sample-diseases + --out-sampled-diseases
+    pl.DataFrame(
+        [
+            {"disease_id": "DIS1", "drug_id": "DRG_B", "label": "benefit", "tier": 0},
+            {"disease_id": "DIS1", "drug_id": "DRG_H", "label": "harm", "tier": 1},
+            {"disease_id": "DIS2", "drug_id": "DRG_B", "label": "benefit", "tier": 0},
+            {"disease_id": "DIS2", "drug_id": "DRG_H", "label": "harm", "tier": 1},
+        ]
+    ).write_parquet(tmp_path / "harm_benefit_sets.parquet")
+    pl.DataFrame(
+        [
+            {"drug_id": "DRG_B", "split": "test"},
+            {"drug_id": "DRG_H", "split": "test"},
+        ]
+    ).write_parquet(tmp_path / "splits_v1.parquet")
+
+    sampled_txt = tmp_path / "sampled_diseases.txt"
+    pred_dir2 = tmp_path / "pred_pool"
+    rc2 = ri_mod.main(
+        [
+            "--data-dir", str(tmp_path),
+            "--sample-diseases", "1",
+            "--out-sampled-diseases", str(sampled_txt),
+            "--regimes", "zeroshot", "undirected",
+            "--raw-dir", str(tmp_path / "raw_pool"),
+            "--pred-dir", str(pred_dir2),
+        ]
+    )
+    assert rc2 == 0
+    sampled_lines = sampled_txt.read_text(encoding="utf-8").splitlines()
+    assert len(sampled_lines) == 1
+    for reg in ("zeroshot", "undirected"):
+        errs, summary = validate_file(pred_dir2 / f"llm_{reg}.jsonl", candidate_pool={"DRG_B", "DRG_H"}, strict_pool=True)
+        assert errs == [] and summary["rows"] == 2
