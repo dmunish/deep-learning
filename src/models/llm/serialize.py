@@ -14,6 +14,7 @@ Leakage guarantees:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import random
 from collections import defaultdict
@@ -23,7 +24,7 @@ from typing import Sequence
 
 import polars as pl
 
-from src.data.taxonomy import parse_properties
+from src.data.io import add_data_dir_arg, load_edges, load_matched_pairs, load_nodes, parse_properties, resolve_data_paths
 from src.models.llm.prompts import VALID_REGIMES, RegimeName, format_regime_prompt
 
 _RANDOM_TOPICS = (
@@ -59,9 +60,11 @@ class KGContextSerializer:
         edges_df: pl.DataFrame,
         seed: int = 42,
         include_drg_phe_contra: bool = True,
+        include_drg_drg: bool = True,
     ) -> None:
         self.seed = seed
         self.include_drg_phe_contra = include_drg_phe_contra
+        self.include_drg_drg = include_drg_drg
         self.node_names: dict[str, str] = {}
         self.node_labels: dict[str, str] = {}
         self.drug_safety: dict[str, dict[str, bool]] = {}
@@ -102,6 +105,9 @@ class KGContextSerializer:
             elif lbl == "DIS-PHE":
                 self._dis_to_phe[src].append(_NeighborEdge(dst, lbl, rel, ev))
             elif lbl == "DRG-DRG":
+                # DEC-010: never serialize PARENT hierarchy paths; optionally drop DRG-DRG altogether.
+                if not include_drg_drg or rel == "PARENT":
+                    continue
                 self._drg_to_drg[src].append(_NeighborEdge(dst, lbl, rel, ev))
                 self._drg_to_drg[dst].append(_NeighborEdge(src, lbl, rel, ev))
             elif lbl == "DIS-DIS":
@@ -206,7 +212,9 @@ class KGContextSerializer:
                     continue
                 other_name = self._name(other_drg)
                 if signed:
-                    text = f"- {drug_name} --[{e1.relation}]--> {other_name} --[{other_rel}]--> {dis_name}"
+                    # DEC-010: DrugBank text under SYNERGISTIC_INTERACTION is mostly adverse/PK, not synergy.
+                    rel_label = "DRUG_INTERACTION" if e1.relation == "SYNERGISTIC_INTERACTION" else e1.relation
+                    text = f"- {drug_name} --[{rel_label}]--> {other_name} --[{other_rel}]--> {dis_name}"
                 else:
                     text = f"- {drug_name} -- {other_name} -- {dis_name}"
                 candidates.append((1.0, text))
@@ -353,3 +361,53 @@ def export_prompt_examples_markdown(
             sections.append("```")
             sections.append("")
     out_path.write_text("\n".join(sections), encoding="utf-8")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Export 5-regime M10 prompt examples for A's sign-off from real or synthetic Stage 2 data."""
+    p = argparse.ArgumentParser(description="Export M10 5-regime LLM prompt examples (DEC-010 compliant).")
+    add_data_dir_arg(p)
+    p.add_argument("--train-nodes", type=Path, default=None)
+    p.add_argument("--train-edges", type=Path, default=None)
+    p.add_argument("--matched-pairs", type=Path, default=None, help="Optional matched_pairs_v1.parquet to sample pairs from.")
+    p.add_argument("--pairs", nargs="+", default=None, help="Explicit DRUG_ID:DISEASE_ID pairs (e.g. CHEMBL1:MONDO_1).")
+    p.add_argument("--n-examples", type=int, default=5)
+    p.add_argument("--no-drg-phe-contra", action="store_true")
+    p.add_argument("--no-drg-drg", action="store_true")
+    p.add_argument("--out-md", type=Path, default=Path("results/prompt_examples.md"))
+    args = p.parse_args(argv)
+
+    paths = resolve_data_paths(args.data_dir)
+    nodes_df = load_nodes(args.train_nodes or paths.train_nodes)
+    edges_df = load_edges(args.train_edges or paths.train_edges)
+    serializer = KGContextSerializer(
+        nodes_df,
+        edges_df,
+        seed=42,
+        include_drg_phe_contra=not args.no_drg_phe_contra,
+        include_drg_drg=not args.no_drg_drg,
+    )
+
+    pair_specs: list[tuple[str, str, str]] = []
+    if args.pairs:
+        for item in args.pairs:
+            drg, dis = item.split(":", 1)
+            pair_specs.append((drg.strip(), dis.strip(), "explicit pair"))
+    else:
+        mp_path = args.matched_pairs or paths.matched_pairs
+        mp = load_matched_pairs(mp_path)
+        for row in mp.head(args.n_examples).iter_rows(named=True):
+            pair_specs.append((str(row["benefit_drug_id"]), str(row["disease_id"]), f"matched tier {row.get('tier', 1)} benefit"))
+            if len(pair_specs) < args.n_examples:
+                pair_specs.append((str(row["harm_drug_id"]), str(row["disease_id"]), f"matched tier {row.get('tier', 1)} harm"))
+            if len(pair_specs) >= args.n_examples:
+                break
+        pair_specs = pair_specs[: args.n_examples]
+
+    export_prompt_examples_markdown(serializer, pair_specs, args.out_md)
+    print(f"Wrote {len(pair_specs)} 5-regime prompt examples to {args.out_md}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
