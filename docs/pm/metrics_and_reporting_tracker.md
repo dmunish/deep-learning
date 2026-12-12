@@ -48,7 +48,13 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 1 (all / with >= 3 benefit and >= 3 harm) | `188` / `187` (`77` / `84`) | Observed |
 | `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 2 (all / >= 3 each) | `549` / `626` (`332` / `423`) | Observed |
 | `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 3 (all / >= 3 each) | `11` / `11` (`1` / `4`) | Observed; confirms Tier 3 is appendix-only |
-| `results/split_stats.csv` | Matched pairs (`matched_pairs_v1.parquet`) | `PENDING (M7, DEC-006)` | Not built yet |
+| `results/matched_pairs_stats.json` | Tier 1 matched pairs / Tier 1 `test` harm entries ((disease, drug) pairs) / coverage | `1,557` / `1,826` / `85.3%` | Observed (`DEC-006`) |
+| `results/matched_pairs_stats.json` | Diseases with pairs / eligible diseases | `163` / `187` | Observed |
+| `results/matched_pairs_stats.json` | Pairs at `target` level / `degree` level | `358` / `1,199` | Observed |
+| `results/matched_pairs_stats.json` | Unique harm drugs / unique benefit drugs in pairs; pairs that reuse a benefit drug | `221` / `274`; `851` | Observed |
+| `results/matched_pairs_stats.json` | Median degree before matching, harm / benefit (per (disease, drug) entry) | `1,091` / `696.5` | Observed; why degree is the hard rule |
+| `results/matched_pairs_stats.json` | Median degree after matching, harm / benefit; median `log2` gap; harm drugs left unmatched (median degree) | `1,106` / `1,113`; `0.22`; `467` | Observed |
+| `results/matched_pairs_stats.json` | Accuracy of a degree-only score on the matched pairs (about 0.5 = popularity controlled) | `0.494` | Observed |
 | `results/leakage_report.json` | Max Tanimoto test vs train / cal vs train / test vs cal (threshold `0.60`) | `0.598` / `0.597` / `0.596` | Observed; all `< 0.60` |
 | `results/leakage_report.json` | `DRG-DIS` edges on `cal`/`test` drugs in `train_subgraph` (must be 0) | `0` | Observed |
 | `results/leakage_report.json` | `PARENT` edges bridging `train` and held-out drugs (must be 0) / total `PARENT` edges | `0` / `3,836` | Observed (`DEC-010`) |
