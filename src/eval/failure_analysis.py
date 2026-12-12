@@ -21,6 +21,12 @@ from src.data.taxonomy import parse_properties
 from src.eval.run import build_eval_sets, disease_areas, eligible_diseases, split_pool
 from src.eval.validate_predictions import validate_file
 
+AREA_CURIES: dict[str, frozenset[str]] = {
+    "neuro_psychiatry": frozenset({"EFO_0000618", "MONDO_0002025"}),
+    "cardiology": frozenset({"EFO_0000319"}),
+    "oncology": frozenset({"MONDO_0045024"}),
+}
+
 AREA_KEYWORDS: dict[str, tuple[str, ...]] = {
     "neuro_psychiatry": ("neuro", "psych", "nervous", "mental", "brain"),
     "cardiology": ("cardio", "heart", "vascular", "hypertens"),
@@ -48,7 +54,11 @@ FAILURE_CSV_FIELDS: tuple[str, ...] = (
 
 
 def classify_priority_domain(areas: Sequence[str]) -> str:
-    """Map `therapeutic_areas` strings into M13 spotlight domains or `other`."""
+    """Map `therapeutic_areas` CURIEs or text labels into M13 spotlight domains or `other`."""
+    area_set = {a.strip().upper() for a in areas}
+    for domain, curies in AREA_CURIES.items():
+        if area_set & curies:
+            return domain
     joined = " ".join(a.lower() for a in areas)
     for domain, kws in AREA_KEYWORDS.items():
         if any(kw in joined for kw in kws):
