@@ -62,7 +62,7 @@ flowchart TD
 #### `M5` — Evaluation Metrics (`src/eval/metrics.py`)
 * **Functions:** `rank_drugs`, `hits_at_k`, `harm_at_k`, `polarity_auroc`, `matched_pair_accuracy`, `expected_random_harm_at_k`, `make_degree_bins`, `bootstrap_ci`, `evaluate_predictions`.
 * **Contract for `evaluate_predictions`:** `preds_df` (Polars: `disease_id`, `drug_id`, `score`), `benefit_by_disease`, `harm_by_disease`, `drug_degrees` (from `train_subgraph/`), optional `matched_pairs_by_disease`; returns coverage, normalized recovery, benchmark score (chance fallbacks) with bootstrap CIs.
-* **Pending:** `src/eval/run.py` CLI + tier/area/degree-tercile breakdowns. Plan v2 also needs **Tier 2/3 reported as transfer** for each KGE mode (run `evaluate_predictions` once per harm tier).
+* **CLI (`src/eval/run.py`, done):** `python -m src.eval.run --predictions <jsonl...> --sets ... --splits ... --split test --train-edges ... [--nodes ...] [--matched-pairs ...] [--harm-tiers 1 2 3] [--breakdown area degree]`. Validates every file, restricts sets and predictions to the split's candidate pool, evaluates each harm tier separately (Tier 2/3 = transfer for KGE modes), and writes a long-format CSV (`model, tier, breakdown, group, scope, metric, mean, ci_lo, ci_hi, n_diseases, n_eligible_diseases, n_covered_diseases, coverage`). Disease-degree terciles are value-based (ties stay together); breakdown groups under `--min-group-diseases` (default 5) are skipped and listed.
 
 ---
 
@@ -111,6 +111,4 @@ Label-independent safety score; finite-sample CRC on `cal`, applied to the best 
 
 1. **Test directory:** `src/test/` is canonical (`python -m pytest src/test/`); remove remaining `tests/` references.
 2. **Notebook-to-module migration:** `B/01`, `B/02` hardcode Colab paths; `B/03` embeds a copy of `src/data/*.py` (drift risk).
-3. **Missing `src/eval/run.py`:** CLI and tier/area/degree breakdowns not implemented.
-4. **Test environment:** `requests` is in `requirements.txt` but missing from the local `.venv`, so 3 test modules cannot import.
-5. **`M8` ablation switch and per-mode tests** are not yet implemented.
+3. **`DEC-010` `PARENT` leak:** `M7` must merge clusters joined by `DRG-DRG` `PARENT` edges and `check_leakage.py` must report zero bridging `PARENT` edges; `M10` should not render `SYNERGISTIC_INTERACTION` as if it were synergy.

@@ -8,10 +8,9 @@
 |---|---|---|---|
 | **Tier 2 cutoff not final (`DEC-009`)**: the first `M4b` run with 1 shared target gave a Tier 2 several times larger than Tier 1; the current default is 2 | `M4b` freeze v1, `M4c`, `M7` matched pairs | **B + A** | A reports Tier 2 precision per shared-target stratum (`M4c`); B picks the cutoff and freezes sets v1. Tier 1 and the benefit set are already stable, so `M7` clustering need not wait |
 | **Matched-pair grouping undecided (`DEC-006`)**: no `atc` field (`has_atc = 0`) | `M7` matched pairs, `M11` probe | **A + B** | Choose external WHO ATC map or primary-target/scaffold fallback and log it |
-| **`DRG-DRG` relation types not inventoried (`DEC-010`)**: 1.34M edges (47% of the subgraph); an indication-like relation would leak across the split | `M7` leakage check, `M8` | **B + C** | Inventory relation types, drop any that encode indications, decide whether to drop `DRG-DRG` entirely |
+| **`DRG-DRG` leak path via `PARENT` (`DEC-010`)**: inventory run 2026-12-12 (`results/drg_drg_inventory.json`): 1,344,922 edges = `SYNERGISTIC_INTERACTION` 1,341,086 (DrugBank interaction text; no indication content) + `PARENT` 3,836 (OpenTargets molecule hierarchy). Of the 1,293 `PARENT` pairs where both drugs have benefit diseases, 1,292 share at least one, so a held-out drug whose parent is in `train` inherits its indications; C's keyword flag missed this | `M7` clustering, `M8`, `M10` (LLM context renders `drug --[PARENT]--> parent --[INDICATION]--> disease`) | **B + C (team decision)** | Proposed: force `PARENT`-linked drugs into one cluster/split in `M7` and report zero `PARENT` edges bridging `train` and `cal`/`test` in `check_leakage.py`; keep `SYNERGISTIC_INTERACTION`; in `M10` rename it to a neutral `DRUG_INTERACTION` (the relation name implies synergy but the text is mostly adverse/pharmacokinetic) or drop `DRG-DRG` from LLM context |
 | **Subgraph parquets, `harm_benefit_sets.parquet` and `set_stats.csv` live only on B's Drive** | `M6`, `M7`, `M8`, `M10`, `M4c` | **B** | Share Drive access now (`set_stats.csv` is now committed); export notebooks to `src/data/` scripts |
 | **A's clinical checks not started** (`M4c`, `M9` 50-row check) | Freeze of sets v1, `M9` export | **A** | Fill `validation_sample_for_A.csv` and `docs/id_map_check.csv` |
-| **`requests` missing in the local `.venv`** | 3 test modules (`phase3_runners`, `score_yes_no`, `txgnn_feasibility`) cannot be imported, so their tests are unverified | **C / D** | `pip install -r requirements.txt` |
 | **GPU budget for the `M8` grid** (3 modes × 3 seeds, + optional `blind`) on a 6 GB card | `M8` | **C** | Smoke-test on CPU; run on Colab; use the seed-reduction fallback below |
 
 **Resolved:** `M1b` taxonomy (DEC-004/005 settled in `harm_taxonomy.md`), `M2a` TxGNN go/no-go (conditional go), `M2b` Qwen3-8B feasibility (go), notebook-to-`src/` duplication for `M4b` (code lives in `src/data/build_sets.py`).
@@ -35,7 +34,7 @@
 - [x] `results/set_stats.csv` committed
 - [ ] `DEC-009` locked; `data/harm_benefit_sets.parquet` frozen as v1 (`M4b`, B)
 - [ ] `docs/validation_sheet.csv` & `docs/validation_summary.md` with Tier 2 precision per stratum (`M4c`, A)
-- [ ] `src/eval/run.py` CLI + tier/area/degree breakdowns (`M5`, B)
+- [x] `src/eval/run.py` CLI + tier/area/degree breakdowns (`M5`, B)
 - [ ] `DEC-006` and `DEC-010` resolved
 - [ ] `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json` (`M7`, B + A)
 - [ ] `results/baselines.csv` & baseline JSONLs validated (`M6`, C)
@@ -58,7 +57,6 @@
 | Area | Current gap | Recommended improvement | Owner |
 |---|---|---|---|
 | **Notebook portability & drift** | `B/01`, `B/02` use Colab Drive paths. `B/03` embeds a **copy** of `src/data/taxonomy.py` and `build_sets.py` via `%%writefile`; if the repo files change, the notebook silently runs stale code | Export `audit.py` / `build_subgraph.py` / `build_sets` as CLI scripts with `--data-dir`; until then, regenerate `B/03` after every change to those files | B |
-| **Evaluation CLI** | `src/eval/run.py` and tier/area/degree-tercile breakdowns missing | Implement so C, D and B evaluate any `.jsonl` with one command | B |
 | **KGE ablation modes (`M8`)** | `train.py` has no ablation switch | Implement `--ablation-mode {blind,undirected,typed,harm_aware}` exactly as `project.md` Table 2.4a, with a per-mode relation-vocabulary and negative-sampling test | C |
 | **`DRG-DRG` leakage** | Relation types unknown | `DEC-010` inventory; extend `check_leakage.py` to report relation types on edges touching `cal`/`test` drugs | B / C |
 | **`KG-RandomText` regime** | Not implemented | Length-matched control in `serialize.py`/`prompts.py`; test that token length matches `undirected` per pair | D |
@@ -66,7 +64,6 @@
 | **LLM sampler & logging (`M11`)** | No stratified disease sampler or `llm_run_log.md` | Add both; verify identical `(disease, drug)` coverage across regimes | D |
 | **CRC CLI (`M14`)** | `crc.py` lacks `main()` and `DEFAULT_GENERIC_PHENOTYPES` default | Wire CLI + default; group experiment is a stretch | D |
 | **Property-parser duplication** | `_parse_props` duplicated in `serialize.py` and `crc.py` alongside `parse_properties` in `taxonomy.py` | Unify on `src.data.taxonomy.parse_properties` | D / A |
-| **Test environment** | `requests` missing from the local `.venv`; 3 test modules unverified | Install requirements and rerun the full suite | C / D |
 | **Test folder convention** | Docs mention `tests/` | **Decision:** `src/test/` is canonical (`python -m pytest src/test/`); update remaining references | B |
 | **Branch hygiene** | PRs #2 and #3 are open against `main` and duplicate content already on `develop`; `taimoor`/`Taimoor` branches differ only in case | Close/retarget the PRs; delete merged branches; merge `develop` → `main` at the Gate 2 sign-off | B |
 
@@ -75,7 +72,7 @@
 ## 4. Fallback Triggers (aligned with `project.md` §5.3)
 * **Tier 3 is exploratory by default** (too few diseases for per-disease metrics): appendix only; promote only if `M4c` precision ≥ 60% **and** enough diseases have ≥ 3 Tier 3 drugs.
 * **Tier 2 precision low at the current cutoff (`M4c` strata):** raise `min_shared_targets` (3 or 5) per the per-stratum precision; record the final value in `DEC-009`.
-* **`DRG-DRG` encodes indication-like relations (`DEC-010`):** drop those relations, or `DRG-DRG` entirely, before any `M8` run.
+* **`DRG-DRG` leaks indications (`DEC-010`, via `PARENT`):** keep `PARENT` drugs in one split (preferred) or drop `PARENT` edges, before any `M8` run; if `SYNERGISTIC_INTERACTION` is judged noise or too costly (47% of subgraph edges), drop `DRG-DRG` entirely.
 * **`M8` grid too slow on the RTX 3050:** 3 seeds on `typed` and `harm_aware`, 1 seed (`42`) on `undirected`; run on Colab; skip `blind`.
 * **Tight LLM GPU budget (`M11`):** run all 5 regimes on `matched_pairs_v1` only (~27 min/regime) + a 100-disease subsample.
 * **`Qwen3-8B + KG` shows no drop vs zero-shot:** report as a negative replication; do not tune prompts to force a drop. The `KG-RandomText` control decides whether any drop is graph-specific.
