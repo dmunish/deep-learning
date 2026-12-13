@@ -29,6 +29,14 @@
   let r = pick(m, k)
   [#f3(float(r.at(6))) #text(size: 7.5pt, fill: luma(100))[(#f3(float(r.at(7)))--#f3(float(r.at(8))))]]
 }
+#let llm = csv("/results/eval_llm_probe_tier1.csv").slice(1)
+#let lpick(m, k) = llm.find(r => r.at(0) == m and r.at(2) == "overall" and r.at(4) == "normalized_recovery" and r.at(5) == k)
+#let lcell(m, k) = {
+  let r = lpick(m, k)
+  [#f3(float(r.at(6))) #text(size: 6.5pt, fill: luma(110))[(#f3(float(r.at(7)))--#f3(float(r.at(8))))]]
+}
+#let cs = csv("/results/common_support.csv").slice(1)
+#let sf(x) = (if x < 0 { "\u{2212}" } else { "+" }) + f3(calc.abs(x))
 #let cov(m) = [#calc.round(float(pick(m, "hits_at_10").at(12)) * 100, digits: 0)%]
 
 // ---------- title ----------
@@ -44,7 +52,7 @@
 #v(6pt)
 
 #block(inset: (x: 1.2cm))[
-  *Abstract.* Computational drug repurposing ranks already-approved drugs for a new disease. Models are judged by whether known treatments land near the top (Hits\@10), but a drug that sits close to a disease in a knowledge graph may *cause* or be *contraindicated* in that disease. We call this *polarity blindness*. We build a leakage-safe benchmark on OptimusKG v3.2 with 187 held-out test diseases, and measure how often graph heuristics, a pretrained graph neural network (TxGNN) and trained knowledge-graph embeddings (RotatE) put harmful drugs on the same side as benefit drugs. Standard embeddings that ignore edge sign or treat indication and contraindication alike rank harmful drugs _above_ beneficial ones (polarity AUROC 0.43--0.46). A harm-aware variant, trained with known contraindications as hard negatives, reaches 0.69 but stops retrieving true treatments, which shows that fixing polarity is not free.
+  *Abstract.* Computational drug repurposing ranks already-approved drugs for a new disease. Models are judged by whether known treatments land near the top (Hits\@10), but a drug that sits close to a disease in a knowledge graph may *cause* or be *contraindicated* in that disease. We call this *polarity blindness*. We build a leakage-safe benchmark on OptimusKG v3.2 with 187 held-out test diseases, and measure how often graph heuristics, a pretrained graph neural network (TxGNN) and trained knowledge-graph embeddings (RotatE) put harmful drugs on the same side as benefit drugs. Standard embeddings that ignore edge sign or treat indication and contraindication alike rank harmful drugs _above_ beneficial ones (polarity AUROC 0.43--0.46). A harm-aware variant, trained with known contraindications as hard negatives, reaches 0.69 but stops retrieving true treatments, which shows that fixing polarity is not free. On the same matched pairs, a prompted language model (Qwen3-8B) and TxGNN separate benefit from harm far better than any trained embedding or heuristic, but giving the language model graph context helps only marginally, and irrelevant text of the same length hurts.
 ]
 
 = Introduction <sec:intro>
@@ -74,7 +82,7 @@
 + A *leakage-safe benchmark* on OptimusKG v3.2 with per-disease benefit and harm sets, chemistry-aware splits, and a degree-matched probe that asks the model to separate a helpful from a harmful drug of equal popularity (@sec:bench).
 + A *controlled deep-learning ablation* of knowledge-graph embeddings in which each step changes exactly one factor: edge sign, then harm-aware training (@sec:dl).
 + An *audit* of heuristics, pretrained TxGNN and trained embeddings on harm-aware metrics that sit alongside Hits\@10 (@sec:results).
-+ A frank account of what fixing polarity costs, including a trade-off we did not anticipate.
++ A *same-support comparison* of all systems, including a prompted language model, on identical matched pairs, plus a frank account of what fixing polarity costs, including a trade-off we did not anticipate.
 
 = Related Work <sec:related>
 
@@ -132,7 +140,7 @@ and the network is trained to give true triples higher scores than corrupted one
 *Why this design.* If sign information in the graph were enough, `typed` would beat `undirected`. If the model must be _taught_ to distrust connection, only `harm_aware` would improve. The contrasts therefore separate representation from supervision.
 
 == In-context language-model arm
-Qwen3-8B (4-bit) scores a (disease, drug) pair by $log P("Yes") - log P("No")$ with no gradient updates. We compare zero-shot prompting with four graph-context regimes: `undirected` (edge types stripped), `signed` (agonist/antagonist and safety flags kept, drug--disease edges removed), `shuffled` (a degree-preserving corrupted control) and `randomtext` (length-matched irrelevant text, to separate "graph content hurts" from "any extra tokens hurt"). To avoid a label leak, a drug--phenotype--disease path is dropped when the phenotype has the same name as the queried disease; we report results with and without the pairs that still keep a related-phenotype path.
+Qwen3-8B @yang2025 (4-bit `Q4_K_M`, thinking off, temperature 0) scores a (disease, drug) pair by $log P("Yes") - log P("No")$ with no gradient updates. The probe scores the two drugs of every matched pair in separate prompts (2,263 prompts per regime). We compare zero-shot prompting with four graph-context regimes: `undirected` (edge types stripped), `signed` (agonist/antagonist and safety flags kept, drug--disease edges removed), `shuffled` (a degree-preserving corrupted control) and `randomtext` (length-matched irrelevant text, to separate "graph content hurts" from "any extra tokens hurt"). To avoid a label leak, a drug--phenotype--disease path is dropped when the phenotype has the same name as the queried disease; we report results with and without the pairs that still keep a related-phenotype path.
 
 = Experimental Setup <sec:setup>
 Trained embeddings and TxGNN cannot score every drug. After dropping drug--drug edges (which can encode indications) our embeddings cover 187 of 187 test diseases but only 1,406 of 2,423 candidate drugs (58%); 1,535 of the 1,556 matched pairs have both drugs covered. TxGNN, mapped to our identifiers, covers 156 diseases and 1,165 drugs (48%). Absent drugs are never scored as zero; they are left out and reported as coverage. Because supports differ, *Harm\@10 is only comparable within one model's candidate set*; matched-pair accuracy and polarity AUROC are the fairer cross-model comparisons. We use PyKEEN @ali2021 for embeddings, a streaming reader for the 3.6 GB TxGNN prediction file so that it fits in 12 GB of memory, and fixed seed 42 for splits and bootstrap.
@@ -192,14 +200,55 @@ Trained embeddings and TxGNN cannot score every drug. After dropping drug--drug 
   caption: [Training loss of the four embedding modes (log scale). Loss was still decreasing at epoch 20.],
 ) <fig:loss>
 
-/* ---------------------------------------------------------------------------------------------
-   PENDING: LLM CONTEXT ABLATION (D's M11 probe). Uncomment and fill from the results CSV files when the
-   probe finishes. Compare on matched-pair accuracy and polarity AUROC only (the probe scores two
-   drugs per pair, not the full pool).
+== Does graph context help a language model? <sec:llm>
 
-== Does serialized context help a language model?
-The `signed` regime versus `undirected`, `shuffled` and `randomtext`, against zero-shot.
---------------------------------------------------------------------------------------------- */
+@tab:llm compares the five prompting regimes on the matched pairs.
+
+#figure(
+  {
+    set text(size: 8.5pt)
+    let order = (
+      ("Zero-shot (no context)", "qwen3_8b_zeroshot"),
+      ("KG undirected", "qwen3_8b_undirected"),
+      ("KG signed", "qwen3_8b_signed"),
+      ("KG shuffled (control)", "qwen3_8b_shuffled"),
+      ("Random text (control)", "qwen3_8b_randomtext"),
+    )
+    table(columns: (auto, 1fr, 1fr), align: (left, right, right), stroke: 0.4pt + luma(170), inset: 4pt,
+      table.header[*Qwen3-8B regime*][*Polarity AUROC* #sym.arrow.t][*Matched acc.* #sym.arrow.t],
+      ..for (name, key) in order { (name, lcell(key, "polarity_auroc"), lcell(key, "matched_pair_acc")) },
+    )
+  },
+  caption: [Language-model regimes on the Tier 1 matched pairs (164 of 187 test diseases have a pair; mean with 95% bootstrap interval). The probe scores only the two drugs of each pair, so Hits\@10 and Harm\@10 are not defined for it.],
+) <tab:llm>
+
+Zero-shot Qwen3-8B already separates benefit from harm well above chance. Signed graph context gives the highest scores, but its gain over zero-shot is small relative to the uncertainty (see @tab:common for a paired comparison). Undirected context did *not* lower accuracy, so we do not reproduce the large drop reported for a single disease @lam2026 when averaged over 164 diseases. The length-matched random-text control is the clear loser, so extra tokens alone can hurt.
+
+*Same-support comparison.* The probe covers only matched-pair drugs, while TxGNN and the embeddings cover other subsets, so we also score every system on exactly the same pairs: those where all systems scored the disease and both drugs (@tab:common).
+
+#figure(
+  {
+    set text(size: 8.5pt)
+    let lab = (
+      qwen3_8b_signed: "Qwen3-8B, KG signed", qwen3_8b_undirected: "Qwen3-8B, KG undirected", qwen3_8b_zeroshot: "Qwen3-8B, zero-shot",
+      qwen3_8b_shuffled: "Qwen3-8B, KG shuffled", qwen3_8b_randomtext: "Qwen3-8B, random text",
+      txgnn_explorer_full_graph: "TxGNN (contaminated)", pathcount_2hop: "Path count", kge_harm_aware_s42: "RotatE harm-aware",
+      degree_prior: "Degree prior", kge_undirected_s42: "RotatE undirected", network_proximity: "Network proximity",
+      kge_blind_s42: "RotatE blind", kge_typed_s42: "RotatE typed",
+    )
+    table(columns: (auto, 1fr, 1fr), align: (left, right, right), stroke: 0.4pt + luma(170), inset: 4pt,
+      table.header[*System*][*Matched acc.* #sym.arrow.t][*Difference vs zero-shot*],
+      ..for r in cs {
+        (lab.at(r.at(0)),
+         [#f3(float(r.at(3))) #text(size: 6.5pt, fill: luma(110))[(#f3(float(r.at(4)))--#f3(float(r.at(5))))]],
+         if r.at(7) == "" { [reference] } else { [#sf(float(r.at(7))) #text(size: 6.5pt, fill: luma(110))[(#sf(float(r.at(8))) to #sf(float(r.at(9))))]] })
+      },
+    )
+  },
+  caption: [Matched-pair accuracy of every system on the *same* #cs.at(0).at(1) pairs (#cs.at(0).at(2) diseases), averaged over diseases with 95% disease-bootstrap intervals; the last column is a paired bootstrap difference against zero-shot Qwen3-8B. Pairs are limited by the system with the narrowest coverage (TxGNN).],
+) <tab:common>
+
+On identical pairs, the language-model regimes and TxGNN form the top group; trained embeddings and heuristics sit well below, with path count and `harm_aware` the best of those. Signed context is ahead of zero-shot by about five points, but the paired interval includes zero, so we do not claim that it helps. Random text is significantly worse than zero-shot. A caveat for interpretation: a zero-shot language model may already know many contraindications from pre-training, so its strength here is not purely graph reasoning.
 
 /* ---------------------------------------------------------------------------------------------
    PENDING: POST-HOC CONFORMAL SAFETY FILTER (M14). Not run yet.
@@ -214,10 +263,11 @@ that expected Harm@10 stays below alpha in {0.20, 0.10, 0.05}; report Hits@10 re
 - *Partial coverage.* Embeddings score 58% of candidate drugs and TxGNN 48%; a different drug set could change the rankings.
 - *TxGNN is contaminated.* It was pretrained on PrimeKG, whose edges overlap with ours, so we report it as a reference.
 - *Single seed and short training.* Embedding runs use one seed and 20 epochs with loss still falling; intervals reflect disease sampling, not training variance.
+- *Language-model arm.* A single model (Qwen3-8B, 4-bit) and prompt design; the probe covers only matched-pair drugs; zero-shot knowledge from pre-training is uncontrolled. The same-support comparison is limited to the pairs all systems cover.
 - *Tier 3 is circular.* It is derived from the phenotype edges that some models read, so it is appendix material only.
 - *Harm-aware trade-off untuned.* We did not tune the hard-negative fraction or training length.
 
 = Conclusion <sec:conclusion>
-Closeness in a biomedical knowledge graph is not evidence of benefit. On a leakage-safe benchmark, trained embeddings that ignore or merely encode edge sign rank harmful drugs above helpful ones, and Hits\@10 does not reveal this. Teaching the model about contraindications restores polarity but, in our configuration, at the cost of retrieval. Reporting polarity next to recall, with degree-matched controls, is a low-cost step toward safer repurposing benchmarks. Language-model context and a post-hoc conformal filter complete the study and will be added when their results are in.
+Closeness in a biomedical knowledge graph is not evidence of benefit. On a leakage-safe benchmark, trained embeddings that ignore or merely encode edge sign rank harmful drugs above helpful ones, and Hits\@10 does not reveal this. Teaching the model about contraindications restores polarity but, in our configuration, at the cost of retrieval. Reporting polarity next to recall, with degree-matched controls, is a low-cost step toward safer repurposing benchmarks. A prompted language model and TxGNN separate benefit from harm best on identical pairs, yet graph context adds little for the language model and irrelevant text hurts it. A post-hoc conformal safety filter is the remaining planned step.
 
 #bibliography("refs.bib", style: "ieee", title: "References")

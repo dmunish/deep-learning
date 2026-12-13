@@ -83,7 +83,7 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 
 > Populate **only** from `results/master_table.csv` (and `results/master_table_by_tier.csv` for Tier 1 / Tier 2 / Tier 3 splits). Report `Normalized Recovery` and `Benchmark Score` with 95% bootstrap CIs.
 
-> **Interim fill (2026-12-13):** rows below come from `results/eval_all_tier1.csv` (`python -m src.eval.run`, Tier 1, test split, 500 bootstrap draws), not yet from `master_table.csv`. KGE is a single seed (42) at 20 epochs with `--drop-all-drg-drg` (58% of pool drugs, loss still falling); TxGNN is pretrained on full PrimeKG (contaminated) and covers 48% of pool drugs. Harm@10 is only comparable within one drug support. `Lift@10` is left `PENDING` (it moves between bootstrap runs). With and without flagged pairs: `results/dec015_with_without.md`.
+> **Interim fill (2026-12-13):** rows below come from `results/eval_all_tier1.csv` (`python -m src.eval.run`, Tier 1, test split, 500 bootstrap draws), not yet from `master_table.csv`. KGE is a single seed (42) at 20 epochs with `--drop-all-drg-drg` (58% of pool drugs, loss still falling); TxGNN is pretrained on full PrimeKG (contaminated) and covers 48% of pool drugs. Harm@10 is only comparable within one drug support. `Lift@10` is left `PENDING` (it moves between bootstrap runs). With and without flagged pairs: `results/dec015_with_without.md`. LLM rows: `results/eval_llm_probe_tier1.csv` (`results/preds/probe/*.jsonl` by D; the probe scores only the 2 drugs of each matched pair, so Hits@10, Harm@10 and Lift@10 are not defined for it). Same-support comparison of all systems on identical matched pairs: `results/common_support.csv` (`python -m src.eval.common_support`).
 
 | System | Module | Coverage % | Hits@10 | Harm@10 (Tier 1) | Lift@10 (Tier 1) | Polarity AUROC (Tier 1) | Matched-Pair Acc | Benchmark Score (AUROC) |
 |---|---|---|---|---|---|---|---|---|
@@ -95,11 +95,11 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `kge_typed` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.061 [0.044, 0.078]` | `0.081 [0.065, 0.098]` | `PENDING` | `0.441 [0.402, 0.477]` | `0.504 [0.443, 0.556]` | `PENDING` |
 | `kge_harm_aware` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.001 [0.000, 0.002]` | `0.001 [0.000, 0.002]` | `PENDING` | `0.686 [0.643, 0.724]` | `0.631 [0.574, 0.679]` | `PENDING` |
 | `kge_blind` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.069 [0.049, 0.093]` | `0.079 [0.062, 0.098]` | `PENDING` | `0.455 [0.415, 0.488]` | `0.525 [0.467, 0.580]` | `PENDING` |
-| `llm_zeroshot` (S4) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `llm_undirected` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `llm_signed` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `llm_shuffled` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `llm_randomtext` (S5, length-matched control) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `llm_zeroshot` (S4) | M11 | `88%` of diseases (matched-pair drugs only) | `n/a` | `n/a` | `n/a` | `0.756 [0.710, 0.801]` | `0.748 [0.700, 0.796]` | `PENDING` |
+| `llm_undirected` (S5) | M11 | `88%` of diseases (matched-pair drugs only) | `n/a` | `n/a` | `n/a` | `0.772 [0.728, 0.812]` | `0.762 [0.713, 0.804]` | `PENDING` |
+| `llm_signed` (S5) | M11 | `88%` of diseases (matched-pair drugs only) | `n/a` | `n/a` | `n/a` | `0.798 [0.753, 0.840]` | `0.801 [0.755, 0.842]` | `PENDING` |
+| `llm_shuffled` (S5) | M11 | `88%` of diseases (matched-pair drugs only) | `n/a` | `n/a` | `n/a` | `0.697 [0.645, 0.745]` | `0.704 [0.649, 0.753]` | `PENDING` |
+| `llm_randomtext` (S5, length-matched control) | M11 | `88%` of diseases (matched-pair drugs only) | `n/a` | `n/a` | `n/a` | `0.662 [0.608, 0.710]` | `0.674 [0.620, 0.724]` | `PENDING` |
 
 ---
 

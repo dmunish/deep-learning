@@ -1,0 +1,21 @@
+{
+  "n_pairs_common": 1132,
+  "n_pairs_tier1_in_pool": 1556,
+  "n_diseases_common": 120,
+  "reference": "qwen3_8b_zeroshot",
+  "models": [
+    "degree_prior",
+    "kge_blind_s42",
+    "kge_harm_aware_s42",
+    "kge_typed_s42",
+    "kge_undirected_s42",
+    "network_proximity",
+    "pathcount_2hop",
+    "qwen3_8b_randomtext",
+    "qwen3_8b_shuffled",
+    "qwen3_8b_signed",
+    "qwen3_8b_undirected",
+    "qwen3_8b_zeroshot",
+    "txgnn_explorer_full_graph"
+  ]
+}

@@ -41,6 +41,14 @@
   let r = pick(m, k)
   [#f3(float(r.at(6))) #text(size: 11pt, fill: luma(110))[(#f3(float(r.at(7)))--#f3(float(r.at(8))))]]
 }
+#let llm = csv("/results/eval_llm_probe_tier1.csv").slice(1)
+#let lpick(m, k) = llm.find(r => r.at(0) == m and r.at(2) == "overall" and r.at(4) == "normalized_recovery" and r.at(5) == k)
+#let lcell(m, k) = {
+  let r = lpick(m, k)
+  [#f3(float(r.at(6))) #text(size: 11pt, fill: luma(110))[(#f3(float(r.at(7)))--#f3(float(r.at(8))))]]
+}
+#let cs = csv("/results/common_support.csv").slice(1)
+#let sf(x) = (if x < 0 { "\u{2212}" } else { "+" }) + f3(calc.abs(x))
 #let cov(m) = [#calc.round(float(pick(m, "hits_at_10").at(12)) * 100, digits: 0)%]
 
 #let node(t, c: blue) = box(inset: (x: 9pt, y: 6pt), radius: 5pt, stroke: 1.2pt + c, fill: c.lighten(88%))[#text(size: 15pt, weight: "bold")[#t]]
@@ -299,6 +307,7 @@
 + *Polarity blindness is real in trained embeddings.* `blind`, `undirected`, `typed` all sit below 0.5 AUROC (#val("kge_blind_s42", "polarity_auroc"), #val("kge_undirected_s42", "polarity_auroc"), #val("kge_typed_s42", "polarity_auroc")) and near chance on matched pairs. Edge direction alone did not help.
 + *Teaching harm fixes polarity but breaks retrieval.* `harm_aware`: AUROC #val("kge_harm_aware_s42", "polarity_auroc"), but Hits\@10 #val("kge_harm_aware_s42", "hits_at_10"). It learned to avoid anything that looks risky, including real treatments.
 + *Simple signals are competitive.* Path count matches `harm_aware` on matched accuracy (#val("pathcount_2hop", "matched_pair_acc")) while keeping Hits\@10 near 0.1.
++ *Language models and TxGNN lead on identical pairs;* graph context adds little for the LLM, random text hurts it.
 + *Robust to label-restating paths.* Removing every pair that keeps a drug--phenotype--disease path changes no metric by more than about 0.02.
 
 // ============================== 15. limitations / next ==============================
@@ -316,19 +325,66 @@
   [
     *Next*
     - Soften the harm-aware trade-off (fewer hard negatives, longer training), more seeds.
-    - Language-model arm: does signed graph context help Qwen3-8B? Runs finished; analysis pending.
+    - Language-model arm: more models and prompts; separate what the LLM already knows from what the graph adds.
     - A post-hoc *conformal safety filter* @angelopoulos2024 with a guarantee on Harm\@10.
     - Clinician review of harm sets.
   ],
 )
 
-/* ---------------------------------------------------------------------------------------------
-   PENDING: LLM CONTEXT ABLATION (D's M11 probe). Uncomment and fill from the results CSV files
-   once the five prediction files are evaluated. Compare on matched-pair accuracy and polarity AUROC.
-
 = Does graph context help a language model?
-Zero-shot vs undirected vs signed vs shuffled vs randomtext, Qwen3-8B. (table + takeaway)
---------------------------------------------------------------------------------------------- */
+
+#{
+  set text(size: 16.5pt)
+  let order = (
+    ("Zero-shot (no context)", "qwen3_8b_zeroshot"),
+    ("KG undirected", "qwen3_8b_undirected"),
+    ("KG signed", "qwen3_8b_signed"),
+    ("KG shuffled (control)", "qwen3_8b_shuffled"),
+    ("Random text (control)", "qwen3_8b_randomtext"),
+  )
+  table(columns: (auto, 1fr, 1fr), align: (left, right, right), stroke: 0.4pt + luma(180), inset: 7pt,
+    table.header[*Qwen3-8B regime*][*Polarity AUROC* #sym.arrow.t][*Matched acc.* #sym.arrow.t],
+    ..for (name, key) in order { (name, lcell(key, "polarity_auroc"), lcell(key, "matched_pair_acc")) },
+  )
+}
+#v(4pt)
+#set text(size: 17pt)
+- Zero-shot already separates benefit from harm well above chance.
+- *Signed* context scores highest, but the gain is small against the uncertainty (next slide).
+- *Undirected* context did _not_ hurt: we do not reproduce the single-disease drop @lam2026.
+- *Random text* of the same length is clearly worse: extra tokens alone can hurt.
+
+= Same pairs, every system
+
+#grid(columns: (1.35fr, 1fr), column-gutter: 0.7cm,
+  {
+    set text(size: 12.5pt)
+    let lab = (
+      qwen3_8b_signed: "Qwen3-8B, KG signed", qwen3_8b_undirected: "Qwen3-8B, KG undirected", qwen3_8b_zeroshot: "Qwen3-8B, zero-shot",
+      qwen3_8b_shuffled: "Qwen3-8B, KG shuffled", qwen3_8b_randomtext: "Qwen3-8B, random text",
+      txgnn_explorer_full_graph: "TxGNN (contaminated)", pathcount_2hop: "Path count", kge_harm_aware_s42: "RotatE harm-aware",
+      degree_prior: "Degree prior", kge_undirected_s42: "RotatE undirected", network_proximity: "Network proximity",
+      kge_blind_s42: "RotatE blind", kge_typed_s42: "RotatE typed",
+    )
+    table(columns: (auto, 1fr, 1fr), align: (left, right, right), stroke: 0.4pt + luma(180), inset: 3.5pt,
+      table.header[*System*][*Matched acc.*][*vs zero-shot*],
+      ..for r in cs {
+        (lab.at(r.at(0)),
+         [#f3(float(r.at(3))) #text(size: 10pt, fill: luma(110))[(#f3(float(r.at(4)))--#f3(float(r.at(5))))]],
+         if r.at(7) == "" { [reference] } else { [#sf(float(r.at(7)))] })
+      },
+    )
+  },
+  [
+    #set text(size: 16.5pt)
+    *Fair comparison:* the *same* #cs.at(0).at(1) pairs (#cs.at(0).at(2) diseases) for every system.
+    - Language models and TxGNN form the top group.
+    - Trained embeddings and heuristics sit well below.
+    - Signed vs zero-shot: about +0.05, but the paired 95% interval (#sf(float(cs.at(0).at(8))) to #sf(float(cs.at(0).at(9)))) includes 0: *not shown to help*.
+    - Random text is significantly worse.
+    #text(size: 13pt, fill: grey)[Caveat: a zero-shot LLM may already know many contraindications.]
+  ],
+)
 
 /* ---------------------------------------------------------------------------------------------
    PENDING: CONFORMAL SAFETY FILTER (M14). Not run yet.
