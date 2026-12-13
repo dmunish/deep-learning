@@ -74,7 +74,7 @@
 
 *Why existing solutions fall short.* Three gaps motivate this work.
 (1) _Evaluation:_ link-prediction benchmarks report Hits\@k, which checks whether known treatments are recovered but never what harmful drugs sit beside them. A model can score well and still be unsafe.
-(2) _Models:_ topological heuristics @guney2016, relation-agnostic embeddings @bordes2013 @sun2019 and graph networks that predict a single "treats" score do not model sign, and adding graph context to a language model can even hurt: for Parkinson's disease, an association-only knowledge graph degraded Qwen3-8B's drug ranking @lam2026.
+(2) _Models:_ topological heuristics @guney2016, relation-agnostic embeddings @bordes2013 @sun2019 and models evaluated only on how well they recover "treats" links do not test sign, and adding graph context to a language model can even hurt: for Parkinson's disease, an association-only knowledge graph degraded Qwen3-8B's drug ranking @lam2026.
 (3) _Scale and leakage:_ pretrained systems such as TxGNN @huang2024 were trained on the same public graph used to test them, so structural overlap with the test set is hard to rule out, and harm has not been audited across hundreds of diseases.
 
 *What we do.* We make four contributions.
@@ -83,9 +83,39 @@
 + An *audit* of heuristics, pretrained TxGNN and trained embeddings on harm-aware metrics that sit alongside Hits\@10 (@sec:results).
 + A *same-support comparison* of all systems, including a prompted language model, on identical matched pairs, plus an account of what fixing polarity costs, including a trade-off we did not anticipate.
 
-= Related Work <sec:related>
+= Literature Synthesis and Novelty <sec:related>
 
-*Knowledge graphs for repurposing.* Hetionet integrated 29 public resources for repurposing @himmelstein2017; PrimeKG added disease-centric precision-medicine data @chandak2023; OptimusKG @vittor2026 is a more recent multimodal graph from the same group that we build on. *Models.* Network proximity scores a drug by the graph distance between its targets and a disease's genes @guney2016. Embedding models such as TransE @bordes2013 and RotatE @sun2019 learn a vector per node and per relation so that true triples score high, and are routinely used for link prediction through libraries such as PyKEEN @ali2021. TxGNN is a graph neural network pretrained on PrimeKG that produces zero-shot indication and contraindication predictions @huang2024. Large language models have also been prompted with serialized graph context for the same task; the closest work to ours reports that an association-only graph degraded a language model's ranking for a single disease @lam2026. *Risk control.* Conformal risk control gives distribution-free guarantees on a bounded loss, and is a natural post-hoc safety filter for such rankings @angelopoulos2024; we leave it to future work. *Our difference:* we test the same mechanism, sign information, across trained representations and across hundreds of diseases, under splits designed to prevent leakage.
+== What the literature offers, and where it stops <sec:lit>
+
+Work on computational repurposing falls into five lines (@tab:lit). _Resources:_ Hetionet integrated 29 public datasets @himmelstein2017, PrimeKG added disease-centric precision-medicine data @chandak2023, and OptimusKG @vittor2026 is a more recent multimodal graph. All of them store typed drug--disease edges, including contraindications, so the information needed to audit harm exists. _Heuristics:_ network proximity scores a drug by the graph distance between its targets and a disease's genes @guney2016. It needs no training and is a strong baseline, but it is blind to edge type by construction. _Embeddings:_ TransE @bordes2013 and RotatE @sun2019 learn a vector per node and relation, and are trained with uniform corrupted triples through libraries such as PyKEEN @ali2021; how a relation's _sign_ and harm-aware negatives change what such a model ranks is not usually isolated. _Pretrained graph networks:_ TxGNN is pretrained on PrimeKG and predicts indications and contraindications zero-shot @huang2024, which makes it the natural external reference, but its pretraining graph overlaps the graph a benchmark on that family would use. _Language models:_ prompting a language model with serialized graph context is attractive, and a recent workshop study reports that an association-only graph degraded Qwen3-8B's ranking for one disease @lam2026. Finally, _conformal risk control_ gives distribution-free guarantees on a bounded loss @angelopoulos2024 and is a natural post-hoc safeguard, which we leave to future work.
+
+#figure(
+  placement: top,
+  scope: "parent",
+  {
+    set text(size: 8.5pt)
+    table(columns: (auto, 1.1fr, 1.1fr, 1.5fr), align: (left, left, left, left), stroke: 0.4pt + luma(170), inset: 4pt,
+      table.header[*Line of work*][*Representative*][*What it gives*][*Gap for our question*],
+      [Resources], [Hetionet, PrimeKG, OptimusKG @himmelstein2017 @chandak2023 @vittor2026], [typed drug--disease edges incl. contraindication], [evaluation usually targets indication recovery, not harm at the top of a list],
+      [Heuristics], [network proximity @guney2016], [training-free, strong], [sign-blind by construction],
+      [Embeddings], [TransE, RotatE, PyKEEN @bordes2013 @sun2019 @ali2021], [learned node and relation vectors], [sign and harm-aware training not isolated in a controlled ablation],
+      [Pretrained GNN], [TxGNN @huang2024], [zero-shot indication and contraindication predictions], [pretraining graph overlaps a benchmark on that graph family],
+      [LLM + KG context], [@lam2026], [evidence of degradation on one disease], [no degree-matched controls across hundreds of diseases],
+      [Risk control], [CRC @angelopoulos2024], [finite-sample guarantee for bounded loss], [not applied in this version],
+    )
+  },
+  caption: [Literature synthesis: what each line of work provides and the gap relevant to polarity.],
+) <tab:lit>
+
+== Novelty <sec:novelty>
+
+To our knowledge (we did not run an exhaustive search), no prior study combines the following, and each piece is a deliberate contribution rather than a new model:
++ *A polarity-aware audit rather than a new predictor.* The models we test already exist. The contribution is the question: how often does the top of a ranking contain contraindicated drugs, and does ranking benefit above harm survive once popularity is controlled?
++ *A leakage-safe, popularity-controlled benchmark.* Analogue-aware splits, stripped test labels and degree-matched benefit/harm pairs remove two shortcuts that inflate scores: look-alike drugs and drug popularity (a degree-only score already reaches 0.54 matched accuracy).
++ *A controlled ablation that separates representation from supervision.* The four embedding modes change exactly one factor at a time (@tab:modes), so a polarity gain can be attributed to edge sign or to harm-aware training rather than to a confounded change.
++ *A single comparison across paradigms.* Heuristics, a pretrained graph network, trained embeddings and a prompted language model, including length-matched and shuffled controls, are scored on the same matched pairs (@tab:common).
+
+What is _not_ novel: RotatE, hard-negative training, conformal risk control and LLM prompting are established; we use them as instruments.
 
 = Benchmark <sec:bench>
 
@@ -143,6 +173,35 @@ Qwen3-8B @yang2025 (4-bit `Q4_K_M`, thinking off, temperature 0) scores a (disea
 
 = Experimental Setup <sec:setup>
 Trained embeddings and TxGNN cannot score every drug. After dropping drug--drug edges (which can encode indications) our embeddings cover 187 of 187 test diseases but only 1,406 of 2,423 candidate drugs (58%); 1,535 of the 1,556 matched pairs have both drugs covered. TxGNN, mapped to our identifiers, covers 156 diseases and 1,165 drugs (48%). Absent drugs are never scored as zero; they are left out and reported as coverage. Because supports differ, *Harm\@10 is only comparable within one model's candidate set*; matched-pair accuracy and polarity AUROC are the fairer cross-model comparisons. We use PyKEEN @ali2021 for embeddings, a streaming reader for the 3.6 GB TxGNN prediction file so that it fits in 12 GB of memory, and fixed seed 42 for splits and bootstrap.
+
+= Design Decisions and Engineering Trade-offs <sec:design>
+
+@tab:design lists the choices that shaped the results, the alternative we rejected, and what each choice cost.
+
+#figure(
+  placement: top,
+  scope: "parent",
+  {
+    set text(size: 8pt)
+    table(columns: (1.15fr, 1.1fr, 1.6fr, 1.6fr), align: (left, left, left, left), stroke: 0.4pt + luma(170), inset: 3.5pt,
+      table.header[*Decision*][*Alternative*][*Why we chose it*][*Cost accepted*],
+      [Tier 1 (explicit `CONTRAINDICATION` edge) is the headline harm label], [Tier 2 or 3 as headline], [a curated database flag, not derived from features a model can see], [labels are incomplete, so Harm\@k is a lower bound; only 396 diseases],
+      [Split by similarity cluster (Tanimoto $>=$ 0.60 or parent--child)], [random drug split], [guarantees no test drug is within 0.60 of a training drug], [fewer analogues to learn from; structure-less drugs stay in train],
+      [Strip all drug--disease edges of calibration and test drugs], [keep them], [no test label can leak into any model or prompt], [test drugs are cold-start: only gene and phenotype edges remain],
+      [Drop drug--drug edges for embeddings], [keep them], [they may encode indication-like relations, so they are a leakage risk], [only 58% of candidate drugs can be scored],
+      [Match benefit and harm drugs by degree (within about 2x)], [random pairs], [removes the popularity shortcut], [harm drugs without a close-degree partner are left out],
+      [Mask exact-name phenotype paths for graph context], [strip all drug--phenotype contraindications], [keeps genuine related-phenotype evidence], [a small residual path remains (4.6% of Tier 1 pairs), so we report with and without it],
+      [Harm-aware negatives for half of each batch], [uniform negatives only], [direct supervision that connection through a contraindication is not benefit], [retrieval collapse; fraction and length not tuned],
+      [4-bit Qwen3-8B on a 6 GB laptop GPU, probe on matched pairs only], [full-pool ranking, larger model], [2,263 prompts per regime took about 3.5 hours for five regimes], [no Hits\@10 or Harm\@10 for the LLM; one small model],
+      [Streaming reader for the 3.6 GB TxGNN file], [a larger-memory machine], [runs on a free 12 GB runtime], [extra engineering; reader is specific to this file layout],
+      [Compare on the same matched pairs], [each system on its own coverage], [fair across different drug sets], [only 1,132 pairs and 120 diseases remain],
+      [One seed, 20 epochs per embedding mode], [three seeds, longer training], [fit the time budget], [no training-variance interval; loss still falling],
+    )
+  },
+  caption: [Design decisions and the engineering trade-offs they imply.],
+) <tab:design>
+
+Two trade-offs matter most for interpreting the results. First, safety and coverage pull in opposite directions: removing drug--drug edges and test labels protects against leakage but leaves the embeddings able to score only 58% of drugs, which is why we compare systems on shared pairs rather than on shared leaderboards. Second, supervision and retrieval pull apart: the only mode that learns polarity does so by pushing away risky-looking drugs, including real treatments.
 
 = Results <sec:results>
 
@@ -269,6 +328,10 @@ that expected Harm@10 stays below alpha in {0.20, 0.10, 0.05}; report Hits@10 re
 = Conclusion <sec:conclusion>
 Closeness in a biomedical knowledge graph is not evidence of benefit. On a leakage-safe benchmark, trained embeddings that ignore or merely encode edge sign rank harmful drugs above helpful ones, and Hits\@10 does not reveal this. Teaching the model about contraindications restores polarity but, in our configuration, at the cost of retrieval. Reporting polarity next to recall, with degree-matched controls, is a low-cost step toward safer repurposing benchmarks. A prompted language model and TxGNN separate benefit from harm best on identical pairs, yet graph context adds little for the language model and irrelevant text hurts it. A post-hoc conformal safety filter on top of these rankings is a natural next step.
 
-*Code availability.* The code, the frozen benchmark hashes and the result tables are available at #link("https://github.com/dmunish/deep-learning")[github.com/dmunish/deep-learning].
+= Reproducibility and Data Availability <sec:repro>
+
+*Code.* All code, tests and instructions are public at #link("https://github.com/dmunish/deep-learning")[github.com/dmunish/deep-learning]; `REPRODUCING.md` gives the exact commands, in order, from raw data to every table and figure. Python code, a fixed seed (42) and unit tests (about 210) cover the benchmark construction, metrics, baselines, embedding training, TxGNN export, LLM scoring and evaluation.
+
+*Data.* The source graph, OptimusKG v3.2 @vittor2026, is public and obtained with its `optimuskg` package. The benchmark we derive from it (benefit and harm sets, drug splits and matched pairs, all under 1 MB) is released in the repository's `data/` folder, with SHA-256 hashes in `results/gate2_manifest.json` so a copy can be verified. The training subgraph (about 100 MB) is rebuilt deterministically from the raw graph and the splits. Prediction files and result tables are in `results/`. The TxGNN weights and predictions come from the authors' public release @huang2024, and Qwen3-8B @yang2025 is a public model. Everything reported here is regenerated from these files; the tables in this paper are read directly from `results/*.csv` when the paper is compiled.
 
 #bibliography("refs.bib", style: "ieee", title: "References")

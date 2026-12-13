@@ -2,7 +2,7 @@
 
 Code and benchmark artifacts for auditing whether biomedical drug-repurposing models rank harmful or contraindicated drugs near the top of candidate lists alongside true treatments, and whether post-hoc conformal risk control can filter unsafe candidates without losing recall.
 
-**Status:** Active development (Stage 1 / Stage 2). Data audit (`M1a`), drug-centric subgraph construction (`M4a`), prediction schema/validator (`M3`), and core evaluation metrics (`M5`) are implemented; harm taxonomy, splits, model runs, and conformal calibration are in progress.
+**Status:** Complete for the course submission. Benchmark, baselines, TxGNN, RotatE ablation and the Qwen3-8B probe are run and evaluated. The conformal safety filter (`src/safety/crc.py`) is implemented but not run. See [REPRODUCING.md](REPRODUCING.md) for how to regenerate everything, and `paper/` for the paper and slides (Typst).
 
 ---
 
@@ -104,7 +104,7 @@ The metric suite in [src/eval/metrics.py](src/eval/metrics.py) implements per-di
 
 ## Results
 
-Benchmark results will be added once Stage 2 splits (`M7`) and Stage 3 model runs (`M6`, `M8`–`M11`) are completed. No baseline or model numbers are reported yet.
+The main results table is in [results/master_table.md](results/master_table.md) (generated from `results/eval_all_tier1.csv`), the same-pair comparison in `results/common_support.csv`, and the figures in `results/figures/`. Commands to regenerate them: [REPRODUCING.md](REPRODUCING.md).
 
 ---
 
