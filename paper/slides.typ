@@ -67,9 +67,8 @@
     #text(size: 24pt)[Auditing and Mitigating Polarity Blindness in \ Biomedical Knowledge-Graph Drug Repurposing]
     #v(1.4cm)
     #text(size: 18pt)[Danish Munib, Abdur Rehman Shafique, Mohammad Taimoor Asad]
-    // TODO: add the fourth team member.
     #v(2pt)
-    #text(size: 15pt, fill: grey)[Deep Learning course project, December 2026]
+    #text(size: 15pt, fill: grey)[December 2026]
   ]
 ]
 
@@ -140,7 +139,7 @@
 
 #set text(size: 18.5pt)
 + *Evaluation.* Benchmarks report *Hits\@10*: do known treatments appear in the top 10? It never checks what _harmful_ drugs sit beside them.
-+ *Models.* Heuristics @guney2016, plain embeddings @bordes2013 @sun2019 and single-score graph networks do not model sign. Even an LLM got *worse* with graph context on one disease: AUROC 0.807 #sym.arrow.r 0.562 (Parkinson's, 90 drugs) @lam2026.
++ *Models.* Heuristics @guney2016, plain embeddings @bordes2013 @sun2019 and single-score graph networks do not model sign. Even an LLM's drug ranking got *worse* with an association-only graph for Parkinson's disease @lam2026.
 + *Scale and leakage.* Pretrained systems such as TxGNN @huang2024 saw the public graph in training, and harm has not been audited across hundreds of diseases.
 
 #v(6pt)
@@ -324,7 +323,7 @@
   ],
   [
     *Next*
-    - Soften the harm-aware trade-off (fewer hard negatives, longer training), more seeds.
+    - Future work: tune the harm-aware trade-off (fewer hard negatives, longer training, more seeds).
     - Language-model arm: more models and prompts; separate what the LLM already knows from what the graph adds.
     - A post-hoc *conformal safety filter* @angelopoulos2024 with a guarantee on Harm\@10.
     - Clinician review of harm sets.
@@ -351,7 +350,7 @@
 #set text(size: 17pt)
 - Zero-shot already separates benefit from harm well above chance.
 - *Signed* context scores highest, but the gain is small against the uncertainty (next slide).
-- *Undirected* context did _not_ hurt: we do not reproduce the single-disease drop @lam2026.
+- *Undirected* context did _not_ hurt in our probe (a different setting from the single-disease study @lam2026).
 - *Random text* of the same length is clearly worse: extra tokens alone can hurt.
 
 = Same pairs, every system
@@ -387,7 +386,7 @@
 )
 
 /* ---------------------------------------------------------------------------------------------
-   PENDING: CONFORMAL SAFETY FILTER (M14). Not run yet.
+   OUT OF SCOPE FOR THIS VERSION: conformal safety filter. Not run.
 
 = A post-hoc safety filter
 Harm@10 vs Hits@10 retained at alpha in {0.20, 0.10, 0.05}.
@@ -401,6 +400,9 @@ Harm@10 vs Hits@10 retained at alpha in {0.20, 0.10, 0.05}.
 - *Hits\@10 hides it.* Report polarity next to recall, with popularity-matched controls.
 - *Sign information alone was not enough;* explicit harm supervision helps polarity, at a cost we now know how to measure.
 - *All numbers come from a frozen, leakage-safe benchmark* with confidence intervals and stated coverage.
+
+#v(6pt)
+#text(size: 16pt, fill: grey)[Code: #link("https://github.com/dmunish/deep-learning")[github.com/dmunish/deep-learning]]
 
 // ============================== 17. refs ==============================
 = References
