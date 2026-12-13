@@ -1,6 +1,6 @@
 """M4a: extract the drug-centric subgraph from OptimusKG v3.2 LCC Parquets.
 
-Replaces the hardcoded Colab paths in `B/02_m4_subgraph_and_sets.ipynb` with a
+Replaces the hardcoded Colab paths in `notebooks/02_m4_subgraph_and_sets.ipynb` with a
 parameterized CLI that writes `data/drug_centric_subgraph/{nodes,edges}.parquet`
 and `results/subgraph_stats.json`.
 """

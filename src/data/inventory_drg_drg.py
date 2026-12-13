@@ -129,9 +129,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     app_cfg = load_config(args.config) if args.config else get_config()
     out_json = args.out_json or (app_cfg.paths.results_dir / "drg_drg_inventory.json")
 
-    edges_path = args.edges or resolve_data_paths(args.data_dir).subgraph_edges
-    edges_df = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
-    splits_df = load_splits(args.splits) if args.splits is not None else None
+    edges_path = args.edges or resolve_data_paths(args.data_dir, config=app_cfg).subgraph_edges
+    edges_df = load_edges(edges_path, config=app_cfg, columns=["from", "to", "label", "relation", "properties"])
+    splits_df = load_splits(args.splits, config=app_cfg) if args.splits is not None else None
     report = inventory_drg_drg(edges_df, splits_df)
 
     out_json.parent.mkdir(parents=True, exist_ok=True)

@@ -178,7 +178,6 @@ def _score_single_disease(
     bin_to_drugs: dict[int, list[str]],
     n_draws: int,
     rng: np.random.Generator,
-    has_matched_entry: bool,
 ) -> tuple[bool, dict[str, float | None], dict[str, float]]:
     """Compute covered row values and benchmark-score fallbacks for one disease."""
     chance_harm = len(h_set) / pool_size
@@ -256,7 +255,6 @@ def evaluate_predictions(
             bin_to_drugs=bin_to_drugs,
             n_draws=n_draws,
             rng=rng,
-            has_matched_entry=has_pairs,
         )
         if covered:
             covered_count += 1

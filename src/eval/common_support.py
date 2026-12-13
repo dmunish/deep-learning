@@ -66,8 +66,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_json = a.out_json or (pc.results_dir / "common_support_summary.json")
 
     scores = load_scores(a.predictions)
-    test_pool = split_pool(load_splits(a.splits, data_dir=a.data_dir), ec.split)
-    mp = load_matched_pairs(a.matched_pairs, data_dir=a.data_dir).filter(pl.col("tier") == 1)
+    test_pool = split_pool(load_splits(a.splits, data_dir=a.data_dir, config=app_cfg), ec.split)
+    mp = load_matched_pairs(a.matched_pairs, data_dir=a.data_dir, config=app_cfg).filter(pl.col("tier") == 1)
     pairs_all = [
         (str(d), str(b), str(h))
         for d, b, h in mp.select(["disease_id", "benefit_drug_id", "harm_drug_id"]).iter_rows()

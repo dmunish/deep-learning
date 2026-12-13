@@ -81,13 +81,18 @@ def load_drug_smiles(nodes_df: pl.DataFrame) -> tuple[list[str], dict[str, str]]
     return all_ids, smiles
 
 
-def morgan_fingerprints(smiles_by_drug: Mapping[str, str]) -> tuple[list[str], list[Any], list[str]]:
+def morgan_fingerprints(
+    smiles_by_drug: Mapping[str, str],
+    *,
+    fp_radius: int = FP_RADIUS,
+    fp_bits: int = FP_BITS,
+) -> tuple[list[str], list[Any], list[str]]:
     """Fingerprint drugs in sorted-id order. Returns ``(ids, fingerprints, unparsable_ids)``."""
     from rdkit import Chem, RDLogger
     from rdkit.Chem import rdFingerprintGenerator
 
     RDLogger.DisableLog("rdApp.*")
-    gen = rdFingerprintGenerator.GetMorganGenerator(radius=FP_RADIUS, fpSize=FP_BITS)
+    gen = rdFingerprintGenerator.GetMorganGenerator(radius=fp_radius, fpSize=fp_bits)
     ids: list[str] = []
     fps: list[Any] = []
     unparsable: list[str] = []
@@ -244,13 +249,15 @@ def build_splits(
     seed: int = DEFAULT_SEED,
     no_smiles_policy: str = "train_only",
     sets_df: pl.DataFrame | None = None,
+    fp_radius: int = FP_RADIUS,
+    fp_bits: int = FP_BITS,
 ) -> tuple[pl.DataFrame, dict[str, Any]]:
     """Return ``(splits_df, stats)``.
 
     ``splits_df`` columns: ``drug_id, split, cluster_id, seed, has_smiles, forced_train``.
     """
     all_ids, smiles = load_drug_smiles(nodes_df)
-    fp_ids, fps, unparsable = morgan_fingerprints(smiles)
+    fp_ids, fps, unparsable = morgan_fingerprints(smiles, fp_radius=fp_radius, fp_bits=fp_bits)
     no_smiles = set(all_ids) - set(fp_ids)
 
     sim_idx = similar_pairs(fps, threshold)
@@ -297,7 +304,7 @@ def build_splits(
         "fractions": list(fractions),
         "seed": seed,
         "no_smiles_policy": no_smiles_policy,
-        "fingerprint": f"morgan_r{FP_RADIUS}_{FP_BITS}bit",
+        "fingerprint": f"morgan_r{fp_radius}_{fp_bits}bit",
         "splits_content_sha256": content_sha256(splits_df),
     }
     if sets_df is not None:
@@ -308,10 +315,12 @@ def build_splits(
     return splits_df, stats
 
 
-def _heldout_leak_expr() -> pl.Expr:
+def _heldout_leak_expr(
+    stripped_relations: Sequence[tuple[str, str]] = STRIPPED_HELDOUT_RELATIONS,
+) -> pl.Expr:
     """Match ``DRG-DIS`` edges plus non-``DRG-DIS`` indication relations (DEC-013)."""
     expr = pl.col("label") == "DRG-DIS"
-    for lbl, rel in STRIPPED_HELDOUT_RELATIONS:
+    for lbl, rel in stripped_relations:
         expr = expr | ((pl.col("label") == lbl) & (pl.col("relation") == rel))
     return expr
 
@@ -320,11 +329,13 @@ def build_train_subgraph(
     nodes_df: pl.DataFrame,
     edges_df: pl.DataFrame,
     splits_df: pl.DataFrame,
+    *,
+    stripped_relations: Sequence[tuple[str, str]] = STRIPPED_HELDOUT_RELATIONS,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Drop ``DRG-DIS`` and DEC-013 indication edges touching ``cal``/``test`` drugs."""
     held = splits_df.filter(pl.col("split").is_in(list(HELD_OUT)))["drug_id"].cast(pl.String).to_list()
     touches_held = pl.col("from").is_in(held) | pl.col("to").is_in(held)
-    train_edges = edges_df.filter(~(_heldout_leak_expr() & touches_held))
+    train_edges = edges_df.filter(~(_heldout_leak_expr(stripped_relations) & touches_held))
     return nodes_df, train_edges
 
 
@@ -369,8 +380,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=seed,
         no_smiles_policy=policy,
         sets_df=sets_df,
+        fp_radius=sp_cfg.fp_radius,
+        fp_bits=sp_cfg.fp_bits,
     )
-    train_nodes, train_edges = build_train_subgraph(nodes_df, edges_df, splits_df)
+    train_nodes, train_edges = build_train_subgraph(
+        nodes_df,
+        edges_df,
+        splits_df,
+        stripped_relations=sp_cfg.stripped_heldout_relations,
+    )
     stats["edges_total"] = edges_df.height
     stats["edges_train_subgraph"] = train_edges.height
     drg_dis_full = edges_df.filter(pl.col("label") == "DRG-DIS").height

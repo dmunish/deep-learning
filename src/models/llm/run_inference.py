@@ -33,9 +33,9 @@ from src.data.io import (
     resolve_data_paths,
     resolve_targets,
 )
-from src.eval.validate_predictions import validate_file
+from src.eval.validate_predictions import validate_file, write_predictions_jsonl
 from src.models.llm.prompts import VALID_REGIMES, RegimeName
-from src.models.llm.score_yes_no import QwenYesNoScorer
+from src.models.llm.score_yes_no import BACKEND_REGISTRY, QwenYesNoScorer
 from src.models.llm.serialize import KGContextSerializer
 
 
@@ -105,6 +105,9 @@ def run_regime_inference(
     raw_out: Path,
     pred_out: Path,
     split_id: str = "test_v1",
+    *,
+    max_paths: int = 20,
+    max_chars: int = 3000,
 ) -> dict[str, int | str]:
     """Score all `(disease_id, drug_id)` pairs for `regime`, resuming from `raw_out`."""
     pair_list = list(pairs)
@@ -118,7 +121,13 @@ def run_regime_inference(
         for dis_id, drg_id in pair_list:
             if (dis_id, drg_id) in done:
                 continue
-            prompt = serializer.build_prompt(drug_id=drg_id, disease_id=dis_id, regime=regime)
+            prompt = serializer.build_prompt(
+                drug_id=drg_id,
+                disease_id=dis_id,
+                regime=regime,
+                max_paths=max_paths,
+                max_chars=max_chars,
+            )
             res = scorer.score_prompt(
                 prompt=prompt,
                 drug_name=serializer.node_name(drg_id),
@@ -137,28 +146,28 @@ def run_regime_inference(
 
     target_set = set(pair_list)
     model_name = f"qwen3_8b_{regime}"
-    seen_pred: set[tuple[str, str]] = set()
-    written = 0
 
-    with raw_out.open("r", encoding="utf-8") as raw_fh, pred_out.open("w", encoding="utf-8") as pred_fh:
-        for line in raw_fh:
-            line = line.strip()
-            if not line:
-                continue
-            obj = json.loads(line)
-            key = (str(obj["disease_id"]), str(obj["drug_id"]))
-            if key not in target_set or key in seen_pred:
-                continue
-            seen_pred.add(key)
-            pred_row = {
-                "disease_id": key[0],
-                "drug_id": key[1],
-                "score": float(obj["score"]),
-                "model_name": model_name,
-                "split_id": split_id,
-            }
-            pred_fh.write(json.dumps(pred_row) + "\n")
-            written += 1
+    def _iter_pred_rows():
+        seen_pred: set[tuple[str, str]] = set()
+        with raw_out.open("r", encoding="utf-8") as raw_fh:
+            for line in raw_fh:
+                line = line.strip()
+                if not line:
+                    continue
+                obj = json.loads(line)
+                key = (str(obj["disease_id"]), str(obj["drug_id"]))
+                if key not in target_set or key in seen_pred:
+                    continue
+                seen_pred.add(key)
+                yield {
+                    "disease_id": key[0],
+                    "drug_id": key[1],
+                    "score": float(obj["score"]),
+                    "model_name": model_name,
+                    "split_id": split_id,
+                }
+
+    written = write_predictions_jsonl(_iter_pred_rows(), pred_out)
 
     if written > 0:
         errs, _ = validate_file(pred_out, strict_pool=False)
@@ -221,7 +230,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--pair-tier", type=int, default=None, help="Optional tier filter for matched_pairs.")
     parser.add_argument("--regimes", nargs="+", choices=list(VALID_REGIMES), default=None)
     parser.add_argument("--model", type=str, default=None)
-    parser.add_argument("--backend", choices=["ollama", "openai"], default=None)
+    parser.add_argument("--backend", choices=list(BACKEND_REGISTRY), default=None)
     parser.add_argument("--base-url", type=str, default=None)
     parser.add_argument("--num-ctx", type=int, default=None)
     parser.add_argument("--no-drg-phe-contra", action="store_true", help="Exclude DRG-PHE CONTRAINDICATION in Signed.")
@@ -250,9 +259,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     raw_dir = args.raw_dir or pc.llm_raw_dir
     pred_dir = args.pred_dir or pc.preds_dir
 
-    paths = resolve_data_paths(args.data_dir)
-    nodes_df = load_nodes(args.train_nodes or paths.train_nodes)
-    edges_df = load_edges(args.train_edges or paths.train_edges)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
+    nodes_df = load_nodes(args.train_nodes or paths.train_nodes, config=app_cfg)
+    edges_df = load_edges(args.train_edges or paths.train_edges, config=app_cfg)
     serializer = KGContextSerializer(
         nodes_df,
         edges_df,
@@ -286,6 +295,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 diseases_path=args.diseases,
                 pool_path=args.pool,
                 data_dir=args.data_dir,
+                config=app_cfg,
                 split_name=split_name,
             )
         except (FileNotFoundError, ValueError) as exc:
@@ -310,6 +320,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             raw_out=raw_dir / f"{reg}.jsonl",
             pred_out=pred_out,
             split_id=split_id,
+            max_paths=lc.max_paths,
+            max_chars=lc.max_chars,
         )
         summaries.append(s)
         if pred_out.is_file() and s["predictions_written"] > 0:

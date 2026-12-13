@@ -26,6 +26,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from typing import Sequence
 
 import polars as pl
 
@@ -234,6 +235,7 @@ def build_sets(
     min_shared_targets: int = 2,
     tier2_pharmacological_only: bool = True,
     generic_terms=DEFAULT_GENERIC_PHENOTYPES,
+    pk_relations: Sequence[str] = PK_RELATIONS,
 ) -> tuple[pl.DataFrame, dict]:
     """Build the long benefit/harm table and a stats dict.
 
@@ -264,7 +266,7 @@ def build_sets(
     )
     drg_gen_all = drg_gen_any.select("drug_id", "gene_id").unique()
     drg_gen_pharm = (
-        drg_gen_any.filter(~pl.col("relation").is_in(list(PK_RELATIONS))).select("drug_id", "gene_id").unique()
+        drg_gen_any.filter(~pl.col("relation").is_in(list(pk_relations))).select("drug_id", "gene_id").unique()
     )
     drg_gen = drg_gen_pharm if tier2_pharmacological_only else drg_gen_all
     dis_gen = (
@@ -448,6 +450,8 @@ def main(argv: list[str] | None = None) -> None:
         include_phe_contra=include_phe_contra,
         min_shared_targets=min_shared_targets,
         tier2_pharmacological_only=tier2_pharm_only,
+        generic_terms=sc.generic_phenotypes,
+        pk_relations=sc.pk_relations,
     )
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
     stats_csv.parent.mkdir(parents=True, exist_ok=True)

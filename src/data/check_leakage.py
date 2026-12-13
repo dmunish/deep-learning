@@ -37,7 +37,6 @@ from src.data.build_splits import (
     DEFAULT_THRESHOLD,
     FP_BITS,
     FP_RADIUS,
-    HELD_OUT,
     STRIPPED_HELDOUT_RELATIONS,
     load_drug_smiles,
     morgan_fingerprints,
@@ -91,6 +90,9 @@ def check_leakage(
     *,
     full_edges_df: pl.DataFrame | None = None,
     threshold: float = DEFAULT_THRESHOLD,
+    fp_radius: int = FP_RADIUS,
+    fp_bits: int = FP_BITS,
+    stripped_relations: Sequence[tuple[str, str]] = STRIPPED_HELDOUT_RELATIONS,
 ) -> dict[str, Any]:
     """Run every check; returns the report (``report["passed"]`` is the overall verdict)."""
     train = _drugs(splits_df, ["train"])
@@ -99,7 +101,7 @@ def check_leakage(
     held = cal | test
 
     _, smiles = load_drug_smiles(nodes_df)
-    fp_ids, fps, _ = morgan_fingerprints(smiles)
+    fp_ids, fps, _ = morgan_fingerprints(smiles, fp_radius=fp_radius, fp_bits=fp_bits)
     fp_by_drug = dict(zip(fp_ids, fps))
 
     checks: dict[str, dict[str, Any]] = {}
@@ -113,7 +115,7 @@ def check_leakage(
     checks["max_tanimoto"] = {
         "passed": worst is None or worst < threshold,
         "threshold": threshold,
-        "fingerprint": f"morgan_r{FP_RADIUS}_{FP_BITS}bit",
+        "fingerprint": f"morgan_r{fp_radius}_{fp_bits}bit",
         **sims,
     }
 
@@ -156,7 +158,7 @@ def check_leakage(
             if delta != 0:
                 removed_by_pair[(str(lbl), str(rel))] = delta
                 removed_by_label[str(lbl)] += delta
-        allowed_extra = set(STRIPPED_HELDOUT_RELATIONS)
+        allowed_extra = set(stripped_relations)
         all_allowed = all(
             (lbl == "DRG-DIS" or (lbl, rel) in allowed_extra) and cnt > 0
             for (lbl, rel), cnt in removed_by_pair.items()
@@ -170,7 +172,7 @@ def check_leakage(
     rel_counts = relation_types_touching(train_edges_df, held)
     extra_leaks = {
         f"{lbl}:{rel}": rel_counts[f"{lbl}:{rel}"]
-        for lbl, rel in STRIPPED_HELDOUT_RELATIONS
+        for lbl, rel in stripped_relations
         if rel_counts.get(f"{lbl}:{rel}", 0) > 0
     }
     checks["no_extra_indication_for_heldout"] = {
@@ -200,7 +202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     app_cfg = load_config(args.config) if args.config else get_config()
-    threshold = args.threshold if args.threshold is not None else app_cfg.data.splits.threshold
+    sp_cfg = app_cfg.data.splits
+    threshold = args.threshold if args.threshold is not None else sp_cfg.threshold
     out_json = args.out_json or (app_cfg.paths.results_dir / "leakage_report.json")
 
     report = check_leakage(
@@ -209,6 +212,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         pl.read_parquet(args.train_subgraph / "edges.parquet"),
         full_edges_df=pl.read_parquet(args.subgraph_dir / "edges.parquet") if args.subgraph_dir else None,
         threshold=threshold,
+        fp_radius=sp_cfg.fp_radius,
+        fp_bits=sp_cfg.fp_bits,
+        stripped_relations=sp_cfg.stripped_heldout_relations,
     )
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")

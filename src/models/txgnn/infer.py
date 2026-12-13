@@ -230,7 +230,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     review_csv = args.review_csv or (pc.docs_dir / "id_map_check.csv")
     fallback_csv = args.fallback_review_csv or (pc.docs_dir / "id_map_check_provisional.csv")
 
-    id_map_csv = args.id_map or resolve_data_paths(args.data_dir).id_map
+    id_map_csv = args.id_map or resolve_data_paths(args.data_dir, config=app_cfg).id_map
     try:
         diseases, pool, _, _ = resolve_targets(
             sets_path=args.sets,
@@ -238,6 +238,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             diseases_path=args.diseases,
             pool_path=args.pool,
             data_dir=args.data_dir,
+            config=app_cfg,
             split_name=split_name,
         )
     except (FileNotFoundError, ValueError) as exc:

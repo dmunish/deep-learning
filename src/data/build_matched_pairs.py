@@ -73,10 +73,15 @@ PAIR_COLUMNS = (
 # ------------------------------------------------------------------------------ inputs
 
 
-def pharmacological_targets(edges_df: pl.DataFrame, pool: set[str]) -> dict[str, frozenset[str]]:
+def pharmacological_targets(
+    edges_df: pl.DataFrame,
+    pool: set[str],
+    *,
+    pk_relations: Sequence[str] = PK_RELATIONS,
+) -> dict[str, frozenset[str]]:
     """``{drug_id: {gene_id}}`` from ``DRG-GEN`` edges, without metabolism/transport relations."""
     g = edges_df.filter(
-        (pl.col("label") == "DRG-GEN") & ~pl.col("relation").is_in(list(PK_RELATIONS))
+        (pl.col("label") == "DRG-GEN") & ~pl.col("relation").is_in(list(pk_relations))
     ).select(pl.col("from").alias("drug"), pl.col("to").alias("gene"))
     out: dict[str, set[str]] = defaultdict(set)
     for drug, gene in g.iter_rows():
@@ -193,13 +198,14 @@ def build_matched_pairs(
     tiers: Sequence[int] = (1,),
     max_log2_gap: float = DEFAULT_MAX_LOG2_GAP,
     seed: int = DEFAULT_SEED,
+    pk_relations: Sequence[str] = PK_RELATIONS,
 ) -> tuple[pl.DataFrame, dict[str, Any]]:
     """Matched pairs for every eligible disease of ``split`` plus the statistics that describe them."""
     pool = set(splits_df.filter(pl.col("split") == split)["drug_id"].to_list())
     if not pool:
         raise ValueError(f"split {split!r} has no drugs")
     degrees = drug_degrees_from_edges(edges_df, pool)
-    targets = pharmacological_targets(edges_df, pool)
+    targets = pharmacological_targets(edges_df, pool, pk_relations=pk_relations)
     types = drug_types(nodes_df)
 
     in_pool = sets_df.filter(pl.col("drug_id").is_in(list(pool)))
@@ -357,6 +363,7 @@ def review_sample(
     *,
     n: int = 30,
     seed: int = DEFAULT_SEED,
+    pk_relations: Sequence[str] = PK_RELATIONS,
 ) -> pl.DataFrame:
     """``n`` pairs for A's spot check, half ``target``-level and half ``degree``-level, with names."""
     if pairs_df.height == 0:
@@ -384,7 +391,7 @@ def review_sample(
         .iter_rows()
     }
     pair_drugs = set(picked["benefit_drug_id"].to_list()) | set(picked["harm_drug_id"].to_list())
-    targets = pharmacological_targets(edges_df, pair_drugs)
+    targets = pharmacological_targets(edges_df, pair_drugs, pk_relations=pk_relations)
 
     def shared(b: str, h: str) -> str:
         return ", ".join(sorted(symbols.get(g, g) for g in targets.get(b, frozenset()) & targets.get(h, frozenset()))[:6])
@@ -468,13 +475,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         tiers=tiers,
         max_log2_gap=max_log2_gap,
         seed=seed,
+        pk_relations=app_cfg.data.sets.pk_relations,
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     pairs.write_parquet(out_path)
     write_stats_json(stats, stats_json)
     if args.review_csv is not None:
         args.review_csv.parent.mkdir(parents=True, exist_ok=True)
-        review_sample(pairs, nodes, edges, n=mp_cfg.review_sample_size, seed=seed).write_csv(args.review_csv)
+        review_sample(
+            pairs,
+            nodes,
+            edges,
+            n=mp_cfg.review_sample_size,
+            seed=seed,
+            pk_relations=app_cfg.data.sets.pk_relations,
+        ).write_csv(args.review_csv)
     for k in (
         "n_pairs",
         "n_harm_pairs_total",

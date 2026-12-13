@@ -53,7 +53,7 @@ from src.data.io import (
 )
 from src.data.target_loader import group_sets_by_disease
 from src.eval.metrics import evaluate_predictions
-from src.eval.validate_predictions import load_validated_predictions, validate_file
+from src.eval.validate_predictions import validate_file
 
 SCOPES: tuple[str, ...] = ("normalized_recovery", "benchmark_score")
 TERCILE_LABELS: tuple[str, str, str] = ("T1_low", "T2_mid", "T3_high")
@@ -439,7 +439,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_csv = args.out_csv or (app_cfg.paths.results_dir / "eval.csv")
 
     try:
-        paths = resolve_data_paths(args.data_dir)
+        paths = resolve_data_paths(args.data_dir, config=app_cfg)
         exclude = (
             flagged_pairs(pl.read_parquet(args.exclude_flagged), flag_column) if args.exclude_flagged else None
         )
@@ -451,12 +451,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             matched_path = paths.matched_pairs
         rows, notes = evaluate_files(
             args.predictions,
-            load_sets(args.sets, data_dir=args.data_dir),
-            load_splits(args.splits, data_dir=args.data_dir),
-            load_edges(args.train_edges, data_dir=args.data_dir, train=True, columns=("from", "to", "label")),
+            load_sets(args.sets, data_dir=args.data_dir, config=app_cfg),
+            load_splits(args.splits, data_dir=args.data_dir, config=app_cfg),
+            load_edges(args.train_edges, data_dir=args.data_dir, config=app_cfg, train=True, columns=("from", "to", "label")),
             split_name=split_name,
-            nodes_df=load_nodes(nodes_path, data_dir=args.data_dir, train=True) if nodes_path else None,
-            matched_pairs_df=load_matched_pairs(matched_path, data_dir=args.data_dir) if matched_path else None,
+            nodes_df=load_nodes(nodes_path, data_dir=args.data_dir, config=app_cfg, train=True) if nodes_path else None,
+            matched_pairs_df=load_matched_pairs(matched_path, data_dir=args.data_dir, config=app_cfg) if matched_path else None,
             harm_tiers=harm_tiers,
             breakdowns=args.breakdown,
             min_group_diseases=min_group_diseases,

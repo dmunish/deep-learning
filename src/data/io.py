@@ -15,7 +15,7 @@ from typing import Iterable, Sequence
 
 import polars as pl
 
-from src.config import get_config
+from src.config import AppConfig, get_config
 from src.data.target_loader import group_sets_by_disease, load_id_list, load_targets_from_parquet
 from src.data.taxonomy import normalize_name, parse_properties
 
@@ -52,14 +52,18 @@ class DataPaths:
         return self.train_edges.parent
 
 
-def resolve_data_dir(data_dir: Path | str | None = None) -> Path:
+def resolve_data_dir(
+    data_dir: Path | str | None = None,
+    *,
+    config: AppConfig | None = None,
+) -> Path:
     """Resolve base data root: explicit ``data_dir`` > ``$CURE_DATA_DIR`` > ``config.paths.data_dir``."""
     if data_dir is not None and str(data_dir).strip():
         return Path(data_dir)
     env_val = os.environ.get(ENV_DATA_DIR, "").strip()
     if env_val:
         return Path(env_val)
-    return get_config().paths.data_dir
+    return (config or get_config()).paths.data_dir
 
 
 def add_data_dir_arg(parser: argparse.ArgumentParser) -> None:
@@ -89,9 +93,13 @@ def _resolve_artifact(
     return canonical
 
 
-def resolve_data_paths(data_dir: Path | str | None = None) -> DataPaths:
+def resolve_data_paths(
+    data_dir: Path | str | None = None,
+    *,
+    config: AppConfig | None = None,
+) -> DataPaths:
     """Resolve canonical Stage 2/3 paths with CCDS (interim/processed/external) & Drive fallbacks."""
-    base = resolve_data_dir(data_dir)
+    base = resolve_data_dir(data_dir, config=config)
     return DataPaths(
         base_dir=base,
         subgraph_nodes=_resolve_artifact(
@@ -165,11 +173,12 @@ def load_nodes(
     path: Path | str | None = None,
     *,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
     train: bool = False,
     columns: Sequence[str] | None = None,
 ) -> pl.DataFrame:
     """Load subgraph or ``train_subgraph`` nodes Parquet, validating required columns."""
-    paths = resolve_data_paths(data_dir)
+    paths = resolve_data_paths(data_dir, config=config)
     resolved = Path(path) if path is not None else (paths.train_nodes if train else paths.subgraph_nodes)
     _require_file(resolved, "nodes parquet")
 
@@ -187,12 +196,13 @@ def load_edges(
     path: Path | str | None = None,
     *,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
     train: bool = False,
     edge_labels: Sequence[str] | None = None,
     columns: Sequence[str] | None = None,
 ) -> pl.DataFrame:
     """Load subgraph or ``train_subgraph`` edges Parquet with optional lazy filtering."""
-    paths = resolve_data_paths(data_dir)
+    paths = resolve_data_paths(data_dir, config=config)
     resolved = Path(path) if path is not None else (paths.train_edges if train else paths.subgraph_edges)
     _require_file(resolved, "edges parquet")
 
@@ -217,13 +227,14 @@ def load_edges(
 def load_subgraph(
     *,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
     train: bool = False,
     edge_labels: Sequence[str] | None = None,
     edge_columns: Sequence[str] | None = None,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Load paired `(nodes_df, edges_df)` for either the full subgraph or ``train_subgraph``."""
-    nodes = load_nodes(data_dir=data_dir, train=train)
-    edges = load_edges(data_dir=data_dir, train=train, edge_labels=edge_labels, columns=edge_columns)
+    nodes = load_nodes(data_dir=data_dir, config=config, train=train)
+    edges = load_edges(data_dir=data_dir, config=config, train=train, edge_labels=edge_labels, columns=edge_columns)
     return nodes, edges
 
 
@@ -238,9 +249,10 @@ def load_sets(
     path: Path | str | None = None,
     *,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
 ) -> pl.DataFrame:
     """Load ``harm_benefit_sets.parquet`` with schema validation."""
-    resolved = Path(path) if path is not None else resolve_data_paths(data_dir).sets
+    resolved = Path(path) if path is not None else resolve_data_paths(data_dir, config=config).sets
     return _read_validated_parquet(resolved, SETS_COLUMNS, "harm_benefit_sets")
 
 
@@ -248,9 +260,10 @@ def load_splits(
     path: Path | str | None = None,
     *,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
 ) -> pl.DataFrame:
     """Load ``splits_v1.parquet`` with schema validation."""
-    resolved = Path(path) if path is not None else resolve_data_paths(data_dir).splits
+    resolved = Path(path) if path is not None else resolve_data_paths(data_dir, config=config).splits
     return _read_validated_parquet(resolved, SPLITS_COLUMNS, "splits_v1")
 
 
@@ -258,9 +271,10 @@ def load_matched_pairs(
     path: Path | str | None = None,
     *,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
 ) -> pl.DataFrame:
     """Load ``matched_pairs_v1.parquet`` with schema validation."""
-    resolved = Path(path) if path is not None else resolve_data_paths(data_dir).matched_pairs
+    resolved = Path(path) if path is not None else resolve_data_paths(data_dir, config=config).matched_pairs
     return _read_validated_parquet(resolved, MATCHED_PAIR_COLUMNS, "matched_pairs_v1")
 
 
@@ -329,6 +343,7 @@ def resolve_targets(
     diseases_path: Path | None = None,
     pool_path: Path | None = None,
     data_dir: Path | str | None = None,
+    config: AppConfig | None = None,
     split_name: str = "test",
     min_benefit: int = 1,
     min_harm: int = 1,
@@ -359,7 +374,7 @@ def resolve_targets(
     if (diseases_path is None) != (pool_path is None):
         raise ValueError("Provide both --diseases and --pool.")
 
-    paths = resolve_data_paths(data_dir)
+    paths = resolve_data_paths(data_dir, config=config)
     resolved_sets = sets_path if sets_path is not None else paths.sets
     resolved_splits = splits_path if splits_path is not None else paths.splits
     has_explicit_root = data_dir is not None or bool(os.environ.get(ENV_DATA_DIR, "").strip())

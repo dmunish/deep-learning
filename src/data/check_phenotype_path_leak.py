@@ -169,15 +169,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     relation = args.relation or app_cfg.data.phenotype_leak.relation
     out_json = args.out_json or (app_cfg.paths.results_dir / "phenotype_path_leak.json")
 
-    paths = resolve_data_paths(args.data_dir)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
     edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else paths.train_edges
     nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else paths.train_nodes
     edges = load_edges(edges_path, columns=["from", "to", "label", "relation"])
     nodes = load_nodes(nodes_path, columns=["id", "label", "properties"])
     matched = pl.read_parquet(args.matched_pairs) if args.matched_pairs else None
     flagged, stats = check(
-        load_sets(args.sets, data_dir=args.data_dir),
-        load_splits(args.splits, data_dir=args.data_dir),
+        load_sets(args.sets, data_dir=args.data_dir, config=app_cfg),
+        load_splits(args.splits, data_dir=args.data_dir, config=app_cfg),
         edges,
         nodes,
         split=split,

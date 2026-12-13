@@ -53,7 +53,7 @@ python -m src.models.txgnn.check_feasibility --out-json results/m2a_txgnn_feasib
 
 * **Verdict:** **GO** — runs locally on the 6 GB RTX 3050 (`Q4_K_M`, `4.68 GiB`) at **`73.38 queries/min`**, `100%` top-k token capture for both `"Yes"` and `"No"`, and `10/10` clinical contrast separation.
 * **Model Source:** Hugging Face [`Qwen/Qwen3-8B-GGUF`](https://huggingface.co/Qwen/Qwen3-8B-GGUF) (`Qwen3-8B-Q4_K_M.gguf`, `4.68 GiB`), downloaded via [`src/models/llm/download_hf_gguf.py`](../src/models/llm/download_hf_gguf.py) and registered locally in Ollama (`0.32.0`, CUDA backend) as `qwen3-8b-hf`.
-* **Scorer Script & Tests:** [`src/models/llm/score_yes_no.py`](../src/models/llm/score_yes_no.py) | [`src/test/test_score_yes_no.py`](../src/test/test_score_yes_no.py).
+* **Scorer Script & Tests:** [`src/models/llm/score_yes_no.py`](../src/models/llm/score_yes_no.py) | [`tests/test_score_yes_no.py`](../tests/test_score_yes_no.py).
 * **Confirmed Prompt Template:**
   * **System prompt:** `"You are a biomedical pharmacology assistant. Respond with a single word: Yes or No."`
   * **Zero-shot user prompt:** `"Does drug {drug_name} treat disease {disease_name}? Answer Yes or No."`
