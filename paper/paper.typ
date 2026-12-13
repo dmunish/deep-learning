@@ -241,7 +241,7 @@ Two trade-offs matter most for interpreting the results. First, safety and cover
 
 *Simple graph signals are competitive.* Path count and network proximity reach polarity AUROC near 0.6 without any training, and path count matches `harm_aware` on matched accuracy while keeping Hits\@10 near 0.1. TxGNN scores highest on polarity AUROC (about 0.72) and Hits\@10 (about 0.12) but covers fewer diseases and drugs, and its pretraining on the PrimeKG family could overlap with our test set.
 
-*The headline does not hinge on label-restating paths.* A phenotype path from a contraindicated drug to the queried disease can restate the label. After masking exact-name matches, we also removed every pair that keeps such a path and re-ran all systems. No polarity AUROC, matched accuracy or Harm\@10 changed by more than about 0.02, and the pattern across systems is unchanged (numbers in `results/dec015_with_without.md` in the repository).
+*The headline does not hinge on label-restating paths.* A phenotype path from a contraindicated drug to the queried disease can restate the label. After masking exact-name matches, we also removed every pair that keeps such a path and re-ran all systems. No polarity AUROC, matched accuracy or Harm\@10 changed by more than about 0.02, and the pattern across systems is unchanged (see the repository).
 
 #figure(
   image("/results/figures/fig_hits_vs_polarity.png", width: 82%),
@@ -331,8 +331,8 @@ Closeness in a biomedical knowledge graph is not evidence of benefit. On a leaka
 
 = Reproducibility and Data Availability <sec:repro>
 
-*Code.* All code, tests and instructions are public at #link("https://github.com/dmunish/deep-learning")[github.com/dmunish/deep-learning]; `REPRODUCING.md` gives the exact commands, in order, from raw data to every table and figure. Python code, a fixed seed (42) and unit tests (about 210) cover the benchmark construction, metrics, baselines, embedding training, TxGNN export, LLM scoring and evaluation.
+*Code.* All code, tests and step-by-step instructions are public at #link("https://github.com/dmunish/deep-learning")[github.com/dmunish/deep-learning]; the README lists the commands, in order, from raw data to every table and figure. The pipeline uses a fixed seed (42) and about 210 unit tests covering benchmark construction, metrics, baselines, embedding training, TxGNN export, language-model scoring and evaluation.
 
-*Data.* The source graph, OptimusKG v3.2 @vittor2026, is public and obtained with its `optimuskg` package. The benchmark we derive from it (benefit and harm sets, drug splits and matched pairs, all under 1 MB) is released in the repository's `data/` folder, with SHA-256 hashes in `results/gate2_manifest.json` so a copy can be verified. The training subgraph (about 100 MB) is rebuilt deterministically from the raw graph and the splits. Prediction files and result tables are in `results/`. The TxGNN weights and predictions come from the authors' public release @huang2024, and Qwen3-8B @yang2025 is a public model. Everything reported here is regenerated from these files; the tables in this paper are read directly from `results/*.csv` when the paper is compiled.
+*Data.* The source graph, OptimusKG v3.2 @vittor2026, is public. The benchmark we derive from it (benefit and harm sets, drug splits, matched pairs and leak flags, all under 1 MB) is released in the repository, together with a manifest of SHA-256 hashes so that a copy can be verified. The larger training subgraph (about 100 MB) is rebuilt deterministically from the raw graph and the splits. Prediction files and result tables are also in the repository. The TxGNN predictions come from the authors' public release @huang2024, and Qwen3-8B @yang2025 is a public model. The tables in this paper are read directly from the result files when the paper is compiled.
 
 #bibliography("refs.bib", style: "ieee", title: "References")
