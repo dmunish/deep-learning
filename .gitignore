@@ -30,3 +30,10 @@ models/*
 *.zip
 
 drive/
+
+# Benchmark release files (small, public-derived): tracked on purpose
+!data/harm_benefit_sets.parquet
+!data/splits_v1.parquet
+!data/matched_pairs_v1.parquet
+!data/matched_pairs_tier2_v1.parquet
+!data/phenotype_path_flags_v1.parquet

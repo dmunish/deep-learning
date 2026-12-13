@@ -66,7 +66,7 @@
     #v(4pt)
     #text(size: 24pt)[Auditing and Mitigating Polarity Blindness in \ Biomedical Knowledge-Graph Drug Repurposing]
     #v(1.4cm)
-    #text(size: 18pt)[Danish Munib, Abdur Rehman Shafique, Mohammad Taimoor Asad]
+    #text(size: 16pt)[Danish Munib (461050) #h(8pt) · #h(8pt) Abdur Rehman Shafique (453956) #h(8pt) · #h(8pt) Mohammad Taimoor Asad (458118)]
     #v(2pt)
     #text(size: 15pt, fill: grey)[December 2026]
   ]
@@ -147,6 +147,32 @@
   *Our question:* does polarity blindness generalise, and does *teaching the model about harm* fix it, at what cost?
 ]
 
+= Literature synthesis: what exists, where it stops
+
+#set text(size: 13.5pt)
+#table(columns: (auto, 1.2fr, 1.4fr), stroke: 0.5pt + luma(180), inset: 4.5pt, align: left,
+  table.header[*Line of work*][*What it gives*][*Gap for our question*],
+  [Graph resources \ Hetionet, PrimeKG, OptimusKG @himmelstein2017 @chandak2023 @vittor2026], [typed drug--disease edges, including contraindications], [evaluation targets indication recovery, not harm at the top of a list],
+  [Network proximity @guney2016], [training-free, strong baseline], [blind to edge type by construction],
+  [Embeddings: TransE, RotatE @bordes2013 @sun2019 @ali2021], [learned node and relation vectors], [sign and harm-aware training not isolated in a controlled ablation],
+  [TxGNN @huang2024], [zero-shot indication and contraindication scores], [pretrained on PrimeKG, so a benchmark on that graph overlaps its training],
+  [LLM with graph context @lam2026], [evidence of degradation on one disease], [no popularity-matched controls over hundreds of diseases],
+  [Conformal risk control @angelopoulos2024], [finite-sample guarantee on a bounded loss], [future work here, not run],
+)
+
+// ============================== novelty ==============================
+= What is new here
+
+#set text(size: 19pt)
+To our knowledge (no exhaustive search), nobody has combined these. Each is a *contribution of method, not a new model*:
++ *A polarity audit, not a new predictor.* Does the top of a ranking hold contraindicated drugs, and does benefit-above-harm survive once popularity is controlled?
++ *A leakage-safe, popularity-matched benchmark.* Analogue-aware splits, stripped test labels, degree-matched pairs.
++ *A one-factor-at-a-time ablation* that separates representation (sign) from supervision (harm-aware negatives).
++ *One comparison across paradigms:* heuristics, pretrained GNN, trained embeddings, prompted LLM, on the same pairs.
+
+#v(4pt)
+#text(size: 15pt, fill: grey)[Not new: RotatE, hard negatives, conformal risk control, LLM prompting. We use them as instruments.]
+
 // ============================== 6. benchmark ==============================
 = Our benchmark: ground truth
 
@@ -158,7 +184,7 @@
     - *Harm set* $H_d$, three tiers, reported separately:
       - *Tier 1 (headline):* explicit `CONTRAINDICATION` edge. 11,379 edges, 396 diseases.
       - *Tier 2:* withdrawn or black-box-warning drugs that share $>=2$ pharmacological targets.
-      - *Tier 3:* phenotype overlap, appendix only (circular).
+      - *Tier 3:* phenotype overlap (circular; built, not evaluated).
     - Pairs in both sets (339) are removed.
   ],
   [
@@ -283,7 +309,7 @@
     },
   )
 }
-#text(size: 13pt, fill: grey)[Mean (95% bootstrap interval). Cov. = share of 187 test diseases scored; chance is 0.5 for AUROC and matched accuracy. Embeddings: one seed, 20 epochs, loss still falling. TxGNN was pretrained on the graph family used for testing.]
+#text(size: 13pt, fill: grey)[Mean (95% bootstrap interval). Cov. = share of 187 test diseases scored (drug coverage: embeddings 58%, TxGNN 48%); each row uses its own pairs, so see "Same pairs" for a common support; chance is 0.5 for AUROC and matched accuracy. Embeddings: one seed, 20 epochs, loss still falling. TxGNN was pretrained on the graph family used for testing.]
 
 // ============================== 13. scatter ==============================
 = Retrieval and safety are different axes
@@ -296,37 +322,6 @@
     - `harm_aware` has the best polarity among trained models but retrieves almost nothing.
     - Path count retrieves more but is less safe.
     - A leaderboard sorted by Hits\@10 alone would hide this.
-  ],
-)
-
-// ============================== 14. findings ==============================
-= What we found
-
-#set text(size: 18.5pt)
-+ *Polarity blindness is real in trained embeddings.* `blind`, `undirected`, `typed` all sit below 0.5 AUROC (#val("kge_blind_s42", "polarity_auroc"), #val("kge_undirected_s42", "polarity_auroc"), #val("kge_typed_s42", "polarity_auroc")) and near chance on matched pairs. Edge direction alone did not help.
-+ *Teaching harm fixes polarity but breaks retrieval.* `harm_aware`: AUROC #val("kge_harm_aware_s42", "polarity_auroc"), but Hits\@10 #val("kge_harm_aware_s42", "hits_at_10"). It learned to avoid anything that looks risky, including real treatments.
-+ *Simple signals are competitive.* Path count matches `harm_aware` on matched accuracy (#val("pathcount_2hop", "matched_pair_acc")) while keeping Hits\@10 near 0.1.
-+ *Language models and TxGNN lead on identical pairs;* graph context adds little for the LLM, random text hurts it.
-+ *Robust to label-restating paths.* Removing every pair that keeps a drug--phenotype--disease path changes no metric by more than about 0.02.
-
-// ============================== 15. limitations / next ==============================
-= Honest limits and what is next
-
-#grid(columns: (1fr, 1fr), column-gutter: 1cm,
-  [
-    *Limits*
-    - Single seed, 20 epochs; loss still falling.
-    - Embeddings score 58% of drugs, TxGNN 48%.
-    - TxGNN is contaminated by PrimeKG pretraining.
-    - Harm labels are incomplete and *not clinically validated* (database flags only).
-    - Hard-negative fraction not tuned.
-  ],
-  [
-    *Next*
-    - Future work: tune the harm-aware trade-off (fewer hard negatives, longer training, more seeds).
-    - Language-model arm: more models and prompts; separate what the LLM already knows from what the graph adds.
-    - A post-hoc *conformal safety filter* @angelopoulos2024 with a guarantee on Harm\@10.
-    - Clinician review of harm sets.
   ],
 )
 
@@ -376,7 +371,7 @@
   },
   [
     #set text(size: 16.5pt)
-    *Fair comparison:* the *same* #cs.at(0).at(1) pairs (#cs.at(0).at(2) diseases) for every system.
+    *Fair comparison:* the *same* #cs.at(0).at(1) pairs (#cs.at(0).at(2) diseases) for every system: the subset of the 1,556 matched pairs that all systems can score.
     - Language models and TxGNN form the top group.
     - Trained embeddings and heuristics sit well below.
     - Signed vs zero-shot: about +0.05, but the paired 95% interval (#sf(float(cs.at(0).at(8))) to #sf(float(cs.at(0).at(9)))) includes 0: *not shown to help*.
@@ -391,6 +386,56 @@
 = A post-hoc safety filter
 Harm@10 vs Hits@10 retained at alpha in {0.20, 0.10, 0.05}.
 --------------------------------------------------------------------------------------------- */
+
+// ============================== 14. findings ==============================
+= What we found
+
+#set text(size: 18.5pt)
++ *Polarity blindness appears in our trained embeddings (single seed).* `blind`, `undirected`, `typed` all sit below 0.5 AUROC (#val("kge_blind_s42", "polarity_auroc"), #val("kge_undirected_s42", "polarity_auroc"), #val("kge_typed_s42", "polarity_auroc")) and near chance on matched pairs. Edge direction alone did not help.
++ *Teaching harm raises polarity but breaks retrieval.* `harm_aware`: AUROC #val("kge_harm_aware_s42", "polarity_auroc"), but Hits\@10 #val("kge_harm_aware_s42", "hits_at_10"). It learned to avoid anything that looks risky, including real treatments.
++ *Simple signals are competitive.* Path count matches `harm_aware` on matched accuracy (#val("pathcount_2hop", "matched_pair_acc")) while keeping Hits\@10 near 0.1.
++ *Language models and TxGNN lead on identical pairs;* graph context adds little for the LLM, random text hurts it.
++ *Robust to label-restating paths.* Removing every pair that keeps a drug--phenotype--disease path changes no metric by more than about 0.02.
+
+// ============================== design decisions ==============================
+= Design decisions and their costs
+
+#set text(size: 12.5pt)
+#table(columns: (1.3fr, 1.5fr, 1.5fr), stroke: 0.5pt + luma(180), inset: 3.5pt, align: left,
+  table.header[*Decision*][*Why*][*Cost accepted*],
+  [Headline harm = explicit `CONTRAINDICATION` edge], [a database flag, not derived from features a model sees], [incomplete labels: Harm\@k is a lower bound],
+  [Split by similarity cluster], [no test drug within Tanimoto 0.60 of a training drug], [fewer analogues to learn from],
+  [Strip test and calibration drug--disease edges], [no label can leak into a model or prompt], [test drugs are cold-start],
+  [Drop drug--drug edges for embeddings], [they may encode indication-like relations], [only 58% of drugs can be scored],
+  [Degree-matched benefit/harm pairs], [removes the popularity shortcut], [unmatched harm drugs left out],
+  [Harm-aware negatives for half of each batch], [direct supervision against harm], [retrieval collapses; not tuned],
+  [Qwen3-8B 4-bit on a 6 GB GPU, matched pairs only], [five regimes in about 3.5 h], [no Hits\@10 for the LLM; one small model],
+  [Compare on the same pairs], [fair across different drug sets], [1,132 pairs, 120 diseases remain],
+  [One seed, 20 epochs], [fits the time budget], [no training-variance interval],
+)
+#v(4pt)
+#text(size: 13pt, fill: grey)[Two tensions drive the results: *safety vs coverage* (leakage controls shrink what embeddings can score) and *supervision vs retrieval* (the only mode that learns polarity also pushes away real treatments).]
+
+// ============================== 15. limitations / next ==============================
+= Honest limits and what is next
+
+#grid(columns: (1fr, 1fr), column-gutter: 1cm,
+  [
+    *Limits*
+    - Single seed, 20 epochs; loss still falling.
+    - Embeddings score 58% of drugs, TxGNN 48%.
+    - TxGNN is contaminated by PrimeKG pretraining.
+    - Harm labels are incomplete and *not clinically validated* (database flags only).
+    - Hard-negative fraction not tuned.
+  ],
+  [
+    *Next*
+    - Future work: tune the harm-aware trade-off (fewer hard negatives, longer training, more seeds).
+    - Language-model arm: more models and prompts; separate what the LLM already knows from what the graph adds.
+    - A post-hoc *conformal safety filter* @angelopoulos2024 with a guarantee on Harm\@10.
+    - Clinician review of harm sets.
+  ],
+)
 
 // ============================== 16. takeaways ==============================
 = Takeaways
