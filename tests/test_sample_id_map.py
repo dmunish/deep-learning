@@ -130,7 +130,7 @@ class TestSampleIdMap(unittest.TestCase):
             self.assertEqual([r["optimuskg_id"] for r in kept], ["CHEMBL0", "CHEMBL2", "CHEMBL3"])
 
     def test_repo_provisional_id_map_check_passes_schema(self) -> None:
-        repo_root = Path(__file__).resolve().parents[2]
+        repo_root = Path(__file__).resolve().parents[1]
         prim = repo_root / "docs" / "id_map_check.csv"
         prov = repo_root / "docs" / "id_map_check_provisional.csv"
         if prov.exists():

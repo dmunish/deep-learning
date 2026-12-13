@@ -28,8 +28,15 @@ Full specification & decision log: [project.md](project.md) · [docs/decisions.m
 
 ```text
 .
-├── B/                                  # Historical Colab notebooks (M1a, M4a, M4b)
+├── config.yaml                         # Central YAML configuration (paths, data, models, eval, safety, figures)
+├── Makefile                            # Standard Cookiecutter Data Science automation targets
+├── pyproject.toml                      # Package metadata, dependencies, pytest & ruff configuration
+├── requirements.txt                    # Pip requirements (core + optional extras)
 ├── data/
+│   ├── raw/                            # Immutable raw downloads (gitignored)
+│   ├── interim/                        # Intermediate subgraph Parquets (gitignored)
+│   ├── processed/                      # Frozen Gate 2 sets/splits/train_subgraph (gitignored)
+│   ├── external/                       # External crosswalks (PrimeKG ID map)
 │   ├── id_map_primekg_optimuskg.csv    # PrimeKG <-> OptimusKG ID crosswalk (M9)
 │   └── matched_pairs_review_for_A.csv  # 30-pair matched-pair review sheet
 ├── docs/
@@ -39,10 +46,14 @@ Full specification & decision log: [project.md](project.md) · [docs/decisions.m
 │   ├── schema_notes.md                 # OptimusKG v3.2 LCC schema notes (M1a)
 │   ├── feasibility.md                  # TxGNN (M2a) & Qwen3-8B (M2b) feasibility audits
 │   └── pm/                             # Architecture, trackers, risk log, workflow rules
+├── models/                             # Saved model artifacts / checkpoints (gitignored)
+├── notebooks/                          # Exploratory & historical Colab notebooks (01 audit, 02 subgraph, 03 sets)
 ├── paper/
 │   ├── paper.typ / paper.pdf           # Typst technical report reading results/ directly
 │   ├── slides.typ / slides.pdf         # 17-slide Typst presentation deck
 │   └── refs.bib
+├── references/                         # Data dictionaries and reference materials
+├── reports/                            # Generated report exports & figures staging
 ├── results/
 │   ├── eval_all_tier1.csv              # Tier 1 evaluation table (S1, S2, S3)
 │   ├── eval_llm_probe_tier1.csv        # 5-regime Qwen3-8B matched-pair probe evaluation
@@ -52,16 +63,17 @@ Full specification & decision log: [project.md](project.md) · [docs/decisions.m
 │   ├── leakage_report.json             # Automated 6-check M7 leakage verification
 │   ├── master_table.md                 # Headline Tier 1 summary table
 │   └── figures/                        # Generated PNG plots (fig_*.png)
-└── src/
-    ├── data/                           # M1a/M4/M7 pipeline, shared io.py, leakage & manifest tools
-    ├── eval/                           # M3 validator, M5 metrics/CLI, M13 failure extractor, M16 figures
-    ├── models/
-    │   ├── baselines.py                # S1 graph heuristics (M6)
-    │   ├── kge/                        # S3 PyKEEN RotatE/ComplEx polarity ablations (M8)
-    │   ├── txgnn/                      # S2 PrimeKG mapping & streaming pickle export (M9)
-    │   └── llm/                        # S4-S5 KG serializer & Yes/No logprob scorer (M10-M11)
-    ├── safety/                         # M14 Conformal Risk Control (global + Mondrian CRC)
-    └── test/                           # Unit & end-to-end test suite (pytest)
+├── src/
+│   ├── config.py                       # Typed config dataclasses backed by config.yaml
+│   ├── data/                           # M1a/M4/M7 pipeline, shared io.py, leakage & manifest tools
+│   ├── eval/                           # M3 validator, M5 metrics/CLI, M13 failure extractor, M16 figures
+│   ├── models/
+│   │   ├── baselines.py                # S1 graph heuristics (M6)
+│   │   ├── kge/                        # S3 PyKEEN RotatE/ComplEx polarity ablations (M8)
+│   │   ├── txgnn/                      # S2 PrimeKG mapping & streaming pickle export (M9)
+│   │   └── llm/                        # S4-S5 KG serializer & Yes/No logprob scorer (M10-M11)
+│   └── safety/                         # M14 Conformal Risk Control (global + Mondrian CRC)
+└── tests/                              # Unit & end-to-end test suite (pytest)
 ```
 
 Derived Parquet files (`data/*.parquet`, `data/drug_centric_subgraph/`, `data/train_subgraph/`), raw downloads, and model checkpoints are kept outside Git (hosted on shared Drive and verified via `results/gate2_manifest.json`).
@@ -84,14 +96,14 @@ Optional extras depending on the stage you are running (see [requirements.txt](r
 - **KGE (`M8`):** CUDA `torch>=2.4.0` and `pykeen>=1.10.2`
 - **Paper/slides (`paper/`):** `typst` (`pip install typst`)
 
-Verify the codebase and local Gate 2 Parquets:
+Verify the codebase, configuration, and local Gate 2 Parquets:
 
 ```bash
-python -m pytest src/test/
+python -m pytest tests/
 python -m src.data.gate2_manifest --data-dir data --verify results/gate2_manifest.json
 ```
 
-All scripts sharing `--data-dir` also honor the `$CURE_DATA_DIR` environment variable (defaulting to `data/`).
+All defaults live in [config.yaml](config.yaml) (loaded by `src/config.py`). Override the config file with `--config <path>` or `$CURE_CONFIG`, and override the data directory with `--data-dir` or `$CURE_DATA_DIR` (defaults to `data/`). You can also run standard tasks via `make test`, `make verify-data`, `make eval`, or `make figures`.
 
 ---
 

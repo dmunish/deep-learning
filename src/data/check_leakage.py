@@ -32,6 +32,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.build_splits import (
     DEFAULT_THRESHOLD,
     FP_BITS,
@@ -190,26 +191,31 @@ def check_leakage(
 
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="M7: leakage report for splits and train_subgraph.")
+    add_config_arg(p)
     p.add_argument("--splits", type=Path, required=True, help="data/splits_v1.parquet")
     p.add_argument("--train-subgraph", type=Path, required=True, help="Dir with nodes.parquet and edges.parquet.")
     p.add_argument("--subgraph-dir", type=Path, default=None, help="Full M4a subgraph dir (enables only_drg_dis_removed).")
-    p.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
-    p.add_argument("--out-json", type=Path, default=Path("results/leakage_report.json"))
+    p.add_argument("--threshold", type=float, default=None)
+    p.add_argument("--out-json", type=Path, default=None)
     args = p.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    threshold = args.threshold if args.threshold is not None else app_cfg.data.splits.threshold
+    out_json = args.out_json or (app_cfg.paths.results_dir / "leakage_report.json")
 
     report = check_leakage(
         pl.read_parquet(args.splits),
         pl.read_parquet(args.train_subgraph / "nodes.parquet"),
         pl.read_parquet(args.train_subgraph / "edges.parquet"),
         full_edges_df=pl.read_parquet(args.subgraph_dir / "edges.parquet") if args.subgraph_dir else None,
-        threshold=args.threshold,
+        threshold=threshold,
     )
-    args.out_json.parent.mkdir(parents=True, exist_ok=True)
-    args.out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     for name, c in report["checks"].items():
         print(f"[{'PASS' if c['passed'] else 'FAIL'}] {name}")
-    print(f"\nOverall: {'PASS' if report['passed'] else 'FAIL'}  ->  {args.out_json}")
+    print(f"\nOverall: {'PASS' if report['passed'] else 'FAIL'}  ->  {out_json}")
     return 0 if report["passed"] else 1
 
 

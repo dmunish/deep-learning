@@ -30,6 +30,7 @@ from typing import Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, load_edges, load_matched_pairs, load_nodes, parse_properties, resolve_data_paths
 from src.data.taxonomy import normalize_name
 from src.models.llm.prompts import VALID_REGIMES, RegimeName, format_regime_prompt
@@ -181,6 +182,95 @@ class KGContextSerializer:
                 norm[nid] = _normalize_name(self.node_names.get(nid, ""))
         return norm[node_a] != "" and norm[node_a] == norm[node_b]
 
+    def _gene_paths(
+        self,
+        drug_id: str,
+        disease_id: str,
+        drg_gen: dict[str, list[_NeighborEdge]],
+        dis_gen: dict[str, list[_NeighborEdge]],
+        signed: bool,
+    ) -> list[tuple[float, str]]:
+        drug_name, dis_name = self.node_name(drug_id), self.node_name(disease_id)
+        dis_gen_map = {e.neighbor_id: e for e in dis_gen.get(disease_id, [])}
+        out: list[tuple[float, str]] = []
+        for e1 in drg_gen.get(drug_id, []):
+            e2 = dis_gen_map.get(e1.neighbor_id)
+            if e2 is None:
+                continue
+            gene_name = self.node_name(e1.neighbor_id)
+            score = 2.0 + e2.evidence_score
+            if signed:
+                ev_str = f" (score={e2.evidence_score:.2f})" if e2.evidence_score > 0 else ""
+                text = f"- {drug_name} --[{e1.relation}]--> {gene_name} --[{e2.relation}{ev_str}]--> {dis_name}"
+            else:
+                text = f"- {drug_name} -- {gene_name} -- {dis_name}"
+            out.append((score, text))
+        return out
+
+    def _phenotype_paths(
+        self,
+        drug_id: str,
+        disease_id: str,
+        drg_phe: dict[str, list[_NeighborEdge]],
+        dis_phe: dict[str, list[_NeighborEdge]],
+        signed: bool,
+        mask_exact: bool,
+    ) -> list[tuple[float, str]]:
+        drug_name, dis_name = self.node_name(drug_id), self.node_name(disease_id)
+        dis_phe_map = {e.neighbor_id: e for e in dis_phe.get(disease_id, [])}
+        out: list[tuple[float, str]] = []
+        for e1 in drg_phe.get(drug_id, []):
+            e2 = dis_phe_map.get(e1.neighbor_id)
+            if e2 is None:
+                continue
+            if mask_exact and self._same_name(e1.neighbor_id, disease_id):
+                continue  # DEC-015: the path would restate the DRG-DIS label (phenotype *is* the disease)
+            phe_name = self.node_name(e1.neighbor_id)
+            if signed:
+                text = f"- {drug_name} --[{e1.relation}]--> {phe_name} <--[{e2.relation}]-- {dis_name}"
+            else:
+                text = f"- {drug_name} -- {phe_name} -- {dis_name}"
+            out.append((1.5, text))
+        return out
+
+    def _drug_bridge_paths(self, drug_id: str, disease_id: str, signed: bool) -> list[tuple[float, str]]:
+        drug_name, dis_name = self.node_name(drug_id), self.node_name(disease_id)
+        out: list[tuple[float, str]] = []
+        for e1 in self._drg_to_drg.get(drug_id, []):
+            other_drg = e1.neighbor_id
+            if other_drg == drug_id:
+                continue
+            other_rel = self._drg_dis_other.get(other_drg, {}).get(disease_id)
+            if other_rel is None:
+                continue
+            other_name = self.node_name(other_drg)
+            if signed:
+                # DEC-010: DrugBank text under SYNERGISTIC_INTERACTION is mostly adverse/PK, not synergy.
+                rel_label = "DRUG_INTERACTION" if e1.relation == "SYNERGISTIC_INTERACTION" else e1.relation
+                text = f"- {drug_name} --[{rel_label}]--> {other_name} --[{other_rel}]--> {dis_name}"
+            else:
+                text = f"- {drug_name} -- {other_name} -- {dis_name}"
+            out.append((1.0, text))
+        return out
+
+    def _disease_bridge_paths(self, drug_id: str, disease_id: str, signed: bool) -> list[tuple[float, str]]:
+        drug_name, dis_name = self.node_name(drug_id), self.node_name(disease_id)
+        dis_neighbors = {e.neighbor_id: e for e in self._dis_to_dis.get(disease_id, [])}
+        out: list[tuple[float, str]] = []
+        for other_dis, drg_other_rel in self._drg_dis_other.get(drug_id, {}).items():
+            if other_dis == disease_id:
+                continue
+            e2 = dis_neighbors.get(other_dis)
+            if e2 is None:
+                continue
+            other_dis_name = self.node_name(other_dis)
+            if signed:
+                text = f"- {drug_name} --[{drg_other_rel}]--> {other_dis_name} --[{e2.relation}]--> {dis_name}"
+            else:
+                text = f"- {drug_name} -- {other_dis_name} -- {dis_name}"
+            out.append((0.8, text))
+        return out
+
     def _collect_paths(
         self,
         drug_id: str,
@@ -200,73 +290,12 @@ class KGContextSerializer:
         drg_phe = self._shuf_drg_to_phe if shuffled else self._drg_to_phe
         dis_phe = self._shuf_dis_to_phe if shuffled else self._dis_to_phe
 
-        drug_name = self._name(drug_id)
-        dis_name = self._name(disease_id)
         candidates: list[tuple[float, str]] = []
-
-        # 1. Drug -> Gene -> Disease (2-hop mechanistic paths)
-        dis_gen_map = {e.neighbor_id: e for e in dis_gen.get(disease_id, [])}
-        for e1 in drg_gen.get(drug_id, []):
-            e2 = dis_gen_map.get(e1.neighbor_id)
-            if e2 is None:
-                continue
-            gene_name = self._name(e1.neighbor_id)
-            score = 2.0 + e2.evidence_score
-            if signed:
-                ev_str = f" (score={e2.evidence_score:.2f})" if e2.evidence_score > 0 else ""
-                text = f"- {drug_name} --[{e1.relation}]--> {gene_name} --[{e2.relation}{ev_str}]--> {dis_name}"
-            else:
-                text = f"- {drug_name} -- {gene_name} -- {dis_name}"
-            candidates.append((score, text))
-
-        # 2. Drug -> Phenotype -> Disease (2-hop symptom/ADR paths)
-        dis_phe_map = {e.neighbor_id: e for e in dis_phe.get(disease_id, [])}
-        for e1 in drg_phe.get(drug_id, []):
-            e2 = dis_phe_map.get(e1.neighbor_id)
-            if e2 is None:
-                continue
-            if mask_exact and self._same_name(e1.neighbor_id, disease_id):
-                continue  # DEC-015: the path would restate the DRG-DIS label (phenotype *is* the disease)
-            phe_name = self._name(e1.neighbor_id)
-            score = 1.5
-            if signed:
-                text = f"- {drug_name} --[{e1.relation}]--> {phe_name} <--[{e2.relation}]-- {dis_name}"
-            else:
-                text = f"- {drug_name} -- {phe_name} -- {dis_name}"
-            candidates.append((score, text))
-
-        # 3. Drug -> Other Drug -> Disease (never using queried (drug_id, disease_id))
+        candidates.extend(self._gene_paths(drug_id, disease_id, drg_gen, dis_gen, signed))
+        candidates.extend(self._phenotype_paths(drug_id, disease_id, drg_phe, dis_phe, signed, mask_exact))
         if not shuffled:
-            for e1 in self._drg_to_drg.get(drug_id, []):
-                other_drg = e1.neighbor_id
-                if other_drg == drug_id:
-                    continue
-                other_rel = self._drg_dis_other.get(other_drg, {}).get(disease_id)
-                if other_rel is None:
-                    continue
-                other_name = self._name(other_drg)
-                if signed:
-                    # DEC-010: DrugBank text under SYNERGISTIC_INTERACTION is mostly adverse/PK, not synergy.
-                    rel_label = "DRUG_INTERACTION" if e1.relation == "SYNERGISTIC_INTERACTION" else e1.relation
-                    text = f"- {drug_name} --[{rel_label}]--> {other_name} --[{other_rel}]--> {dis_name}"
-                else:
-                    text = f"- {drug_name} -- {other_name} -- {dis_name}"
-                candidates.append((1.0, text))
-
-            # 4. Drug -> Other Disease -> Disease (never using queried (drug_id, disease_id))
-            dis_neighbors = {e.neighbor_id: e for e in self._dis_to_dis.get(disease_id, [])}
-            for other_dis, drg_other_rel in self._drg_dis_other.get(drug_id, {}).items():
-                if other_dis == disease_id:
-                    continue
-                e2 = dis_neighbors.get(other_dis)
-                if e2 is None:
-                    continue
-                other_dis_name = self._name(other_dis)
-                if signed:
-                    text = f"- {drug_name} --[{drg_other_rel}]--> {other_dis_name} --[{e2.relation}]--> {dis_name}"
-                else:
-                    text = f"- {drug_name} -- {other_dis_name} -- {dis_name}"
-                candidates.append((0.8, text))
+            candidates.extend(self._drug_bridge_paths(drug_id, disease_id, signed))
+            candidates.extend(self._disease_bridge_paths(drug_id, disease_id, signed))
 
         candidates.sort(key=lambda item: item[0], reverse=True)
         seen: set[str] = set()
@@ -402,7 +431,9 @@ def export_prompt_examples_markdown(
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Export 5-regime M10 prompt examples for A's sign-off from real or synthetic Stage 2 data."""
+    cfg = get_config()
     p = argparse.ArgumentParser(description="Export M10 5-regime LLM prompt examples (DEC-010 compliant).")
+    add_config_arg(p)
     add_data_dir_arg(p)
     p.add_argument("--train-nodes", type=Path, default=None)
     p.add_argument("--train-edges", type=Path, default=None)
@@ -416,8 +447,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="DEC-015 ablation: keep drug-phenotype-disease paths whose phenotype is named like the disease.",
     )
-    p.add_argument("--out-md", type=Path, default=Path("results/prompt_examples.md"))
+    p.add_argument("--out-md", type=Path, default=None)
     args = p.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else cfg
+    llm_cfg = app_cfg.models.llm
+    out_md = args.out_md or (app_cfg.paths.results_dir / "prompt_examples.md")
 
     paths = resolve_data_paths(args.data_dir)
     nodes_df = load_nodes(args.train_nodes or paths.train_nodes)
@@ -425,10 +460,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     serializer = KGContextSerializer(
         nodes_df,
         edges_df,
-        seed=42,
-        include_drg_phe_contra=not args.no_drg_phe_contra,
-        include_drg_drg=not args.no_drg_drg,
-        mask_exact_name_phenotype=not args.no_mask_exact_name,
+        seed=llm_cfg.seed,
+        include_drg_phe_contra=(not args.no_drg_phe_contra) and llm_cfg.include_drg_phe_contra,
+        include_drg_drg=(not args.no_drg_drg) and llm_cfg.include_drg_drg,
+        mask_exact_name_phenotype=(not args.no_mask_exact_name) and llm_cfg.mask_exact_name_phenotype,
     )
 
     pair_specs: list[tuple[str, str, str]] = []
@@ -447,8 +482,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 break
         pair_specs = pair_specs[: args.n_examples]
 
-    export_prompt_examples_markdown(serializer, pair_specs, args.out_md)
-    print(f"Wrote {len(pair_specs)} 5-regime prompt examples to {args.out_md}")
+    export_prompt_examples_markdown(serializer, pair_specs, out_md)
+    print(f"Wrote {len(pair_specs)} 5-regime prompt examples to {out_md}")
     return 0
 
 

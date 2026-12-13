@@ -15,6 +15,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Sequence
 
+from src.config import add_config_arg, get_config, load_config
+
 
 EXPECTED_COLUMNS: tuple[str, ...] = (
     "entity_type",
@@ -247,10 +249,11 @@ def compute_test_pool_coverage(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sample PrimeKG<->OptimusKG ID map for A's M9 check.")
-    parser.add_argument("--id-map", type=Path, default=Path("data/id_map_primekg_optimuskg.csv"))
-    parser.add_argument("--out-sample", type=Path, default=Path("docs/id_map_check.csv"))
-    parser.add_argument("--n-samples", type=int, default=50)
-    parser.add_argument("--seed", type=int, default=42)
+    add_config_arg(parser)
+    parser.add_argument("--id-map", type=Path, default=None)
+    parser.add_argument("--out-sample", type=Path, default=None)
+    parser.add_argument("--n-samples", type=int, default=None)
+    parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--diseases", type=Path, default=None, help="Optional test diseases .txt for coverage JSON.")
     parser.add_argument("--pool", type=Path, default=None, help="Optional test pool .txt for coverage JSON.")
     parser.add_argument("--out-coverage", type=Path, default=None)
@@ -258,6 +261,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--fallback-review", type=Path, default=None, help="Optional provisional review CSV overridden by primary.")
     parser.add_argument("--out-review-summary", type=Path, default=None, help="Optional JSON path for merged M9 review summary.")
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    tc = app_cfg.models.txgnn
+    pc = app_cfg.paths
+    id_map = args.id_map or (pc.data_dir / "id_map_primekg_optimuskg.csv")
+    out_sample = args.out_sample or (pc.docs_dir / "id_map_check.csv")
+    n_samples = args.n_samples if args.n_samples is not None else tc.review_n_samples
+    seed = args.seed if args.seed is not None else tc.review_seed
 
     if args.summarize_review is not None or args.fallback_review is not None:
         _, _, summary = load_review_verdicts(args.summarize_review, args.fallback_review)
@@ -268,14 +279,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(payload)
         return 0
 
-    rows = load_id_map_rows(args.id_map)
+    rows = load_id_map_rows(id_map)
     dups = validate_id_map_uniqueness(rows)
     if dups:
         raise ValueError(f"Duplicate optimuskg_id entries found: {dups[:5]} (total {len(dups)})")
 
-    sample = sample_id_map_for_review(rows, n_samples=args.n_samples, seed=args.seed)
-    args.out_sample.parent.mkdir(parents=True, exist_ok=True)
-    with args.out_sample.open("w", encoding="utf-8", newline="") as fh:
+    sample = sample_id_map_for_review(rows, n_samples=n_samples, seed=seed)
+    out_sample.parent.mkdir(parents=True, exist_ok=True)
+    with out_sample.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(EXPECTED_COLUMNS) + ["verdict", "note"])
         writer.writeheader()
         writer.writerows(sample)

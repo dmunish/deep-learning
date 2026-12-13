@@ -13,7 +13,7 @@ import pytest
 
 from src.data import build_splits as bs
 from src.data import check_leakage as cl
-from src.test import _m7_fixtures as fx
+from tests import _m7_fixtures as fx
 
 
 def _manual_splits(assign: dict[str, str]) -> pl.DataFrame:

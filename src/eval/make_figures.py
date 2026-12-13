@@ -8,6 +8,8 @@ from typing import Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
+
 LABEL: dict[str, str] = {
     "degree_prior": "Degree prior",
     "network_proximity": "Network proximity",
@@ -43,7 +45,13 @@ def table(path: Path) -> dict[tuple[str, str], tuple[float, float, float]]:
     }
 
 
-def generate_figures(results_dir: Path = Path("results"), out_dir: Path | None = None) -> str:
+def generate_figures(
+    results_dir: Path = Path("results"),
+    out_dir: Path | None = None,
+    *,
+    dpi: int | None = None,
+    kge_modes: Sequence[str] | None = None,
+) -> str:
     """Generate Tier 1 figures and the DEC-015 with/without summary markdown."""
     import matplotlib
 
@@ -52,6 +60,9 @@ def generate_figures(results_dir: Path = Path("results"), out_dir: Path | None =
 
     plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11})
 
+    fig_cfg = get_config().figures
+    save_dpi = dpi if dpi is not None else fig_cfg.dpi
+    modes = kge_modes if kge_modes is not None else fig_cfg.kge_modes
     fig_dir = out_dir or (results_dir / "figures")
     fig_dir.mkdir(parents=True, exist_ok=True)
 
@@ -84,7 +95,7 @@ def generate_figures(results_dir: Path = Path("results"), out_dir: Path | None =
     ax.set_ylabel("Polarity AUROC (benefit vs Tier 1 harm)")
     ax.set_title("Retrieval vs polarity, Tier 1, test split")
     fig.tight_layout()
-    fig.savefig(fig_dir / "fig_hits_vs_polarity.png", dpi=200)
+    fig.savefig(fig_dir / "fig_hits_vs_polarity.png", dpi=save_dpi)
     plt.close(fig)
 
     # Fig 2: Harm@10 and matched-pair accuracy
@@ -108,13 +119,13 @@ def generate_figures(results_dir: Path = Path("results"), out_dir: Path | None =
         if k == "matched_pair_acc":
             ax.axvline(0.5, ls="--", c="k", lw=0.8)
     fig.tight_layout()
-    fig.savefig(fig_dir / "fig_harm_and_matched_acc.png", dpi=200)
+    fig.savefig(fig_dir / "fig_harm_and_matched_acc.png", dpi=save_dpi)
     plt.close(fig)
 
     # Fig 3: KGE loss curves (dynamic epoch count across available curves)
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     max_epochs = 0
-    for mode in ["blind", "undirected", "typed", "harm_aware"]:
+    for mode in modes:
         f = results_dir / f"kge/kge_curves_{mode}.json"
         if not f.exists():
             continue
@@ -130,7 +141,7 @@ def generate_figures(results_dir: Path = Path("results"), out_dir: Path | None =
         ax.legend()
     ax.set_title(f"KGE training loss ({max_epochs or 20} epochs, seed 42)")
     fig.tight_layout()
-    fig.savefig(fig_dir / "fig_kge_loss.png", dpi=200)
+    fig.savefig(fig_dir / "fig_kge_loss.png", dpi=save_dpi)
     plt.close(fig)
 
     # DEC-015 with / without flagged pairs
@@ -163,14 +174,23 @@ def generate_figures(results_dir: Path = Path("results"), out_dir: Path | None =
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--results-dir", type=Path, default=Path("results"))
+    add_config_arg(p)
+    p.add_argument("--results-dir", type=Path, default=None)
     p.add_argument("--out-dir", type=Path, default=None, help="Output directory for PNGs (defaults to <results-dir>/figures).")
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    md = generate_figures(results_dir=args.results_dir, out_dir=args.out_dir)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    res_dir = args.results_dir or app_cfg.paths.results_dir
+    out_dir = args.out_dir or (res_dir / "figures")
+    md = generate_figures(
+        results_dir=res_dir,
+        out_dir=out_dir,
+        dpi=app_cfg.figures.dpi,
+        kge_modes=app_cfg.figures.kge_modes,
+    )
     if md:
         print(md)
     return 0

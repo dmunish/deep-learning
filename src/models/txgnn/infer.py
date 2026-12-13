@@ -15,8 +15,9 @@ import pickle
 from pathlib import Path
 from typing import Any, Sequence
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, resolve_data_paths, resolve_targets
-from src.eval.validate_predictions import validate_file
+from src.eval.validate_predictions import validate_file, write_predictions_jsonl
 from src.models.txgnn.sample_id_map import (
     compute_test_pool_coverage,
     filter_id_map_rows,
@@ -67,14 +68,14 @@ def export_txgnn_predictions(
     covered_diseases = 0
     covered_drugs_set: set[str] = set()
 
-    with out_jsonl.open("w", encoding="utf-8") as fh:
+    def _iter_rows():
+        nonlocal covered_diseases
         for dis_id in diseases:
             prime_dis = dis_map.get(dis_id)
             if not prime_dis or prime_dis not in predictions_by_prime_pair:
                 continue
             dis_scores = predictions_by_prime_pair[prime_dis]
             disease_had_row = False
-
             for drg_id in candidate_drugs:
                 prime_drg = drg_map.get(drg_id)
                 if not prime_drg or prime_drg not in dis_scores:
@@ -82,20 +83,19 @@ def export_txgnn_predictions(
                 score = float(dis_scores[prime_drg])
                 if not math.isfinite(score):
                     continue
-                row = {
+                disease_had_row = True
+                covered_drugs_set.add(drg_id)
+                yield {
                     "disease_id": dis_id,
                     "drug_id": drg_id,
                     "score": score,
                     "model_name": model_name,
                     "split_id": split_id,
                 }
-                fh.write(json.dumps(row) + "\n")
-                rows_written += 1
-                disease_had_row = True
-                covered_drugs_set.add(drg_id)
-
             if disease_had_row:
                 covered_diseases += 1
+
+    rows_written = write_predictions_jsonl(_iter_rows(), out_jsonl)
 
     return {
         "total_diseases": len(diseases),
@@ -182,7 +182,9 @@ def export_and_report_coverage(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    cfg = get_config()
     parser = argparse.ArgumentParser(description="Export TxGNN predictions to M3 JSONL (M9).")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--eval-pkl", type=Path, required=True, help="Path to full_graph_split1_eval.pkl")
     parser.add_argument("--id-map", type=Path, default=None, help="Optional ID map CSV (defaults to data-dir/id_map_primekg_optimuskg.csv)")
@@ -190,20 +192,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--pool", type=Path, default=None)
     parser.add_argument("--sets", type=Path, default=None, help="Optional data/harm_benefit_sets.parquet")
     parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
-    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
-    parser.add_argument("--out-jsonl", type=Path, default=Path("results/preds/txgnn.jsonl"))
-    parser.add_argument("--out-coverage", type=Path, default=Path("results/id_map_coverage_test.json"))
-    parser.add_argument("--split-id", type=str, default="test_v1")
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default=None)
+    parser.add_argument("--out-jsonl", type=Path, default=None)
+    parser.add_argument("--out-coverage", type=Path, default=None)
+    parser.add_argument("--split-id", type=str, default=None)
     parser.add_argument(
         "--review-csv",
         type=Path,
-        default=Path("docs/id_map_check.csv"),
+        default=None,
         help="Primary M9 spot-check CSV (Person A's non-empty verdicts override provisional).",
     )
     parser.add_argument(
         "--fallback-review-csv",
         type=Path,
-        default=Path("docs/id_map_check_provisional.csv"),
+        default=None,
         help="Optional provisional M9 review CSV used when primary verdicts are blank.",
     )
     parser.add_argument(
@@ -218,6 +220,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    app_cfg = load_config(args.config) if args.config else cfg
+    tc = app_cfg.models.txgnn
+    pc = app_cfg.paths
+    split_name = args.split_name or app_cfg.eval.split
+    out_jsonl = args.out_jsonl or (pc.preds_dir / "txgnn.jsonl")
+    out_coverage = args.out_coverage or (pc.results_dir / "id_map_coverage_test.json")
+    split_id = args.split_id or tc.split_id
+    review_csv = args.review_csv or (pc.docs_dir / "id_map_check.csv")
+    fallback_csv = args.fallback_review_csv or (pc.docs_dir / "id_map_check_provisional.csv")
+
     id_map_csv = args.id_map or resolve_data_paths(args.data_dir).id_map
     try:
         diseases, pool, _, _ = resolve_targets(
@@ -226,7 +238,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             diseases_path=args.diseases,
             pool_path=args.pool,
             data_dir=args.data_dir,
-            split_name=args.split_name,
+            split_name=split_name,
         )
     except (FileNotFoundError, ValueError) as exc:
         parser.error(str(exc))
@@ -236,11 +248,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         id_map_csv=id_map_csv,
         diseases=diseases,
         candidate_drugs=pool,
-        out_jsonl=args.out_jsonl,
-        out_coverage_json=args.out_coverage,
-        split_id=args.split_id,
-        review_csv=None if args.no_review_filter else args.review_csv,
-        fallback_review_csv=None if args.no_review_filter else args.fallback_review_csv,
+        out_jsonl=out_jsonl,
+        out_coverage_json=out_coverage,
+        split_id=split_id,
+        model_name=tc.model_name,
+        review_csv=None if args.no_review_filter else review_csv,
+        fallback_review_csv=None if args.no_review_filter else fallback_csv,
         stream=args.stream,
     )
     print(json.dumps(summary, indent=2))

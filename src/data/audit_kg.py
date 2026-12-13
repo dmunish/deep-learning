@@ -14,6 +14,7 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.taxonomy import parse_properties
 
 
@@ -183,18 +184,23 @@ def compute_kg_audit(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    cfg = get_config()
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    add_config_arg(p)
     p.add_argument("--lcc-nodes", type=Path, required=True, help="Path to largest_connected_component_nodes.parquet")
     p.add_argument("--lcc-edges", type=Path, required=True, help="Path to largest_connected_component_edges.parquet")
     p.add_argument("--full-edges", type=Path, default=None, help="Optional full-graph edges.parquet for OnSIDES check")
-    p.add_argument("--dataset-version", type=str, default="3.2")
-    p.add_argument("--out-json", type=Path, default=Path("results/kg_stats.json"))
+    p.add_argument("--dataset-version", type=str, default=None)
+    p.add_argument("--out-json", type=Path, default=None)
     p.add_argument("--out-schema-md", type=Path, default=None, help="Optional output path for schema_notes.md")
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    out_json = args.out_json or (app_cfg.paths.results_dir / "kg_stats.json")
+    dataset_version = args.dataset_version or app_cfg.data.dataset_version
     nodes = pl.read_parquet(args.lcc_nodes)
     edges = pl.read_parquet(args.lcc_edges)
     full_lf = pl.scan_parquet(args.full_edges) if args.full_edges is not None else None
@@ -202,14 +208,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         nodes,
         edges,
         full_edges_lf=full_lf,
-        dataset_version=args.dataset_version,
+        dataset_version=dataset_version,
     )
-    args.out_json.parent.mkdir(parents=True, exist_ok=True)
-    args.out_json.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
     if args.out_schema_md is not None:
         args.out_schema_md.parent.mkdir(parents=True, exist_ok=True)
         args.out_schema_md.write_text(schema_md, encoding="utf-8")
-    print(f"Wrote {args.out_json} ({stats['total_nodes']:,} nodes, {stats['total_edges']:,} edges)")
+    print(f"Wrote {out_json} ({stats['total_nodes']:,} nodes, {stats['total_edges']:,} edges)")
     return 0
 
 

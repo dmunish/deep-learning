@@ -12,62 +12,18 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
+from src.config import get_config
+
+_SETS_CFG = get_config().data.sets
+
 # `DRG-GEN` relations that describe metabolism or transport of the drug, not an action of the drug on
 # the gene (CYP3A4, UGTs, liver transporters, carrier proteins). `DEC-014`: these never count as the
 # "pharmacological target" that links a Tier 2 drug to a disease's benefit drugs, nor as a matched-pair
 # shared target.
-PK_RELATIONS: tuple[str, ...] = ("ENZYME", "TRANSPORTER", "CARRIER")
+PK_RELATIONS: tuple[str, ...] = _SETS_CFG.pk_relations
 
 # Non-specific symptoms excluded from Tier 3 phenocopy matching.
-DEFAULT_GENERIC_PHENOTYPES: frozenset[str] = frozenset(
-    {
-        "nausea",
-        "vomiting",
-        "diarrhea",
-        "diarrhoea",
-        "constipation",
-        "abdominal pain",
-        "dyspepsia",
-        "dry mouth",
-        "decreased appetite",
-        "anorexia",
-        "flatulence",
-        "fatigue",
-        "asthenia",
-        "malaise",
-        "pyrexia",
-        "fever",
-        "chills",
-        "pain",
-        "edema",
-        "oedema",
-        "peripheral edema",
-        "weight increased",
-        "weight decreased",
-        "weakness",
-        "headache",
-        "dizziness",
-        "vertigo",
-        "insomnia",
-        "somnolence",
-        "lethargy",
-        "sedation",
-        "rash",
-        "pruritus",
-        "erythema",
-        "urticaria",
-        "hyperhidrosis",
-        "sweating",
-        "cough",
-        "dyspnea",
-        "dyspnoea",
-        "nasopharyngitis",
-        "back pain",
-        "arthralgia",
-        "myalgia",
-        "injection site reaction",
-    }
-)
+DEFAULT_GENERIC_PHENOTYPES: frozenset[str] = frozenset(_SETS_CFG.generic_phenotypes)
 
 # Tier precedence: lower number = stronger clinical evidence (1 > 2 > 3).
 HARM_TIER_PRIORITY: dict[int, int] = {1: 1, 2: 2, 3: 3}

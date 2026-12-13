@@ -9,7 +9,7 @@ import polars as pl
 import pytest
 
 from src.data import build_splits as bs
-from src.test import _m7_fixtures as fx
+from tests import _m7_fixtures as fx
 
 
 def _cluster_members(splits_df: pl.DataFrame) -> dict[str, set[str]]:

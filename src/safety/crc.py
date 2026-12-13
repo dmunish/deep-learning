@@ -26,6 +26,7 @@ from typing import Any, Iterable, Sequence
 import numpy as np
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import (
     add_data_dir_arg,
     extract_disease_areas,
@@ -446,6 +447,7 @@ def _load_and_validate_preds(pred_paths: Sequence[Path]) -> pl.DataFrame:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run M14 Conformal Risk Control (CRC) safety calibration.")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--preds", type=Path, nargs="+", default=None, help="Prediction JSONL(s) covering cal and test.")
     parser.add_argument("--cal-preds", type=Path, default=None, help="Optional cal-only prediction JSONL.")
@@ -458,13 +460,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--train-edges", type=Path, default=None, help="Path to train_subgraph/edges.parquet.")
     parser.add_argument("--cal-diseases", type=Path, default=None, help="Newline-delimited calibration disease IDs.")
     parser.add_argument("--test-diseases", type=Path, default=None, help="Newline-delimited test disease IDs.")
-    parser.add_argument("--tier", type=int, default=1, choices=[1, 2, 3], help="Harm tier to evaluate (default: 1).")
-    parser.add_argument("--alphas", type=float, nargs="+", default=[0.20, 0.10, 0.05])
-    parser.add_argument("--group-alpha", type=float, default=0.10, help="Target alpha for Mondrian group experiment.")
+    parser.add_argument("--tier", type=int, default=None, choices=[1, 2, 3], help="Harm tier to evaluate (default: 1).")
+    parser.add_argument("--alphas", type=float, nargs="+", default=None)
+    parser.add_argument("--group-alpha", type=float, default=None, help="Target alpha for Mondrian group experiment.")
     parser.add_argument("--run-groups", action="store_true", help="Also run Mondrian group calibration -> --out-groups.")
-    parser.add_argument("--out-pareto", type=Path, default=Path("results/conformal_pareto.csv"))
+    parser.add_argument("--out-pareto", type=Path, default=None)
     parser.add_argument("--out-groups", type=Path, default=None, help="Optional output CSV for Mondrian group CRC.")
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    cc = app_cfg.safety.crc
+    pc = app_cfg.paths
+    tier = args.tier if args.tier is not None else cc.tier
+    alphas = args.alphas if args.alphas is not None else list(cc.alphas)
+    group_alpha = args.group_alpha if args.group_alpha is not None else cc.group_alpha
+    out_pareto = args.out_pareto or (pc.results_dir / "conformal_pareto.csv")
 
     pred_inputs: list[Path] = []
     if args.cal_preds is not None and args.test_preds is not None:
@@ -498,8 +508,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         cal_scores_df = cal_scores_df.filter(pl.col("drug_id").cast(pl.String).is_in(list(cal_pool)))
         test_scores_df = test_scores_df.filter(pl.col("drug_id").cast(pl.String).is_in(list(test_pool)))
 
-    cal_b_map, cal_h_map = _load_sets(sets_path, tier=args.tier, pool=cal_pool)
-    test_b_map, test_h_map = _load_sets(sets_path, tier=args.tier, pool=test_pool)
+    cal_b_map, cal_h_map = _load_sets(sets_path, tier=tier, pool=cal_pool)
+    test_b_map, test_h_map = _load_sets(sets_path, tier=tier, pool=test_pool)
     nodes_df = load_nodes(nodes_path)
     edges_df = load_edges(edges_path)
 
@@ -511,8 +521,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise FileNotFoundError(f"splits parquet required for auto disease extraction: {splits_path}")
         set_list = list(load_sets(sets_path).select(["disease_id", "drug_id", "label", "tier"]).iter_rows(named=True))
         split_list = list(splits_df.select(["drug_id", "split"]).iter_rows(named=True))
-        cal_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.cal_split, harm_tiers=(args.tier,))
-        test_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.test_split, harm_tiers=(args.tier,))
+        cal_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.cal_split, harm_tiers=(tier,))
+        test_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.test_split, harm_tiers=(tier,))
 
     cal_eligible = {d for d in (set(cal_b_map) & set(cal_h_map)) if cal_b_map[d] and cal_h_map[d]}
     test_eligible = {d for d in (set(test_b_map) & set(test_h_map)) if test_b_map[d] and test_h_map[d]}
@@ -540,7 +550,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         harm_by_disease=test_h_map,
         cal_diseases=cal_dis,
         test_diseases=test_dis,
-        alphas=args.alphas,
+        alphas=alphas,
+        seed=cc.seed,
         cal_scores_df=cal_scores_df,
         test_scores_df=test_scores_df,
         cal_benefit_by_disease=cal_b_map,
@@ -549,9 +560,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         test_harm_by_disease=test_h_map,
     )
 
-    args.out_pareto.parent.mkdir(parents=True, exist_ok=True)
+    out_pareto.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = list(asdict(results[0]).keys()) if results else []
-    with args.out_pareto.open("w", encoding="utf-8", newline="") as fh:
+    with out_pareto.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
         if fieldnames:
             writer.writeheader()
@@ -559,7 +570,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 writer.writerow(asdict(r))
 
     if args.run_groups or args.out_groups is not None:
-        groups_out = args.out_groups or Path("results/conformal_groups.csv")
+        groups_out = args.out_groups or (pc.results_dir / "conformal_groups.csv")
         group_rows = run_mondrian_crc(
             scores_df=test_scores_df,
             safety_by_disease=safety_by_dis,
@@ -569,7 +580,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             test_diseases=test_dis,
             nodes_df=nodes_df,
             edges_df=edges_df,
-            alphas=[args.group_alpha],
+            alphas=[group_alpha],
+            seed=cc.seed,
             cal_scores_df=cal_scores_df,
             test_scores_df=test_scores_df,
             cal_benefit_by_disease=cal_b_map,

@@ -29,6 +29,7 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, load_edges, load_sets, resolve_data_paths
 from src.data.taxonomy import PK_RELATIONS
 
@@ -101,21 +102,24 @@ def audit(counts: pl.DataFrame) -> dict[str, Any]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    add_config_arg(p)
     add_data_dir_arg(p)
     p.add_argument("--subgraph-dir", type=Path, default=None)
     p.add_argument("--sets", type=Path, default=None)
-    p.add_argument("--out-json", type=Path, default=Path("results/tier2_target_audit.json"))
+    p.add_argument("--out-json", type=Path, default=None)
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    out_json = args.out_json or (app_cfg.paths.results_dir / "tier2_target_audit.json")
     paths = resolve_data_paths(args.data_dir)
     edges_path = (args.subgraph_dir / "edges.parquet") if args.subgraph_dir is not None else paths.subgraph_edges
     edges = load_edges(edges_path, columns=["from", "to", "label", "relation"])
     result = audit(tier2_target_counts(load_sets(args.sets, data_dir=args.data_dir), edges))
-    args.out_json.parent.mkdir(parents=True, exist_ok=True)
-    args.out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(
         f"Tier 2 pairs: {result['n_tier2_pairs']:,}; no pharmacological shared gene: "
         f"{result['n_zero_pharmacological_both_sides']:,} ({result['frac_zero_pharmacological_both_sides']:.1%})"

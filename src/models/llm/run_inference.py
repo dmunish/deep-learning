@@ -23,6 +23,7 @@ from typing import Iterable, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import (
     add_data_dir_arg,
     extract_disease_areas,
@@ -203,6 +204,7 @@ def _pairs_from_matched_parquet(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run resume-safe M11 Qwen3-8B inference.")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--train-nodes", type=Path, default=None)
     parser.add_argument("--train-edges", type=Path, default=None)
@@ -210,18 +212,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--pool", type=Path, default=None)
     parser.add_argument("--sets", type=Path, default=None)
     parser.add_argument("--splits", type=Path, default=None)
-    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default=None)
     parser.add_argument("--sample-diseases", type=int, default=0, help="If >0, stratified sample N diseases.")
     parser.add_argument("--out-sampled-diseases", type=Path, default=None, help="Optional path to save sampled disease IDs.")
     parser.add_argument("--pairs-parquet", type=Path, default=None, help="Optional matched_pairs_v1.parquet")
     parser.add_argument("--use-matched-pairs", action="store_true", help="Load matched_pairs_v1.parquet from --data-dir.")
-    parser.add_argument("--pair-split", type=str, default="test", help="Split filter for matched_pairs (`''` disables).")
+    parser.add_argument("--pair-split", type=str, default=None, help="Split filter for matched_pairs (`''` disables).")
     parser.add_argument("--pair-tier", type=int, default=None, help="Optional tier filter for matched_pairs.")
-    parser.add_argument("--regimes", nargs="+", choices=list(VALID_REGIMES), default=list(VALID_REGIMES))
-    parser.add_argument("--model", type=str, default="qwen3-8b-hf")
-    parser.add_argument("--backend", choices=["ollama", "openai"], default="ollama")
-    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:11434")
-    parser.add_argument("--num-ctx", type=int, default=2048)
+    parser.add_argument("--regimes", nargs="+", choices=list(VALID_REGIMES), default=None)
+    parser.add_argument("--model", type=str, default=None)
+    parser.add_argument("--backend", choices=["ollama", "openai"], default=None)
+    parser.add_argument("--base-url", type=str, default=None)
+    parser.add_argument("--num-ctx", type=int, default=None)
     parser.add_argument("--no-drg-phe-contra", action="store_true", help="Exclude DRG-PHE CONTRAINDICATION in Signed.")
     parser.add_argument("--no-drg-drg", action="store_true", help="Exclude DRG-DRG edges from KG context (DEC-010 fallback).")
     parser.add_argument(
@@ -229,10 +231,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="DEC-015 ablation: keep drug-phenotype-disease paths whose phenotype is named like the disease.",
     )
-    parser.add_argument("--split-id", type=str, default="test_v1")
-    parser.add_argument("--raw-dir", type=Path, default=Path("results/llm_raw"))
-    parser.add_argument("--pred-dir", type=Path, default=Path("results/preds"))
+    parser.add_argument("--split-id", type=str, default=None)
+    parser.add_argument("--raw-dir", type=Path, default=None)
+    parser.add_argument("--pred-dir", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    lc = app_cfg.models.llm
+    pc = app_cfg.paths
+    split_name = args.split_name or app_cfg.eval.split
+    pair_split = args.pair_split if args.pair_split is not None else app_cfg.eval.split
+    regimes = args.regimes if args.regimes is not None else list(lc.regimes)
+    model_name = args.model or lc.model
+    backend = args.backend or lc.backend
+    base_url = args.base_url or lc.base_url
+    num_ctx = args.num_ctx if args.num_ctx is not None else lc.num_ctx
+    split_id = args.split_id or lc.split_id
+    raw_dir = args.raw_dir or pc.llm_raw_dir
+    pred_dir = args.pred_dir or pc.preds_dir
 
     paths = resolve_data_paths(args.data_dir)
     nodes_df = load_nodes(args.train_nodes or paths.train_nodes)
@@ -240,16 +256,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     serializer = KGContextSerializer(
         nodes_df,
         edges_df,
-        seed=42,
-        include_drg_phe_contra=not args.no_drg_phe_contra,
-        include_drg_drg=not args.no_drg_drg,
-        mask_exact_name_phenotype=not args.no_mask_exact_name,
+        seed=lc.seed,
+        include_drg_phe_contra=(not args.no_drg_phe_contra) and lc.include_drg_phe_contra,
+        include_drg_drg=(not args.no_drg_drg) and lc.include_drg_drg,
+        mask_exact_name_phenotype=(not args.no_mask_exact_name) and lc.mask_exact_name_phenotype,
     )
     scorer = QwenYesNoScorer(
-        model=args.model,
-        backend=args.backend,
-        base_url=args.base_url,
-        num_ctx=args.num_ctx,
+        model=model_name,
+        backend=backend,
+        base_url=base_url,
+        top_logprobs=lc.top_logprobs,
+        num_ctx=num_ctx,
+        timeout_s=lc.timeout_s,
     )
 
     pairs: list[tuple[str, str]] = []
@@ -257,7 +275,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         mp_path = args.pairs_parquet or paths.matched_pairs
         pairs = _pairs_from_matched_parquet(
             mp_path,
-            pair_split=args.pair_split.strip() or None,
+            pair_split=pair_split.strip() or None,
             pair_tier=args.pair_tier,
         )
     else:
@@ -268,13 +286,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 diseases_path=args.diseases,
                 pool_path=args.pool,
                 data_dir=args.data_dir,
-                split_name=args.split_name,
+                split_name=split_name,
             )
         except (FileNotFoundError, ValueError) as exc:
             parser.error(str(exc))
 
         if args.sample_diseases > 0:
-            diseases = sample_stratified_diseases(diseases, nodes_df, n_diseases=args.sample_diseases, seed=42)
+            diseases = sample_stratified_diseases(diseases, nodes_df, n_diseases=args.sample_diseases, seed=lc.seed)
         if args.out_sampled_diseases is not None:
             args.out_sampled_diseases.parent.mkdir(parents=True, exist_ok=True)
             args.out_sampled_diseases.write_text("\n".join(diseases) + ("\n" if diseases else ""), encoding="utf-8")
@@ -282,16 +300,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     summaries = []
     pair_sets_by_regime: dict[str, set[tuple[str, str]]] = {}
-    for reg in args.regimes:
-        pred_out = args.pred_dir / f"llm_{reg}.jsonl"
+    for reg in regimes:
+        pred_out = pred_dir / f"llm_{reg}.jsonl"
         s = run_regime_inference(
             pairs=pairs,
-            regime=reg,
+            regime=reg,  # type: ignore[arg-type]
             serializer=serializer,
             scorer=scorer,
-            raw_out=args.raw_dir / f"{reg}.jsonl",
+            raw_out=raw_dir / f"{reg}.jsonl",
             pred_out=pred_out,
-            split_id=args.split_id,
+            split_id=split_id,
         )
         summaries.append(s)
         if pred_out.is_file() and s["predictions_written"] > 0:
