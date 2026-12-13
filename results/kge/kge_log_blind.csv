@@ -1,0 +1,2 @@
+seed,model,embedding_dim,epochs_run,final_loss,covered_diseases,total_diseases,disease_coverage_pct,covered_drugs,total_drugs,drug_coverage_pct,rows_written,out_jsonl
+42,RotatE_blind,200,20,0.039801,187,187,100.0,1406,2423,58.03,262922,/content/drive/MyDrive/cure_or_cause/preds/kge_blind_seed42.jsonl
