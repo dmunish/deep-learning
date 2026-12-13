@@ -147,6 +147,32 @@
   *Our question:* does polarity blindness generalise, and does *teaching the model about harm* fix it, at what cost?
 ]
 
+= Literature synthesis: what exists, where it stops
+
+#set text(size: 13.5pt)
+#table(columns: (auto, 1.2fr, 1.4fr), stroke: 0.5pt + luma(180), inset: 4.5pt, align: left,
+  table.header[*Line of work*][*What it gives*][*Gap for our question*],
+  [Graph resources \ Hetionet, PrimeKG, OptimusKG @himmelstein2017 @chandak2023 @vittor2026], [typed drug--disease edges, including contraindications], [evaluation targets indication recovery, not harm at the top of a list],
+  [Network proximity @guney2016], [training-free, strong baseline], [blind to edge type by construction],
+  [Embeddings: TransE, RotatE @bordes2013 @sun2019 @ali2021], [learned node and relation vectors], [sign and harm-aware training not isolated in a controlled ablation],
+  [TxGNN @huang2024], [zero-shot indication and contraindication scores], [pretrained on PrimeKG, so a benchmark on that graph overlaps its training],
+  [LLM with graph context @lam2026], [evidence of degradation on one disease], [no popularity-matched controls over hundreds of diseases],
+  [Conformal risk control @angelopoulos2024], [finite-sample guarantee on a bounded loss], [future work here, not run],
+)
+
+// ============================== novelty ==============================
+= What is new here
+
+#set text(size: 19pt)
+To our knowledge (no exhaustive search), nobody has combined these. Each is a *contribution of method, not a new model*:
++ *A polarity audit, not a new predictor.* Does the top of a ranking hold contraindicated drugs, and does benefit-above-harm survive once popularity is controlled?
++ *A leakage-safe, popularity-matched benchmark.* Analogue-aware splits, stripped test labels, degree-matched pairs.
++ *A one-factor-at-a-time ablation* that separates representation (sign) from supervision (harm-aware negatives).
++ *One comparison across paradigms:* heuristics, pretrained GNN, trained embeddings, prompted LLM, on the same pairs.
+
+#v(4pt)
+#text(size: 15pt, fill: grey)[Not new: RotatE, hard negatives, conformal risk control, LLM prompting. We use them as instruments.]
+
 // ============================== 6. benchmark ==============================
 = Our benchmark: ground truth
 
@@ -158,7 +184,7 @@
     - *Harm set* $H_d$, three tiers, reported separately:
       - *Tier 1 (headline):* explicit `CONTRAINDICATION` edge. 11,379 edges, 396 diseases.
       - *Tier 2:* withdrawn or black-box-warning drugs that share $>=2$ pharmacological targets.
-      - *Tier 3:* phenotype overlap, appendix only (circular).
+      - *Tier 3:* phenotype overlap (circular; built, not evaluated).
     - Pairs in both sets (339) are removed.
   ],
   [
@@ -391,6 +417,25 @@
 = A post-hoc safety filter
 Harm@10 vs Hits@10 retained at alpha in {0.20, 0.10, 0.05}.
 --------------------------------------------------------------------------------------------- */
+
+// ============================== design decisions ==============================
+= Design decisions and their costs
+
+#set text(size: 12.5pt)
+#table(columns: (1.3fr, 1.5fr, 1.5fr), stroke: 0.5pt + luma(180), inset: 3.5pt, align: left,
+  table.header[*Decision*][*Why*][*Cost accepted*],
+  [Headline harm = explicit `CONTRAINDICATION` edge], [a database flag, not derived from features a model sees], [incomplete labels: Harm\@k is a lower bound],
+  [Split by similarity cluster], [no test drug within Tanimoto 0.60 of a training drug], [fewer analogues to learn from],
+  [Strip test and calibration drug--disease edges], [no label can leak into a model or prompt], [test drugs are cold-start],
+  [Drop drug--drug edges for embeddings], [they may encode indication-like relations], [only 58% of drugs can be scored],
+  [Degree-matched benefit/harm pairs], [removes the popularity shortcut], [unmatched harm drugs left out],
+  [Harm-aware negatives for half of each batch], [direct supervision against harm], [retrieval collapses; not tuned],
+  [Qwen3-8B 4-bit on a 6 GB GPU, matched pairs only], [five regimes in about 3.5 h], [no Hits\@10 for the LLM; one small model],
+  [Compare on the same pairs], [fair across different drug sets], [1,132 pairs, 120 diseases remain],
+  [One seed, 20 epochs], [fits the time budget], [no training-variance interval],
+)
+#v(4pt)
+#text(size: 13pt, fill: grey)[Two tensions drive the results: *safety vs coverage* (leakage controls shrink what embeddings can score) and *supervision vs retrieval* (the only mode that learns polarity also pushes away real treatments).]
 
 // ============================== 16. takeaways ==============================
 = Takeaways
