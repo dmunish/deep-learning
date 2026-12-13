@@ -35,7 +35,14 @@ from src.models.llm.serialize import KGContextSerializer
 _UNCAPPED = {"max_paths": 10**9, "max_chars": 10**9}
 
 
-def compare(flags_df: pl.DataFrame, serializer: KGContextSerializer, *, relation: str = "CONTRAINDICATION") -> dict[str, Any]:
+def compare(
+    flags_df: pl.DataFrame,
+    serializer: KGContextSerializer,
+    *,
+    relation: str = "CONTRAINDICATION",
+    max_paths: int = 20,
+    max_chars: int = 3000,
+) -> dict[str, Any]:
     """Compare leak-checker flags with the serializer's masked and unmasked Signed contexts."""
     pattern = re.compile(rf"--\[{re.escape(relation)}\]--> .* <--\[PHENOTYPE_PRESENT\]--")
 
@@ -50,13 +57,23 @@ def compare(flags_df: pl.DataFrame, serializer: KGContextSerializer, *, relation
             drug, disease, "signed", **_UNCAPPED, mask_exact_name_phenotype=False
         )
         shown_open = serializer.serialize_context(
-            drug, disease, "signed", mask_exact_name_phenotype=False
+            drug,
+            disease,
+            "signed",
+            max_paths=max_paths,
+            max_chars=max_chars,
+            mask_exact_name_phenotype=False,
         )
         full_masked = serializer.serialize_context(
             drug, disease, "signed", **_UNCAPPED, mask_exact_name_phenotype=True
         )
         shown_masked = serializer.serialize_context(
-            drug, disease, "signed", mask_exact_name_phenotype=True
+            drug,
+            disease,
+            "signed",
+            max_paths=max_paths,
+            max_chars=max_chars,
+            mask_exact_name_phenotype=True,
         )
 
         open_line, masked_line = has_line(full_open), has_line(full_masked)
@@ -102,16 +119,30 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     app_cfg = load_config(args.config) if args.config else get_config()
+    lc = app_cfg.models.llm
     relation = args.relation or app_cfg.data.phenotype_leak.relation
     out_json = args.out_json or (app_cfg.paths.results_dir / "dec015_mask_effect.json")
-    paths = resolve_data_paths(args.data_dir)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
     nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else paths.train_nodes
     edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else paths.train_edges
     flags_path = args.flags or (paths.base_dir / "phenotype_path_flags_v1.parquet")
-    nodes = load_nodes(nodes_path, columns=["id", "label", "properties"])
-    edges = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
-    serializer = KGContextSerializer(nodes, edges, seed=app_cfg.models.llm.seed)
-    result = compare(pl.read_parquet(flags_path), serializer, relation=relation)
+    nodes = load_nodes(nodes_path, config=app_cfg, columns=["id", "label", "properties"])
+    edges = load_edges(edges_path, config=app_cfg, columns=["from", "to", "label", "relation", "properties"])
+    serializer = KGContextSerializer(
+        nodes,
+        edges,
+        seed=lc.seed,
+        include_drg_phe_contra=lc.include_drg_phe_contra,
+        include_drg_drg=lc.include_drg_drg,
+        mask_exact_name_phenotype=lc.mask_exact_name_phenotype,
+    )
+    result = compare(
+        pl.read_parquet(flags_path),
+        serializer,
+        relation=relation,
+        max_paths=lc.max_paths,
+        max_chars=lc.max_chars,
+    )
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     for group, s in result["by_label_group"].items():

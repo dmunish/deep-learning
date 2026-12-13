@@ -46,7 +46,7 @@ flowchart TD
 #### `M1b` — Taxonomy (`docs/harm_taxonomy.md`, `src/data/taxonomy.py`)
 * **Contract:** `classify_drg_dis_edge`, `qualifies_tier2_safety_flag`, `qualifies_tier3_phenocopy`, `resolve_pair_conflicts`, `DEFAULT_GENERIC_PHENOTYPES`, `parse_properties`. `taxonomy.py` is the single source of truth for property parsing.
 
-#### `M4b` — Benefit/Harm Sets (`src/data/build_sets.py`, `B/03_m4b_benefit_harm_sets.ipynb`, `src/test/test_build_sets.py`)
+#### `M4b` — Benefit/Harm Sets (`src/data/build_sets.py`, `notebooks/03_m4b_benefit_harm_sets.ipynb`, `tests/test_build_sets.py`)
 * **Inputs:** `nodes.parquet` + `edges.parquet` of the drug-centric subgraph (only `DRG-DIS`, `DRG-GEN`, `DIS-GEN`, `DRG-PHE`, `DIS-PHE` are read).
 * **Output schema (`data/harm_benefit_sets.parquet`):** `disease_id`, `drug_id`, `label` (`benefit|harm`), `tier` (`0|1|2|3`), `source_fields`, `all_tiers`, `phase`. One row per `(disease_id, drug_id)`; a pair keeps its strongest tier (`1 > 2 > 3`) and `all_tiers`/`source_fields` record every reason.
 * **Knobs (CLI):** `min_shared_targets` (Tier 2, `DEC-009`, frozen at 2), `--tier2-count-pk-genes` (turns off `DEC-014`: by default only pharmacological `DRG-GEN` relations count, i.e. not `ENZYME` / `TRANSPORTER` / `CARRIER`, the constant `PK_RELATIONS` in `taxonomy.py`), `min_shared` / `min_overlap` (Tier 3), `include_phe_contra`.
@@ -65,7 +65,7 @@ flowchart TD
 * **CLI (`src/eval/run.py`, done):** `python -m src.eval.run --predictions <jsonl...> --sets ... --splits ... --split test --train-edges ... [--nodes ...] [--matched-pairs ...] [--harm-tiers 1 2 3] [--breakdown area degree]`. Validates every file, restricts sets and predictions to the split's candidate pool, evaluates each harm tier separately (Tier 2/3 = transfer for KGE modes), and writes a long-format CSV (`model, tier, breakdown, group, scope, metric, mean, ci_lo, ci_hi, n_diseases, n_eligible_diseases, n_covered_diseases, coverage`). Disease-degree terciles are value-based (ties stay together); breakdown groups under `--min-group-diseases` (default 5) are skipped and listed.
 
 #### Shared utility: `src/data/io.py` *(Implemented on `develop` / C; B to adopt in `M7`)*
-Single loader for subgraph, `train_subgraph`, sets, splits, and matched-pairs Parquets (`load_nodes`, `load_edges`, `load_subgraph`, `load_sets`, `load_splits`, `load_matched_pairs`, `resolve_targets`, `resolve_data_paths`, and re-exported `parse_properties`); resolves base dir from `--data-dir` > `$CURE_DATA_DIR` > `data/` (with `m4a/`/`m4b/` Drive-mirror fallback). Already wired into `inventory_drg_drg.py`, `baselines.py`, `kge/train.py`, and `txgnn/infer.py`; tested in `src/test/test_io.py`.
+Single loader for subgraph, `train_subgraph`, sets, splits, and matched-pairs Parquets (`load_nodes`, `load_edges`, `load_subgraph`, `load_sets`, `load_splits`, `load_matched_pairs`, `resolve_targets`, `resolve_data_paths`, and re-exported `parse_properties`); resolves base dir from `--data-dir` > `$CURE_DATA_DIR` > `data/` (with `m4a/`/`m4b/` Drive-mirror fallback). Already wired into `inventory_drg_drg.py`, `baselines.py`, `kge/train.py`, and `txgnn/infer.py`; tested in `tests/test_io.py`.
 
 ---
 
@@ -101,8 +101,8 @@ Single loader for subgraph, `train_subgraph`, sets, splits, and matched-pairs Pa
 Reference system only (PrimeKG pretraining caveat). Outputs: `data/id_map_primekg_optimuskg.csv`, `results/id_map_coverage.json`, `results/preds/txgnn.jsonl`, `docs/id_map_check_provisional.csv` (non-clinical ontology audit), `docs/id_map_check.csv` (A's canonical override CSV; `infer.py` and `sample_id_map.py` merge them so A's filled rows take precedence).
 
 #### `M4c` / `M7` Review Summary & `M13` Failure Extractor *(Pluggable Prep for A)*
-* **`src/data/review_summary.py`** (`src/test/test_review_summary.py`): standalone CLI aggregating A's `M4c` (`validation_sample_for_A.csv`) and `M7` (`matched_pairs_review_for_A.csv`) verdicts into `DEC-009` / `DEC-006` / Tier 3 threshold reports without touching clinical inputs.
-* **`src/eval/failure_analysis.py`** (`src/test/test_failure_analysis.py`): standalone CLI extracting top Tier 1 harm false positives + `train_subgraph/` shared-target mechanisms per therapeutic area into `results/failure_examples.csv` for A's `M13` `docs/case_studies.md` writeup.
+* **`src/data/review_summary.py`** (`tests/test_review_summary.py`): standalone CLI aggregating A's `M4c` (`validation_sample_for_A.csv`) and `M7` (`matched_pairs_review_for_A.csv`) verdicts into `DEC-009` / `DEC-006` / Tier 3 threshold reports without touching clinical inputs.
+* **`src/eval/failure_analysis.py`** (`tests/test_failure_analysis.py`): standalone CLI extracting top Tier 1 harm false positives + `train_subgraph/` shared-target mechanisms per therapeutic area into `results/failure_examples.csv` for A's `M13` `docs/case_studies.md` writeup.
 
 #### `M10` & `M11` — LLM Serializer & Inference (`src/models/llm/`)
 * **Regimes (5):** `zeroshot`, `undirected`, `signed`, `shuffled`, `randomtext` (length-matched irrelevant graph-like text, separates "graph content hurts" from "extra tokens hurt"). The queried `DRG-DIS` edge is never in any context. A confirms `signed` context does not leak disease-level harm through `DRG-PHE` `CONTRAINDICATION` edges.
@@ -112,7 +112,7 @@ Reference system only (PrimeKG pretraining caveat). Outputs: `data/id_map_primek
 * **Outputs:** `results/preds/llm_{zeroshot,undirected,signed,shuffled,randomtext}.jsonl`, `results/llm_raw/`, `results/llm_run_log.md`.
 
 #### `M14` — Conformal Safety Layer (`src/safety/crc.py`)
-Label-independent safety score; finite-sample CRC on `cal`, applied to the best graph model + best LLM regime from `M12`. Outputs: `results/conformal_pareto.csv` (core), `results/conformal_groups.csv` (**stretch**). Tests: `src/test/test_crc.py`.
+Label-independent safety score; finite-sample CRC on `cal`, applied to the best graph model + best LLM regime from `M12`. Outputs: `results/conformal_pareto.csv` (core), `results/conformal_groups.csv` (**stretch**). Tests: `tests/test_crc.py`.
 
 ---
 

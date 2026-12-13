@@ -307,6 +307,10 @@ def train_and_score_seed(
     ckpt_dir: Path = Path("data/ckpt/kge"),
     out_jsonl: Path | None = None,
     validate_output: bool = True,
+    val_fraction: float | None = None,
+    early_stop_frequency: int | None = None,
+    early_stop_patience: int | None = None,
+    early_stop_delta: float | None = None,
 ) -> dict[str, Any]:
     """Train one PyKEEN KGE seed on `train_subgraph` and export test-pool predictions."""
     edges_df = pl.read_parquet(train_edges_path)
@@ -323,6 +327,10 @@ def train_and_score_seed(
         raise RuntimeError("PyKEEN and PyTorch are required for M8 GPU training (`pip install torch pykeen`).") from exc
 
     kge_cfg = get_config().models.kge
+    val_frac = val_fraction if val_fraction is not None else kge_cfg.val_fraction
+    es_freq = early_stop_frequency if early_stop_frequency is not None else kge_cfg.early_stop_frequency
+    es_patience = early_stop_patience if early_stop_patience is not None else kge_cfg.early_stop_patience
+    es_delta = early_stop_delta if early_stop_delta is not None else kge_cfg.early_stop_delta
     scored_relation = target_relation or target_relation_for_mode(ablation_mode)
     if out_jsonl is None:
         out_jsonl = get_config().paths.preds_dir / f"kge_{ablation_mode}_seed{seed}.jsonl"
@@ -335,7 +343,7 @@ def train_and_score_seed(
     )
 
     tf_full = TriplesFactory.from_labeled_triples(triples)
-    training, validation = tf_full.split([1.0 - kge_cfg.val_fraction, kge_cfg.val_fraction], random_state=seed)
+    training, validation = tf_full.split([1.0 - val_frac, val_frac], random_state=seed)
     negative_sampler, n_hard_negatives = _build_negative_sampler(
         ablation_mode, edges_df, training, scored_relation, hard_negative_fraction, seed
     )
@@ -349,9 +357,9 @@ def train_and_score_seed(
         "training_kwargs": {"num_epochs": num_epochs, "batch_size": batch_size},
         "stopper": "early",
         "stopper_kwargs": {
-            "frequency": kge_cfg.early_stop_frequency,
-            "patience": kge_cfg.early_stop_patience,
-            "relative_delta": kge_cfg.early_stop_delta,
+            "frequency": es_freq,
+            "patience": es_patience,
+            "relative_delta": es_delta,
         },
         "random_seed": seed,
         "device": "cuda" if torch.cuda.is_available() else "cpu",
@@ -452,7 +460,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_log = args.out_log or (pc.results_dir / "kge_training_log.csv")
     out_curves = args.out_curves or (pc.results_dir / "kge_loss_curves.json")
 
-    paths = resolve_data_paths(args.data_dir)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
     train_edges_path = args.train_edges or paths.train_edges
     try:
         diseases, pool, _, _ = resolve_targets(
@@ -461,6 +469,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             diseases_path=args.diseases,
             pool_path=args.pool,
             data_dir=args.data_dir,
+            config=app_cfg,
             split_name=split_name,
         )
     except (FileNotFoundError, ValueError) as exc:
@@ -485,6 +494,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             hard_negative_fraction=hard_neg_fraction,
             ckpt_dir=pc.kge_ckpt_dir,
             out_jsonl=out_dir / f"kge_{ablation_mode}_seed{seed}.jsonl",
+            val_fraction=kc.val_fraction,
+            early_stop_frequency=kc.early_stop_frequency,
+            early_stop_patience=kc.early_stop_patience,
+            early_stop_delta=kc.early_stop_delta,
         )
         losses_by_seed[seed] = res.pop("losses", [])
         log_rows.append(build_kge_log_row(res, losses=losses_by_seed[seed]))

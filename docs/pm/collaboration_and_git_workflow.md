@@ -75,8 +75,8 @@ deep-learning/
 │   │   ├── validate_predictions.py (M3 - Done)
 │   │   ├── metrics.py              (M5 - Done)
 │   │   └── run.py                  (M5 CLI - Pending)
-│   ├── safety/                # Conformal risk control filter (M14)
-│   └── test/                  # Canonical unit-test root: python -m pytest src/test/
+│   └── safety/                # Conformal risk control filter (M14)
+├── tests/                     # Canonical unit-test root: python -m pytest tests/
 ├── results/
 │   ├── preds/                 # Validated prediction JSONLs
 │   ├── kg_stats.json          (M1a - Done)
@@ -94,6 +94,6 @@ deep-learning/
 ```
 
 ### Anti-Redundancy Rules for Teammates
-1. **Do not create personal top-level folders (`A/`, `C/`, `D/`) for production code.** Existing `B/` notebooks were exploration scripts for M1a/M4a; all reusable code belongs under `src/`.
+1. **Do not create personal top-level folders (`A/`, `C/`, `D/`) for production code.** Existing `notebooks/` notebooks were exploration scripts for M1a/M4a; all reusable code belongs under `src/`.
 2. **Share one I/O interface:** Every script reading OptimusKG parquets or `properties` JSON strings must use a shared loader in `src/data/` (not custom Drive paths).
 3. **Hand-off message:** When finishing a module, merge the PR, update [task_and_milestone_tracker.md](task_and_milestone_tracker.md), and post the exact artifact path and commit hash to the team.

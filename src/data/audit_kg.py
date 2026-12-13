@@ -1,6 +1,6 @@
 """M1a: OptimusKG v3.2 LCC vs. full-graph schema audit CLI.
 
-Replaces the hardcoded Colab paths in `B/01_m1a_optimuskg_audit.ipynb` with a
+Replaces the hardcoded Colab paths in `notebooks/01_m1a_optimuskg_audit.ipynb` with a
 parameterized script that writes `results/kg_stats.json` and `docs/schema_notes.md`.
 """
 

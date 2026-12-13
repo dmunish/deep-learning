@@ -15,11 +15,10 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
-import math
+import os
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 import polars as pl
 
@@ -255,8 +254,6 @@ def evaluate_baselines_to_csv(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    import os
-
     cfg = get_config()
     parser = argparse.ArgumentParser(description="Run M6 trivial graph baselines on train_subgraph.")
     add_config_arg(parser)
@@ -284,23 +281,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     out_csv = args.out_csv or (pc.results_dir / "baselines.csv")
     split_id = args.split_id or bc.split_id
 
-    paths = resolve_data_paths(args.data_dir)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
     train_edges_path = args.train_edges or paths.train_edges
     try:
-        edges_df = load_edges(train_edges_path)
+        edges_df = load_edges(train_edges_path, config=app_cfg)
         diseases, pool, resolved_sets, resolved_splits = resolve_targets(
             sets_path=args.sets,
             splits_path=args.splits,
             diseases_path=args.diseases,
             pool_path=args.pool,
             data_dir=args.data_dir,
+            config=app_cfg,
             split_name=split_name,
         )
     except (FileNotFoundError, ValueError) as exc:
         parser.error(str(exc))
 
     if resolved_splits is not None:
-        splits_df = load_splits(resolved_splits)
+        splits_df = load_splits(resolved_splits, config=app_cfg)
         held_out = split_pool(splits_df, "cal") | split_pool(splits_df, "test")
         drg_dis_rows = edges_df.filter(pl.col("label") == "DRG-DIS").select(["from", "to", "label"]).iter_rows(named=True)
         assert_no_drg_dis_leakage(drg_dis_rows, held_out)
@@ -321,12 +319,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError(f"Generated baseline file {p} failed validation: {errs[:5]}")
 
     if resolved_sets is not None:
-        sets_df = load_sets(resolved_sets)
+        sets_df = load_sets(resolved_sets, config=app_cfg)
         mp_path = args.matched_pairs
         if mp_path is None and (args.data_dir is not None or os.environ.get(ENV_DATA_DIR, "").strip()):
             if paths.matched_pairs.is_file():
                 mp_path = paths.matched_pairs
-        mp_df = load_matched_pairs(mp_path) if mp_path is not None else None
+        mp_df = load_matched_pairs(mp_path, config=app_cfg) if mp_path is not None else None
         evaluate_baselines_to_csv(
             pred_paths=pred_paths,
             sets_df=sets_df,

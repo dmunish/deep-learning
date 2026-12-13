@@ -2,7 +2,7 @@
 
 Provides pure-Python classification helpers consumed by M4b set construction
 (`harm_benefit_sets.parquet`) and tested deterministically in
-`src/test/test_taxonomy.py`.
+`tests/test_taxonomy.py`.
 """
 
 from __future__ import annotations

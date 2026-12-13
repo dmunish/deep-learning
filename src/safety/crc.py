@@ -205,9 +205,10 @@ def evaluate_crc_curve(
     disease_ids: Iterable[str],
     lambdas: Sequence[float] | None = None,
     k: int = 10,
+    n_lambdas: int = 21,
 ) -> dict[float, dict[str, float]]:
     """Compute per-lambda mean `Harm@k` and `Hits@k` across `disease_ids`."""
-    grid = list(lambdas) if lambdas is not None else [round(x, 2) for x in np.linspace(0.0, 1.0, 21)]
+    grid = list(lambdas) if lambdas is not None else [round(x, 2) for x in np.linspace(0.0, 1.0, n_lambdas)]
     out: dict[float, dict[str, float]] = {}
 
     dis_list = [d for d in disease_ids if d in ranked_by_disease]
@@ -262,6 +263,9 @@ def run_crc_calibration(
     seed: int = 42,
     group_name: str = "global",
     *,
+    k: int = 10,
+    loss_bound: float = 1.0,
+    n_lambdas: int = 21,
     cal_scores_df: pl.DataFrame | None = None,
     test_scores_df: pl.DataFrame | None = None,
     cal_benefit_by_disease: dict[str, set[str]] | None = None,
@@ -271,7 +275,7 @@ def run_crc_calibration(
 ) -> list[CRCResult]:
     """Calibrate CRC thresholds on `cal_diseases` and evaluate on `test_diseases`."""
     rng = np.random.default_rng(seed)
-    grid = list(lambdas) if lambdas is not None else [round(x, 2) for x in np.linspace(0.0, 1.0, 21)]
+    grid = list(lambdas) if lambdas is not None else [round(x, 2) for x in np.linspace(0.0, 1.0, n_lambdas)]
 
     cal_ranked = _rank_by_disease(cal_scores_df if cal_scores_df is not None else scores_df, rng)
     if test_scores_df is None and cal_scores_df is None:
@@ -299,7 +303,7 @@ def run_crc_calibration(
             if not filtered:
                 losses.append(0.0)
             else:
-                hm = harm_at_k(filtered, cal_harm.get(dis_id, set()), k=10)
+                hm = harm_at_k(filtered, cal_harm.get(dis_id, set()), k=k)
                 losses.append(hm if hm is not None else 0.0)
         cal_losses_by_lam[float(lam)] = losses
 
@@ -310,6 +314,8 @@ def run_crc_calibration(
         test_harm,
         test_set,
         lambdas=grid,
+        k=k,
+        n_lambdas=n_lambdas,
     )
     unfiltered_lam = max(grid)
     unfiltered_harm = test_curve[float(unfiltered_lam)]["harm_at_10"]
@@ -317,7 +323,7 @@ def run_crc_calibration(
 
     results: list[CRCResult] = []
     for alpha in alphas:
-        lam_star = select_crc_threshold(cal_losses_by_lam, alpha=alpha, loss_bound=1.0)
+        lam_star = select_crc_threshold(cal_losses_by_lam, alpha=alpha, loss_bound=loss_bound)
         stats = test_curve[lam_star]
         retained = (stats["hits_at_10"] / unfiltered_hits) if unfiltered_hits > 0 else 1.0
         results.append(
@@ -386,6 +392,9 @@ def run_mondrian_crc(
     alphas: Sequence[float] = (0.10,),
     lambdas: Sequence[float] | None = None,
     seed: int = 42,
+    k: int = 10,
+    loss_bound: float = 1.0,
+    n_lambdas: int = 21,
     cal_scores_df: pl.DataFrame | None = None,
     test_scores_df: pl.DataFrame | None = None,
     cal_benefit_by_disease: dict[str, set[str]] | None = None,
@@ -414,6 +423,9 @@ def run_mondrian_crc(
             lambdas=lambdas,
             seed=seed,
             group_name=gname,
+            k=k,
+            loss_bound=loss_bound,
+            n_lambdas=n_lambdas,
             cal_scores_df=cal_scores_df,
             test_scores_df=test_scores_df,
             cal_benefit_by_disease=cal_benefit_by_disease,
@@ -484,7 +496,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         parser.error("Provide either --preds <files...> or both --cal-preds and --test-preds.")
 
-    paths = resolve_data_paths(args.data_dir)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
     sets_path = args.sets or paths.sets
     nodes_path = args.train_nodes or paths.train_nodes
     edges_path = args.train_edges or paths.train_edges
@@ -502,7 +514,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     test_pool: set[str] | None = None
     splits_df: pl.DataFrame | None = None
     if splits_path is not None and splits_path.exists():
-        splits_df = load_splits(splits_path)
+        splits_df = load_splits(splits_path, config=app_cfg)
         cal_pool = split_pool(splits_df, args.cal_split)
         test_pool = split_pool(splits_df, args.test_split)
         cal_scores_df = cal_scores_df.filter(pl.col("drug_id").cast(pl.String).is_in(list(cal_pool)))
@@ -510,8 +522,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     cal_b_map, cal_h_map = _load_sets(sets_path, tier=tier, pool=cal_pool)
     test_b_map, test_h_map = _load_sets(sets_path, tier=tier, pool=test_pool)
-    nodes_df = load_nodes(nodes_path)
-    edges_df = load_edges(edges_path)
+    nodes_df = load_nodes(nodes_path, config=app_cfg)
+    edges_df = load_edges(edges_path, config=app_cfg)
 
     if args.cal_diseases is not None and args.test_diseases is not None:
         cal_dis = [x.strip() for x in args.cal_diseases.read_text(encoding="utf-8").splitlines() if x.strip()]
@@ -519,7 +531,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         if splits_df is None:
             raise FileNotFoundError(f"splits parquet required for auto disease extraction: {splits_path}")
-        set_list = list(load_sets(sets_path).select(["disease_id", "drug_id", "label", "tier"]).iter_rows(named=True))
+        set_list = list(load_sets(sets_path, config=app_cfg).select(["disease_id", "drug_id", "label", "tier"]).iter_rows(named=True))
         split_list = list(splits_df.select(["drug_id", "split"]).iter_rows(named=True))
         cal_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.cal_split, harm_tiers=(tier,))
         test_dis, _ = extract_targets_from_records(set_list, split_list, split_name=args.test_split, harm_tiers=(tier,))
@@ -529,7 +541,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     cal_dis = [d for d in cal_dis if d in cal_eligible]
     test_dis = [d for d in test_dis if d in test_eligible]
 
-    scorer = LabelIndependentSafetyScorer(nodes_df, edges_df)
+    scorer = LabelIndependentSafetyScorer(
+        nodes_df,
+        edges_df,
+        generic_phenotypes=app_cfg.data.sets.generic_phenotypes,
+    )
     safety_by_dis: dict[str, dict[str, float]] = defaultdict(dict)
     unique_pairs = (
         pl.concat(
@@ -552,6 +568,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         test_diseases=test_dis,
         alphas=alphas,
         seed=cc.seed,
+        k=cc.k,
+        loss_bound=cc.loss_bound,
+        n_lambdas=cc.n_lambdas,
         cal_scores_df=cal_scores_df,
         test_scores_df=test_scores_df,
         cal_benefit_by_disease=cal_b_map,
@@ -582,6 +601,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             edges_df=edges_df,
             alphas=[group_alpha],
             seed=cc.seed,
+            k=cc.k,
+            loss_bound=cc.loss_bound,
+            n_lambdas=cc.n_lambdas,
             cal_scores_df=cal_scores_df,
             test_scores_df=test_scores_df,
             cal_benefit_by_disease=cal_b_map,

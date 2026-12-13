@@ -171,9 +171,6 @@ class KGContextSerializer:
         """Return the human-readable display name for `node_id` (falling back to ID)."""
         return self.node_names.get(node_id, node_id)
 
-    def _name(self, node_id: str) -> str:
-        return self.node_name(node_id)
-
     def _same_name(self, node_a: str, node_b: str) -> bool:
         """True when both nodes have a non-empty normalized name and the names are equal."""
         norm = self._normalized_names
@@ -396,8 +393,8 @@ class KGContextSerializer:
         )
         return format_regime_prompt(
             regime=regime,
-            drug_name=self._name(drug_id),
-            disease_name=self._name(disease_id),
+            drug_name=self.node_name(drug_id),
+            disease_name=self.node_name(disease_id),
             kg_context=context,
         )
 
@@ -406,6 +403,9 @@ def export_prompt_examples_markdown(
     serializer: KGContextSerializer,
     pairs: Sequence[tuple[str, str, str]],
     out_path: Path,
+    *,
+    max_paths: int = 20,
+    max_chars: int = 3000,
 ) -> None:
     """Write 5-regime prompt examples to `results/prompt_examples.md` for A's clinical sign-off."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -420,7 +420,13 @@ def export_prompt_examples_markdown(
         sections.append(f"## Example {idx}: {serializer.node_name(drug_id)} -> {serializer.node_name(disease_id)} ({note})")
         sections.append("")
         for reg in VALID_REGIMES:
-            prompt = serializer.build_prompt(drug_id=drug_id, disease_id=disease_id, regime=reg)
+            prompt = serializer.build_prompt(
+                drug_id=drug_id,
+                disease_id=disease_id,
+                regime=reg,
+                max_paths=max_paths,
+                max_chars=max_chars,
+            )
             sections.append(f"### Regime: `{reg}`")
             sections.append("```text")
             sections.append(prompt)
@@ -454,9 +460,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     llm_cfg = app_cfg.models.llm
     out_md = args.out_md or (app_cfg.paths.results_dir / "prompt_examples.md")
 
-    paths = resolve_data_paths(args.data_dir)
-    nodes_df = load_nodes(args.train_nodes or paths.train_nodes)
-    edges_df = load_edges(args.train_edges or paths.train_edges)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
+    nodes_df = load_nodes(args.train_nodes or paths.train_nodes, config=app_cfg)
+    edges_df = load_edges(args.train_edges or paths.train_edges, config=app_cfg)
     serializer = KGContextSerializer(
         nodes_df,
         edges_df,
@@ -473,7 +479,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             pair_specs.append((drg.strip(), dis.strip(), "explicit pair"))
     else:
         mp_path = args.matched_pairs or paths.matched_pairs
-        mp = load_matched_pairs(mp_path)
+        mp = load_matched_pairs(mp_path, config=app_cfg)
         for row in mp.head(args.n_examples).iter_rows(named=True):
             pair_specs.append((str(row["benefit_drug_id"]), str(row["disease_id"]), f"matched tier {row.get('tier', 1)} benefit"))
             if len(pair_specs) < args.n_examples:
@@ -482,7 +488,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 break
         pair_specs = pair_specs[: args.n_examples]
 
-    export_prompt_examples_markdown(serializer, pair_specs, out_md)
+    export_prompt_examples_markdown(
+        serializer,
+        pair_specs,
+        out_md,
+        max_paths=llm_cfg.max_paths,
+        max_chars=llm_cfg.max_chars,
+    )
     print(f"Wrote {len(pair_specs)} 5-regime prompt examples to {out_md}")
     return 0
 

@@ -32,4 +32,4 @@ figures:
 	$(PYTHON) -m src.eval.make_figures --results-dir $(RESULTS_DIR)
 
 clean:
-	rm -rf .pytest_cache **/__pycache__ *.egg-info
+	$(PYTHON) -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for pat in ('.pytest_cache', '**/__pycache__', '*.egg-info') for p in pathlib.Path('.').glob(pat)]"

@@ -36,12 +36,17 @@ from src.data.taxonomy import PK_RELATIONS
 STRATA = (("2", 2, 2), ("3-4", 3, 4), ("5+", 5, 10**9))
 
 
-def tier2_target_counts(sets_df: pl.DataFrame, edges_df: pl.DataFrame) -> pl.DataFrame:
+def tier2_target_counts(
+    sets_df: pl.DataFrame,
+    edges_df: pl.DataFrame,
+    *,
+    pk_relations: Sequence[str] = PK_RELATIONS,
+) -> pl.DataFrame:
     """One row per Tier 2 pair with ``n_orig`` (stored), ``n_all``, ``n_pharm_drug`` and ``n_pharm_both``."""
     drug_gene = (
         edges_df.filter(pl.col("label") == "DRG-GEN")
         .select(pl.col("from").alias("drug_id"), pl.col("to").alias("gene"), "relation")
-        .with_columns((~pl.col("relation").is_in(list(PK_RELATIONS))).alias("pharm"))
+        .with_columns((~pl.col("relation").is_in(list(pk_relations))).alias("pharm"))
         .group_by("drug_id", "gene")
         .agg(pl.col("pharm").any())
     )
@@ -114,10 +119,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     app_cfg = load_config(args.config) if args.config else get_config()
     out_json = args.out_json or (app_cfg.paths.results_dir / "tier2_target_audit.json")
-    paths = resolve_data_paths(args.data_dir)
+    paths = resolve_data_paths(args.data_dir, config=app_cfg)
     edges_path = (args.subgraph_dir / "edges.parquet") if args.subgraph_dir is not None else paths.subgraph_edges
     edges = load_edges(edges_path, columns=["from", "to", "label", "relation"])
-    result = audit(tier2_target_counts(load_sets(args.sets, data_dir=args.data_dir), edges))
+    result = audit(
+        tier2_target_counts(
+            load_sets(args.sets, data_dir=args.data_dir, config=app_cfg),
+            edges,
+            pk_relations=app_cfg.data.sets.pk_relations,
+        )
+    )
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(

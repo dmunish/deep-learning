@@ -230,14 +230,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     max_rows = args.max_rows_per_model if args.max_rows_per_model is not None else ec.failure_max_rows_per_model
     out_csv = args.out_csv or (app_cfg.paths.results_dir / "failure_examples.csv")
 
-    sets_df = load_sets(args.sets, data_dir=args.data_dir)
-    splits_df = load_splits(args.splits, data_dir=args.data_dir)
+    sets_df = load_sets(args.sets, data_dir=args.data_dir, config=app_cfg)
+    splits_df = load_splits(args.splits, data_dir=args.data_dir, config=app_cfg)
     nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else None
     edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else None
-    nodes_df = load_nodes(nodes_path, data_dir=args.data_dir, train=True)
+    nodes_df = load_nodes(nodes_path, data_dir=args.data_dir, config=app_cfg, train=True)
     train_edges_df = load_edges(
         edges_path,
         data_dir=args.data_dir,
+        config=app_cfg,
         train=True,
         edge_labels=("DIS-GEN", "DRG-GEN"),
     )
