@@ -28,6 +28,7 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.data.io import add_data_dir_arg, load_edges, load_nodes, resolve_data_paths
 from src.models.llm.serialize import KGContextSerializer
 
 _UNCAPPED = {"max_paths": 10**9, "max_chars": 10**9}
@@ -40,40 +41,42 @@ def compare(flags_df: pl.DataFrame, serializer: KGContextSerializer, *, relation
     def has_line(text: str) -> bool:
         return any(pattern.search(line) for line in text.splitlines())
 
-    original = serializer.mask_exact_name_phenotype
     per_group: dict[str, dict[str, int]] = {}
     mismatch_has_path = mismatch_after_mask = 0
-    try:
-        for row in flags_df.iter_rows(named=True):
-            drug, disease = row["drug_id"], row["disease_id"]
-            serializer.mask_exact_name_phenotype = False
-            full_open = serializer.serialize_context(drug, disease, "signed", **_UNCAPPED)
-            shown_open = serializer.serialize_context(drug, disease, "signed")
-            serializer.mask_exact_name_phenotype = True
-            full_masked = serializer.serialize_context(drug, disease, "signed", **_UNCAPPED)
-            shown_masked = serializer.serialize_context(drug, disease, "signed")
+    for row in flags_df.iter_rows(named=True):
+        drug, disease = row["drug_id"], row["disease_id"]
+        full_open = serializer.serialize_context(
+            drug, disease, "signed", **_UNCAPPED, mask_exact_name_phenotype=False
+        )
+        shown_open = serializer.serialize_context(
+            drug, disease, "signed", mask_exact_name_phenotype=False
+        )
+        full_masked = serializer.serialize_context(
+            drug, disease, "signed", **_UNCAPPED, mask_exact_name_phenotype=True
+        )
+        shown_masked = serializer.serialize_context(
+            drug, disease, "signed", mask_exact_name_phenotype=True
+        )
 
-            open_line, masked_line = has_line(full_open), has_line(full_masked)
-            mismatch_has_path += int(bool(row["has_path"]) != open_line)
-            mismatch_after_mask += int(bool(row["path_after_mask"]) != masked_line)
+        open_line, masked_line = has_line(full_open), has_line(full_masked)
+        mismatch_has_path += int(bool(row["has_path"]) != open_line)
+        mismatch_after_mask += int(bool(row["path_after_mask"]) != masked_line)
 
-            g = per_group.setdefault(
-                str(row["group"]),
-                {
-                    "n_pairs": 0,
-                    "signed_context_has_path_unmasked": 0,
-                    "signed_context_has_path_masked": 0,
-                    "shown_context_changed_by_mask": 0,
-                    "shown_context_emptied_by_mask": 0,
-                },
-            )
-            g["n_pairs"] += 1
-            g["signed_context_has_path_unmasked"] += int(open_line)
-            g["signed_context_has_path_masked"] += int(masked_line)
-            g["shown_context_changed_by_mask"] += int(shown_open != shown_masked)
-            g["shown_context_emptied_by_mask"] += int(shown_open != "" and shown_masked == "")
-    finally:
-        serializer.mask_exact_name_phenotype = original
+        g = per_group.setdefault(
+            str(row["group"]),
+            {
+                "n_pairs": 0,
+                "signed_context_has_path_unmasked": 0,
+                "signed_context_has_path_masked": 0,
+                "shown_context_changed_by_mask": 0,
+                "shown_context_emptied_by_mask": 0,
+            },
+        )
+        g["n_pairs"] += 1
+        g["signed_context_has_path_unmasked"] += int(open_line)
+        g["signed_context_has_path_masked"] += int(masked_line)
+        g["shown_context_changed_by_mask"] += int(shown_open != shown_masked)
+        g["shown_context_emptied_by_mask"] += int(shown_open != "" and shown_masked == "")
 
     return {
         "relation": relation,
@@ -86,8 +89,9 @@ def compare(flags_df: pl.DataFrame, serializer: KGContextSerializer, *, relation
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--train-subgraph", type=Path, default=Path("data/train_subgraph"))
-    p.add_argument("--flags", type=Path, default=Path("data/phenotype_path_flags_v1.parquet"))
+    add_data_dir_arg(p)
+    p.add_argument("--train-subgraph", type=Path, default=None)
+    p.add_argument("--flags", type=Path, default=None)
     p.add_argument("--relation", default="CONTRAINDICATION")
     p.add_argument("--out-json", type=Path, default=Path("results/dec015_mask_effect.json"))
     return p
@@ -95,10 +99,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    nodes = pl.read_parquet(args.train_subgraph / "nodes.parquet", columns=["id", "label", "properties"])
-    edges = pl.read_parquet(args.train_subgraph / "edges.parquet", columns=["from", "to", "label", "relation", "properties"])
+    paths = resolve_data_paths(args.data_dir)
+    nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else paths.train_nodes
+    edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else paths.train_edges
+    flags_path = args.flags or (paths.base_dir / "phenotype_path_flags_v1.parquet")
+    nodes = load_nodes(nodes_path, columns=["id", "label", "properties"])
+    edges = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
     serializer = KGContextSerializer(nodes, edges, seed=42)
-    result = compare(pl.read_parquet(args.flags), serializer, relation=args.relation)
+    result = compare(pl.read_parquet(flags_path), serializer, relation=args.relation)
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     for group, s in result["by_label_group"].items():

@@ -27,6 +27,8 @@ from typing import Any
 import polars as pl
 import requests
 
+from src.data.taxonomy import normalize_name, parse_properties
+
 TXGNN_EXPLORER_GDRIVE_ID = "1fxTFkjo2jvmz9k6vesDbCeucQjGRojLj"
 TXGNN_SEEDS_GDRIVE_ID = "1BPHKejmUpERhLTY4negB4e6ZLmoE7dwq"
 OPTIMUSKG_DOI = "doi:10.7910/DVN/IYNGEV"
@@ -35,14 +37,6 @@ BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 
 _DRUGBANK_RE = re.compile(r"\b(DB\d{5})\b", re.IGNORECASE)
 _MONDO_RE = re.compile(r"MONDO[:_](\d+)", re.IGNORECASE)
-
-
-def normalize_name(name: str | None) -> str:
-    """Lowercase, strip punctuation/extra whitespace for conservative exact-name matching."""
-    if not name:
-        return ""
-    cleaned = re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
-    return re.sub(r"\s+", " ", cleaned)
 
 
 def expand_primekg_disease_id(raw_id: str) -> set[str]:
@@ -254,15 +248,7 @@ def ensure_optimuskg_parquets(cache_dir: Path, session: requests.Session) -> dic
     return out
 
 
-def _coerce_props(raw_props: Any) -> dict[str, Any]:
-    """Accept either a JSON string (LCC parquet) or a dict/Struct (per-type parquet)."""
-    if not raw_props:
-        return {}
-    if isinstance(raw_props, dict):
-        return raw_props
-    if isinstance(raw_props, str):
-        return json.loads(raw_props)
-    return dict(raw_props)
+_coerce_props = parse_properties
 
 
 def compute_primekg_optimuskg_coverage(

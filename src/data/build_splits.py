@@ -49,6 +49,7 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.data.target_loader import group_sets_by_disease
 from src.data.taxonomy import parse_properties
 
 SPLIT_NAMES: tuple[str, str, str] = ("train", "cal", "test")
@@ -217,18 +218,15 @@ def assign_splits(
 # -------------------------------------------------------------------------- full pipeline
 
 
-def eligible_diseases(sets_df: pl.DataFrame, drugs: set[str], tier: int, min_each: int = 1) -> int:
-    """Diseases with >= ``min_each`` benefit drugs and >= ``min_each`` tier-``tier`` harm drugs in ``drugs``."""
-    benefit: dict[str, set[str]] = defaultdict(set)
-    harm: dict[str, set[str]] = defaultdict(set)
-    for dis, drg, label, t in sets_df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
-        if str(drg) not in drugs:
-            continue
-        if label == "benefit":
-            benefit[str(dis)].add(str(drg))
-        elif label == "harm" and int(t) == int(tier):
-            harm[str(dis)].add(str(drg))
-    return sum(1 for d in set(benefit) & set(harm) if len(benefit[d]) >= min_each and len(harm[d]) >= min_each)
+def count_eligible_diseases(sets_df: pl.DataFrame, drugs: set[str], tier: int, min_each: int = 1) -> int:
+    """Count diseases with >= ``min_each`` benefit drugs and >= ``min_each`` tier-``tier`` harm drugs."""
+    benefit, harm = group_sets_by_disease(sets_df, pool=drugs, harm_tiers=(tier,))
+    return sum(
+        1 for d in set(benefit) & set(harm) if len(benefit[d]) >= min_each and len(harm[d]) >= min_each
+    )
+
+
+eligible_diseases = count_eligible_diseases
 
 
 def content_sha256(splits_df: pl.DataFrame) -> str:

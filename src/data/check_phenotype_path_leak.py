@@ -26,18 +26,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import sys
 from pathlib import Path
 from typing import Any, Sequence
 
 import polars as pl
 
+from src.data.io import add_data_dir_arg, load_edges, load_nodes, load_sets, load_splits, resolve_data_paths, split_pool
+from src.data.taxonomy import normalize_name
+
 DEFAULT_RELATION = "CONTRAINDICATION"
-
-
-def normalize_name(name: str | None) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
 
 
 def node_names(nodes_df: pl.DataFrame) -> dict[str, str]:
@@ -106,7 +103,7 @@ def group_stats(flagged: pl.DataFrame, group_col: str) -> dict[str, dict[str, An
 
 
 def split_pairs(sets_df: pl.DataFrame, splits_df: pl.DataFrame, split: str) -> pl.DataFrame:
-    pool = splits_df.filter(pl.col("split") == split)["drug_id"].to_list()
+    pool = sorted(split_pool(splits_df, split))
     s = sets_df.filter(pl.col("drug_id").is_in(pool))
     return s.with_columns(
         pl.when(pl.col("label") == "benefit").then(pl.lit("benefit")).otherwise(pl.concat_str([pl.lit("tier_"), pl.col("tier").cast(pl.Utf8)])).alias("group")
@@ -151,9 +148,10 @@ def check(
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--train-subgraph", type=Path, default=Path("data/train_subgraph"))
-    p.add_argument("--sets", type=Path, default=Path("data/harm_benefit_sets.parquet"))
-    p.add_argument("--splits", type=Path, default=Path("data/splits_v1.parquet"))
+    add_data_dir_arg(p)
+    p.add_argument("--train-subgraph", type=Path, default=None)
+    p.add_argument("--sets", type=Path, default=None)
+    p.add_argument("--splits", type=Path, default=None)
     p.add_argument("--matched-pairs", type=Path, default=None)
     p.add_argument("--split", default="test")
     p.add_argument("--relation", default=DEFAULT_RELATION)
@@ -164,11 +162,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    edges = pl.read_parquet(args.train_subgraph / "edges.parquet", columns=["from", "to", "label", "relation"])
-    nodes = pl.read_parquet(args.train_subgraph / "nodes.parquet", columns=["id", "label", "properties"])
+    paths = resolve_data_paths(args.data_dir)
+    edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else paths.train_edges
+    nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else paths.train_nodes
+    edges = load_edges(edges_path, columns=["from", "to", "label", "relation"])
+    nodes = load_nodes(nodes_path, columns=["id", "label", "properties"])
     matched = pl.read_parquet(args.matched_pairs) if args.matched_pairs else None
     flagged, stats = check(
-        pl.read_parquet(args.sets), pl.read_parquet(args.splits), edges, nodes, split=args.split, relation=args.relation, matched_df=matched
+        load_sets(args.sets, data_dir=args.data_dir),
+        load_splits(args.splits, data_dir=args.data_dir),
+        edges,
+        nodes,
+        split=args.split,
+        relation=args.relation,
+        matched_df=matched,
     )
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")

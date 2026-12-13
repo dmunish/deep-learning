@@ -41,12 +41,16 @@ from src.data.build_splits import (
     load_drug_smiles,
     morgan_fingerprints,
 )
+from src.data.io import split_pool
 from src.data.inventory_drg_drg import inventory_drg_drg
 from src.data.target_loader import find_drg_dis_leakage
 
 
 def _drugs(splits_df: pl.DataFrame, names: Sequence[str]) -> set[str]:
-    return set(splits_df.filter(pl.col("split").is_in(list(names)))["drug_id"].cast(pl.String).to_list())
+    out: set[str] = set()
+    for name in names:
+        out |= split_pool(splits_df, name)
+    return out
 
 
 def max_cross_similarity(

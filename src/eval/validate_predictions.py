@@ -6,6 +6,7 @@ import math
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import Any, Sequence
 
 REQUIRED_KEYS = {"disease_id", "drug_id", "score", "model_name", "split_id"}
 
@@ -79,6 +80,26 @@ def validate_file(
         "unique_drugs": len({d for ds in drugs_by_disease.values() for d in ds}),
     }
     return errors, summary
+
+
+def load_validated_predictions(
+    pred_paths: Sequence[Path],
+    *,
+    candidate_pool: set[str] | None = None,
+    strict_pool: bool = False,
+    error_label: str = "schema validation",
+) -> Any:
+    """Validate every prediction JSONL file up front and return a concatenated Polars DataFrame."""
+    import polars as pl
+
+    if not pred_paths:
+        raise ValueError("pred_paths must contain at least one prediction JSONL file.")
+    for path in pred_paths:
+        errs, _ = validate_file(path, candidate_pool=candidate_pool, strict_pool=strict_pool)
+        if errs:
+            raise ValueError(f"{path} failed {error_label}: {errs[:5]}")
+    frames = [pl.read_ndjson(path) for path in pred_paths]
+    return pl.concat(frames, how="vertical_relaxed") if len(frames) > 1 else frames[0]
 
 
 def load_pool(pool_path: Path) -> set[str]:

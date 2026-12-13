@@ -13,11 +13,11 @@
 1. Keep commits focused on one module/task.
 2. Prefix commit messages with module ID when applicable: e.g., `M6: implement degree and proximity baselines`, `M1b: add harm taxonomy for OptimusKG v3.2`.
 3. **Validate & Test Before Proceeding:**
-   - Run `pytest` on `src/test/` / `tests/` (or report to the user if dependencies/GPU are unavailable locally and ask the teammate/human to run it).
+   - Run `pytest` on `src/test/` (`python -m pytest src/test/`).
    - If committing any `.jsonl` prediction file, run `python -m src.eval.validate_predictions <file>` first.
    - For GPU-heavy tasks (`M8`, `M9`, `M11`, and the optional `d1-2B`/`Nanbeige` probes; `M2a`/`M2b` are done and `M15` is dropped), stop and ask the user before running so it can be redirected to a teammate's GPU PC or Google Colab.
    - Verify `git status` contains **no** `.parquet`, model checkpoints, raw downloads, or `.env` files.
-   - If a Colab notebook embeds a copy of `src/` modules (as `B/03` does), regenerate it whenever those modules change and say so in the commit message.
+   - `B/03` now imports `src.data.build_sets` directly from the repository; keep `src/data/` as the single source of truth.
 
 ### PR Pairing & Code Review Rules (from `project.md`)
 | Change Type | Author | Required Reviewer | What Reviewer Checks |

@@ -101,10 +101,14 @@ def parse_properties(raw_props: str | Mapping | None) -> dict:
     raise TypeError(f"Unsupported properties type: {type(raw_props)!r}")
 
 
+def normalize_name(name: str | None) -> str:
+    """Lowercase and collapse non-alphanumerics for conservative exact-name matching."""
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
 def normalize_phenotype_name(name: str) -> str:
     """Normalize a phenotype or disease term for matching and exclusion filtering."""
-    cleaned = re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
-    return re.sub(r"\s+", " ", cleaned)
+    return normalize_name(name)
 
 
 def is_generic_phenotype(

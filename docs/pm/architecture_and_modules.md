@@ -39,10 +39,9 @@ flowchart TD
 
 ### 2.1 Existing Modules (Verified from Code on `develop`)
 
-#### `M1a` & `M4a` — Audit & Subgraph (`B/01_m1a_optimuskg_audit.ipynb`, `B/02_m4_subgraph_and_sets.ipynb`)
-* **Inputs:** `optimuskg` Dataverse v3.2 LCC parquets.
-* **Outputs:** `results/kg_stats.json`, `docs/schema_notes.md`, `results/subgraph_stats.json`, plus `drug_centric_subgraph/{nodes,edges}.parquet` (on B's Drive).
-* **Improvement needed:** export notebook cells as parameterized scripts `src/data/audit.py` / `src/data/build_subgraph.py` (no `/content/drive/...` paths).
+#### `M1a` & `M4a` — Audit & Subgraph (`src/data/audit_kg.py`, `src/data/build_subgraph.py`; legacy notebooks `B/01`, `B/02`)
+* **Inputs:** OptimusKG v3.2 LCC (and optional full-graph) Parquets.
+* **Outputs:** `results/kg_stats.json`, `docs/schema_notes.md`, `results/subgraph_stats.json`, plus `data/drug_centric_subgraph/{nodes,edges}.parquet`.
 
 #### `M1b` — Taxonomy (`docs/harm_taxonomy.md`, `src/data/taxonomy.py`)
 * **Contract:** `classify_drg_dis_edge`, `qualifies_tier2_safety_flag`, `qualifies_tier3_phenocopy`, `resolve_pair_conflicts`, `DEFAULT_GENERIC_PHENOTYPES`, `parse_properties`. `taxonomy.py` is the single source of truth for property parsing.
@@ -54,7 +53,7 @@ flowchart TD
 * **Checks:** `python -m src.data.audit_tier2_targets` (Tier 2 pairs without a pharmacological shared gene: 4,107 before `DEC-014`, 0 after; the audit tool reads `shared_targets=` from `source_fields`); `python -m src.data.check_phenotype_path_leak` (`DEC-015`: drug-phenotype-disease paths that restate the label, before and after the mask); `python -m src.models.llm.check_mask_consistency` (serializer and leak checker agree); `python -m src.data.gate2_manifest` (hashes of the frozen files, `--verify` for copies).
 * **Stats output:** `results/set_stats.csv` (counts, conflicts, Tier 2 shared-target histogram, parquet sha256, parameters).
 * **Rules enforced:** Tier 2/3 only for diseases with ≥ 1 clean benefit drug; conflicted pairs never re-enter as Tier 2/3; edge-direction sanity check raises `ValueError`.
-* **Caveat:** `B/03` embeds a copy of `taxonomy.py` + `build_sets.py` as of the first run (before `DEC-014`); sets v1 were built with the CLI, not the notebook. Re-export the notebook before reusing it.
+* **Notebook status:** `B/03` now clones/pulls the repo and imports `src.data.build_sets` directly rather than embedding a stale `%%writefile` copy.
 
 #### `M3` — Prediction Schema & Validator (`docs/prediction_schema.md`, `src/eval/validate_predictions.py`)
 * **Contract (JSONL):** `disease_id`, `drug_id`, `score` (finite number, not `bool`), `model_name`, `split_id`. Higher = more likely to treat. Unsupported pairs are **omitted**, never scored `0`. No duplicate `(disease_id, drug_id, model_name, split_id)`.
