@@ -97,6 +97,36 @@ def build_eval_sets(
     return dict(benefit), dict(harm)
 
 
+def flagged_pairs(flags_df: pl.DataFrame, column: str = "path_after_mask") -> set[tuple[str, str]]:
+    """``(disease_id, drug_id)`` pairs whose ``column`` is true (``DEC-015`` phenotype-path flags)."""
+    if column not in flags_df.columns:
+        raise ValueError(f"flag column {column!r} not in the flags table (has {flags_df.columns})")
+    sub = flags_df.filter(pl.col(column))
+    return {(str(d), str(g)) for d, g in sub.select(["disease_id", "drug_id"]).iter_rows()}
+
+
+def drop_flagged(
+    benefit: Mapping[str, set[str]],
+    harm: Mapping[str, set[str]],
+    matched: Mapping[str, list[tuple[str, str]]] | None,
+    flagged: set[tuple[str, str]],
+) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, list[tuple[str, str]]] | None]:
+    """Remove flagged (disease, drug) pairs from the label sets and the matched pairs.
+
+    A matched pair is dropped when either of its two (disease, drug) sides is flagged.
+    """
+    ben = {d: {x for x in s if (d, x) not in flagged} for d, s in benefit.items()}
+    har = {d: {x for x in s if (d, x) not in flagged} for d, s in harm.items()}
+    mat = None
+    if matched is not None:
+        mat = {
+            d: [(b, h) for b, h in prs if (d, b) not in flagged and (d, h) not in flagged]
+            for d, prs in matched.items()
+        }
+        mat = {d: v for d, v in mat.items() if v}
+    return ben, har, mat
+
+
 def eligible_diseases(
     benefit: Mapping[str, set[str]],
     harm: Mapping[str, set[str]],
@@ -285,8 +315,12 @@ def evaluate_files(
     n_draws: int = 100,
     n_boot: int = 1000,
     seed: int = 42,
+    exclude_pairs: set[tuple[str, str]] | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """Validate and evaluate prediction files; returns ``(csv_rows, notes)``.
+
+    ``exclude_pairs`` (``DEC-015`` part 2): (disease, drug) pairs removed from the label sets, the
+    matched pairs and the prediction rows before scoring (the "without flagged pairs" variant).
 
     Raises ``ValueError`` if any file fails schema validation, or if ``--breakdown area`` is
     requested without ``nodes_df``.
@@ -316,8 +350,17 @@ def evaluate_files(
 
         for model in sorted(set(in_pool["model_name"].to_list())):
             model_preds = in_pool.filter(pl.col("model_name") == model).select(["disease_id", "drug_id", "score"])
+            if exclude_pairs:
+                ex = pl.DataFrame(
+                    {"disease_id": [d for d, _ in exclude_pairs], "drug_id": [g for _, g in exclude_pairs]},
+                    schema={"disease_id": pl.String, "drug_id": pl.String},
+                )
+                model_preds = model_preds.join(ex, on=["disease_id", "drug_id"], how="anti")
             for tier in harm_tiers:
                 benefit, harm = build_eval_sets(sets_df, pool, tier)
+                matched_t = matched_pairs_for_tier(matched_pairs_df, pool, tier)
+                if exclude_pairs:
+                    benefit, harm, matched_t = drop_flagged(benefit, harm, matched_t, exclude_pairs)
                 elig = eligible_diseases(benefit, harm)
 
                 groups: dict[str, dict[str, set[str]]] = {}
@@ -341,7 +384,7 @@ def evaluate_files(
                     benefit=benefit,
                     harm=harm,
                     drug_degrees=degrees,
-                    matched_by_dis=matched_pairs_for_tier(matched_pairs_df, pool, tier),
+                    matched_by_dis=matched_t,
                     groups=groups,
                     min_group_diseases=min_group_diseases,
                     n_draws=n_draws,
@@ -399,6 +442,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--n-draws", type=int, default=100)
     p.add_argument("--n-boot", type=int, default=1000)
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument(
+        "--exclude-flagged",
+        type=Path,
+        default=None,
+        help="data/phenotype_path_flags_v1.parquet: drop the flagged (disease, drug) pairs (DEC-015 part 2).",
+    )
+    p.add_argument("--flag-column", default="path_after_mask", help="Boolean column of the flags table to exclude on.")
     p.add_argument("--out-csv", type=Path, default=Path("results/eval.csv"))
     return p
 
@@ -406,6 +456,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        exclude = (
+            flagged_pairs(pl.read_parquet(args.exclude_flagged), args.flag_column) if args.exclude_flagged else None
+        )
         rows, notes = evaluate_files(
             args.predictions,
             pl.read_parquet(args.sets),
@@ -420,6 +473,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             n_draws=args.n_draws,
             n_boot=args.n_boot,
             seed=args.seed,
+            exclude_pairs=exclude,
         )
     except ValueError as exc:
         print(f"[FAIL] {exc}", file=sys.stderr)

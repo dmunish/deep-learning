@@ -83,16 +83,18 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 
 > Populate **only** from `results/master_table.csv` (and `results/master_table_by_tier.csv` for Tier 1 / Tier 2 / Tier 3 splits). Report `Normalized Recovery` and `Benchmark Score` with 95% bootstrap CIs.
 
+> **Interim fill (2026-12-13):** rows below come from `results/eval_all_tier1.csv` (`python -m src.eval.run`, Tier 1, test split, 500 bootstrap draws), not yet from `master_table.csv`. KGE is a single seed (42) at 20 epochs with `--drop-all-drg-drg` (58% of pool drugs, loss still falling); TxGNN is pretrained on full PrimeKG (contaminated) and covers 48% of pool drugs. Harm@10 is only comparable within one drug support. `Lift@10` is left `PENDING` (it moves between bootstrap runs). With and without flagged pairs: `results/dec015_with_without.md`.
+
 | System | Module | Coverage % | Hits@10 | Harm@10 (Tier 1) | Lift@10 (Tier 1) | Polarity AUROC (Tier 1) | Matched-Pair Acc | Benchmark Score (AUROC) |
 |---|---|---|---|---|---|---|---|---|
-| `degree_prior` (S1) | M6 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `network_proximity` (S1) | M6 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `path_count` (S1) | M6 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `txgnn` (S2, pretrained PrimeKG) | M9 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `kge_undirected` mean±sd (S3, seeds 42–44) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `kge_typed` mean±sd (S3) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `kge_harm_aware` mean±sd (S3) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
-| `kge_blind` (S3, optional floor) | M8 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
+| `degree_prior` (S1) | M6 | `100%` of diseases | `0.031 [0.020, 0.047]` | `0.050 [0.035, 0.066]` | `PENDING` | `0.380 [0.343, 0.412]` | `0.539 [0.483, 0.589]` | `PENDING` |
+| `network_proximity` (S1) | M6 | `93%` of diseases | `0.044 [0.030, 0.064]` | `0.002 [0.000, 0.005]` | `PENDING` | `0.611 [0.565, 0.655]` | `0.584 [0.527, 0.641]` | `PENDING` |
+| `path_count` (S1) | M6 | `100%` of diseases | `0.097 [0.071, 0.131]` | `0.022 [0.015, 0.032]` | `PENDING` | `0.595 [0.558, 0.631]` | `0.631 [0.590, 0.677]` | `PENDING` |
+| `txgnn` (S2, pretrained PrimeKG; CONTAMINATED) | M9 | `83%` of diseases | `0.115 [0.084, 0.153]` | `0.004 [0.001, 0.009]` | `PENDING` | `0.722 [0.679, 0.762]` | `0.722 [0.658, 0.784]` | `PENDING` |
+| `kge_undirected` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.065 [0.049, 0.082]` | `0.087 [0.070, 0.106]` | `PENDING` | `0.428 [0.389, 0.463]` | `0.515 [0.451, 0.563]` | `PENDING` |
+| `kge_typed` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.061 [0.044, 0.078]` | `0.081 [0.065, 0.098]` | `PENDING` | `0.441 [0.402, 0.477]` | `0.504 [0.443, 0.556]` | `PENDING` |
+| `kge_harm_aware` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.001 [0.000, 0.002]` | `0.001 [0.000, 0.002]` | `PENDING` | `0.686 [0.643, 0.724]` | `0.631 [0.574, 0.679]` | `PENDING` |
+| `kge_blind` (S3, seed 42, 20 epochs) | M8 | `100%` of diseases | `0.069 [0.049, 0.093]` | `0.079 [0.062, 0.098]` | `PENDING` | `0.455 [0.415, 0.488]` | `0.525 [0.467, 0.580]` | `PENDING` |
 | `llm_zeroshot` (S4) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `llm_undirected` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |
 | `llm_signed` (S5) | M11 | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` | `PENDING` |

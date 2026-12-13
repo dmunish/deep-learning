@@ -266,3 +266,56 @@ def test_output_is_deterministic(bench, tmp_path):
     _, first = _run(bench, tmp_path, [preds], "--breakdown", "degree", "--min-group-diseases", "1")
     _, second = _run(bench, tmp_path, [preds], "--breakdown", "degree", "--min-group-diseases", "1")
     assert first == second and first
+
+
+# ---- DEC-015 part 2: with / without flagged pairs
+
+
+def test_flagged_pairs_reads_the_chosen_column():
+    flags = pl.DataFrame(
+        {
+            "disease_id": ["X0", "X1", "X2"],
+            "drug_id": ["a", "b", "c"],
+            "has_path": [True, True, False],
+            "path_after_mask": [True, False, False],
+        }
+    )
+    assert eval_run.flagged_pairs(flags) == {("X0", "a")}
+    assert eval_run.flagged_pairs(flags, "has_path") == {("X0", "a"), ("X1", "b")}
+    with pytest.raises(ValueError):
+        eval_run.flagged_pairs(flags, "nope")
+
+
+def test_drop_flagged_removes_pairs_from_sets_and_matched_pairs():
+    ben = {"X0": {"b1", "b2"}, "X1": {"b3"}}
+    har = {"X0": {"h1"}, "X1": {"h2"}}
+    mat = {"X0": [("b1", "h1"), ("b2", "h1")], "X1": [("b3", "h2")]}
+    b, h, m = eval_run.drop_flagged(ben, har, mat, {("X0", "h1"), ("X1", "b3")})
+    assert b == {"X0": {"b1", "b2"}, "X1": set()}
+    assert h == {"X0": set(), "X1": {"h2"}}
+    assert m == {}  # every pair has a flagged side
+    b, h, m = eval_run.drop_flagged(ben, har, mat, {("X0", "b2")})
+    assert m == {"X0": [("b1", "h1")], "X1": [("b3", "h2")]}
+    assert eval_run.drop_flagged(ben, har, None, {("X0", "b2")})[2] is None
+    assert ben["X0"] == {"b1", "b2"}  # inputs untouched
+
+
+def test_exclude_flagged_cli_removes_the_disease_and_prediction_rows(bench, tmp_path):
+    preds = _write_preds(tmp_path / "p.jsonl", _perfect)
+    rc, base = _run(bench, tmp_path, [preds])
+    assert rc == 0
+    n_all = int(next(r for r in base if r["breakdown"] == "overall" and r["metric"] == "polarity_auroc")["n_eligible_diseases"])
+    # flag every Tier 1 harm drug of disease X0
+    harm1 = [("X0", _harm1(0))]
+    flags = pl.DataFrame(
+        {"disease_id": [d for d, _ in harm1], "drug_id": [g for _, g in harm1],
+         "path_after_mask": [True], "has_path": [True]}
+    )
+    fp = tmp_path / "flags.parquet"
+    flags.write_parquet(fp)
+    rc, ex = _run(bench, tmp_path, [preds], "--exclude-flagged", str(fp))
+    assert rc == 0
+    n_ex = int(next(r for r in ex if r["breakdown"] == "overall" and r["metric"] == "polarity_auroc")["n_eligible_diseases"])
+    assert n_ex == n_all - 1
+    rc, _ = _run(bench, tmp_path, [preds], "--exclude-flagged", str(fp), "--flag-column", "nope")
+    assert rc == 1

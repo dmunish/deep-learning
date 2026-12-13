@@ -19,3 +19,4 @@ tqdm>=4.66.0
 # LLM Inference (M2b / M11)
 # Local 4-bit Qwen3-8B served via Ollama >= 0.32.0 (native CUDA + logprobs API)
 # or HuggingFace transformers + bitsandbytes / llama-cpp-python
+matplotlib>=3.8
