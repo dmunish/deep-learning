@@ -140,7 +140,7 @@
 
 #set text(size: 18.5pt)
 + *Evaluation.* Benchmarks report *Hits\@10*: do known treatments appear in the top 10? It never checks what _harmful_ drugs sit beside them.
-+ *Models.* Heuristics @guney2016, plain embeddings @bordes2013 @sun2019 and single-score graph networks do not model sign. Even an LLM got *worse* with graph context on one disease: AUROC 0.807 #sym.arrow.r 0.562 (Parkinson's, 90 drugs) @lam2026.
++ *Models.* Heuristics @guney2016, plain embeddings @bordes2013 @sun2019 and single-score graph networks do not model sign. Even an LLM's drug ranking got *worse* with an association-only graph for Parkinson's disease @lam2026.
 + *Scale and leakage.* Pretrained systems such as TxGNN @huang2024 saw the public graph in training, and harm has not been audited across hundreds of diseases.
 
 #v(6pt)
@@ -324,7 +324,7 @@
   ],
   [
     *Next*
-    - Soften the harm-aware trade-off (fewer hard negatives, longer training), more seeds.
+    - Future work: tune the harm-aware trade-off (fewer hard negatives, longer training, more seeds).
     - Language-model arm: more models and prompts; separate what the LLM already knows from what the graph adds.
     - A post-hoc *conformal safety filter* @angelopoulos2024 with a guarantee on Harm\@10.
     - Clinician review of harm sets.
@@ -351,7 +351,7 @@
 #set text(size: 17pt)
 - Zero-shot already separates benefit from harm well above chance.
 - *Signed* context scores highest, but the gain is small against the uncertainty (next slide).
-- *Undirected* context did _not_ hurt: we do not reproduce the single-disease drop @lam2026.
+- *Undirected* context did _not_ hurt in our probe (a different setting from the single-disease study @lam2026).
 - *Random text* of the same length is clearly worse: extra tokens alone can hurt.
 
 = Same pairs, every system
