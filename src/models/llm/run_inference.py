@@ -25,10 +25,10 @@ import polars as pl
 
 from src.data.io import (
     add_data_dir_arg,
+    extract_disease_areas,
     load_edges,
     load_matched_pairs,
     load_nodes,
-    parse_properties,
     resolve_data_paths,
     resolve_targets,
 )
@@ -49,13 +49,8 @@ def sample_stratified_diseases(
     if n_diseases <= 0 or len(unique_dis) <= n_diseases:
         return unique_dis
 
-    area_by_dis: dict[str, str] = {}
-    target_set = set(unique_dis)
-    for row in nodes_df.filter(pl.col("id").is_in(list(target_set))).select(["id", "properties"]).iter_rows():
-        props = parse_properties(row[1])
-        areas = props.get("therapeutic_areas")
-        primary = str(areas[0]) if isinstance(areas, list) and areas else "unknown"
-        area_by_dis[str(row[0])] = primary
+    areas_map = extract_disease_areas(nodes_df, unique_dis, default_area="unknown")
+    area_by_dis = {dis_id: areas[0] for dis_id, areas in areas_map.items()}
 
     groups: dict[str, list[str]] = defaultdict(list)
     for dis_id in unique_dis:
@@ -125,8 +120,8 @@ def run_regime_inference(
             prompt = serializer.build_prompt(drug_id=drg_id, disease_id=dis_id, regime=regime)
             res = scorer.score_prompt(
                 prompt=prompt,
-                drug_name=serializer._name(drg_id),
-                disease_name=serializer._name(dis_id),
+                drug_name=serializer.node_name(drg_id),
+                disease_name=serializer.node_name(dis_id),
             )
             record = {
                 "disease_id": dis_id,

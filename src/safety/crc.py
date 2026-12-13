@@ -28,18 +28,20 @@ import polars as pl
 
 from src.data.io import (
     add_data_dir_arg,
+    extract_disease_areas,
     load_edges,
     load_nodes,
     load_sets,
     load_splits,
+    node_degrees_from_edges,
     parse_properties,
     resolve_data_paths,
+    split_pool,
 )
-from src.data.target_loader import extract_targets_from_records
+from src.data.target_loader import extract_targets_from_records, group_sets_by_disease
 from src.data.taxonomy import DEFAULT_GENERIC_PHENOTYPES
 from src.eval.metrics import harm_at_k, hits_at_k, rank_drugs
-from src.eval.run import split_pool
-from src.eval.validate_predictions import validate_file
+from src.eval.validate_predictions import load_validated_predictions
 
 POSITIVE_GEN_RELATIONS = frozenset(
     {"AGONIST", "PARTIAL_AGONIST", "ACTIVATOR", "POSITIVE_ALLOSTERIC_MODULATOR", "POSITIVE_MODULATOR", "OPENER"}
@@ -338,32 +340,7 @@ def _load_sets(
     tier: int,
     pool: set[str] | None = None,
 ) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    df = load_sets(sets_path)
-    b_map: dict[str, set[str]] = defaultdict(set)
-    h_map: dict[str, set[str]] = defaultdict(set)
-    for row in df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
-        dis_id, drg_id, lbl, t = str(row[0]), str(row[1]), str(row[2]), int(row[3])
-        if pool is not None and drg_id not in pool:
-            continue
-        if lbl == "benefit":
-            b_map[dis_id].add(drg_id)
-        elif lbl == "harm" and t == tier:
-            h_map[dis_id].add(drg_id)
-    return b_map, h_map
-
-
-def _disease_degrees(edges_df: pl.DataFrame, diseases: set[str]) -> dict[str, int]:
-    """Total degree per disease in ``train_subgraph/edges.parquet``."""
-    e = edges_df.select(["from", "to", "label"])
-    out = (
-        e.filter(pl.col("label").str.starts_with("DIS-"))
-        .select(pl.col("from").alias("node"))
-        .vstack(e.filter(pl.col("label").str.ends_with("-DIS")).select(pl.col("to").alias("node")))
-        .group_by("node")
-        .len()
-    )
-    counts = {str(n): int(c) for n, c in out.iter_rows()}
-    return {d: counts.get(d, 0) for d in diseases}
+    return group_sets_by_disease(load_sets(sets_path), pool=pool, harm_tiers=(tier,))
 
 
 def extract_disease_groups(
@@ -373,18 +350,11 @@ def extract_disease_groups(
 ) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     """Build ``(coarse_areas, fine_groups)`` disease mappings for Mondrian CRC."""
     target_set = {str(d) for d in diseases}
-    areas_by_dis: dict[str, list[str]] = {}
-    for nid, raw_props in nodes_df.filter(pl.col("label") == "DIS").select(["id", "properties"]).iter_rows():
-        dis_id = str(nid)
-        if dis_id not in target_set:
-            continue
-        ta = parse_properties(raw_props).get("therapeutic_areas")
-        areas_by_dis[dis_id] = sorted({str(a) for a in ta}) if isinstance(ta, list) and ta else ["unknown"]
-
-    for dis_id in target_set:
-        areas_by_dis.setdefault(dis_id, ["unknown"])
-
-    degrees = _disease_degrees(edges_df, target_set)
+    areas_by_dis = {
+        dis_id: sorted(set(areas))
+        for dis_id, areas in extract_disease_areas(nodes_df, target_set, default_area="unknown").items()
+    }
+    degrees = node_degrees_from_edges(edges_df, target_set, label_prefix="DIS")
     deg_vals = np.array([degrees.get(d, 0) for d in sorted(target_set)], dtype=np.float64) if target_set else np.array([])
     cut1, cut2 = np.quantile(deg_vals, [1 / 3, 2 / 3]) if len(deg_vals) > 0 else (0.0, 0.0)
 
@@ -471,13 +441,7 @@ def run_mondrian_crc(
 
 
 def _load_and_validate_preds(pred_paths: Sequence[Path]) -> pl.DataFrame:
-    frames: list[pl.DataFrame] = []
-    for p in pred_paths:
-        errs, _ = validate_file(p, candidate_pool=None, strict_pool=False)
-        if errs:
-            raise ValueError(f"Prediction file '{p}' failed M3 schema validation: {errs[:5]}")
-        frames.append(pl.read_ndjson(p))
-    return pl.concat(frames, how="vertical_relaxed") if len(frames) > 1 else frames[0]
+    return load_validated_predictions(pred_paths, error_label="M3 schema validation")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -629,4 +593,4 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

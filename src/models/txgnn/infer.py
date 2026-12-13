@@ -181,7 +181,7 @@ def export_and_report_coverage(
     return combined
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Export TxGNN predictions to M3 JSONL (M9).")
     add_data_dir_arg(parser)
     parser.add_argument("--eval-pkl", type=Path, required=True, help="Path to full_graph_split1_eval.pkl")
@@ -216,7 +216,7 @@ def main() -> None:
         action="store_true",
         help="Skip dropping `wrong` rows from M9 review CSVs.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     id_map_csv = args.id_map or resolve_data_paths(args.data_dir).id_map
     try:
@@ -244,7 +244,8 @@ def main() -> None:
         stream=args.stream,
     )
     print(json.dumps(summary, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

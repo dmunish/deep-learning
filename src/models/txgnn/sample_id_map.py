@@ -245,7 +245,7 @@ def compute_test_pool_coverage(
     }
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sample PrimeKG<->OptimusKG ID map for A's M9 check.")
     parser.add_argument("--id-map", type=Path, default=Path("data/id_map_primekg_optimuskg.csv"))
     parser.add_argument("--out-sample", type=Path, default=Path("docs/id_map_check.csv"))
@@ -257,7 +257,7 @@ def main() -> None:
     parser.add_argument("--summarize-review", type=Path, default=None, help="Primary M9 review CSV (e.g., docs/id_map_check.csv).")
     parser.add_argument("--fallback-review", type=Path, default=None, help="Optional provisional review CSV overridden by primary.")
     parser.add_argument("--out-review-summary", type=Path, default=None, help="Optional JSON path for merged M9 review summary.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.summarize_review is not None or args.fallback_review is not None:
         _, _, summary = load_review_verdicts(args.summarize_review, args.fallback_review)
@@ -266,7 +266,7 @@ def main() -> None:
             args.out_review_summary.parent.mkdir(parents=True, exist_ok=True)
             args.out_review_summary.write_text(payload, encoding="utf-8")
         print(payload)
-        return
+        return 0
 
     rows = load_id_map_rows(args.id_map)
     dups = validate_id_map_uniqueness(rows)
@@ -286,7 +286,8 @@ def main() -> None:
         cov = compute_test_pool_coverage(rows, dis_list, drg_list)
         args.out_coverage.parent.mkdir(parents=True, exist_ok=True)
         args.out_coverage.write_text(json.dumps(cov, indent=2), encoding="utf-8")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
