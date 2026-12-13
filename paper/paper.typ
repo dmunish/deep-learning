@@ -259,7 +259,7 @@ that expected Harm@10 stays below alpha in {0.20, 0.10, 0.05}; report Hits@10 re
 --------------------------------------------------------------------------------------------- */
 
 = Limitations <sec:limits>
-- *Ground truth is incomplete.* A missing harm edge does not mean a drug is safe, so Harm\@k is a lower bound. Some contraindications are conditional on dose or patient group. Clinical validation of our harm sets is still provisional and AI-assisted, not yet expert reviewed.
+- *Ground truth is incomplete.* A missing harm edge does not mean a drug is safe, so Harm\@k is a lower bound. Some contraindications are conditional on dose or patient group. Our harm sets have *not* been clinically validated by an expert; the Tier 1 labels are database contraindication flags, and we only ran AI-assisted plausibility checks, which we do not present as expert review.
 - *Partial coverage.* Embeddings score 58% of candidate drugs and TxGNN 48%; a different drug set could change the rankings.
 - *TxGNN is contaminated.* It was pretrained on PrimeKG, whose edges overlap with ours, so we report it as a reference.
 - *Single seed and short training.* Embedding runs use one seed and 20 epochs with loss still falling; intervals reflect disease sampling, not training variance.

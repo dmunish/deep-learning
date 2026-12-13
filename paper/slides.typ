@@ -319,7 +319,7 @@
     - Single seed, 20 epochs; loss still falling.
     - Embeddings score 58% of drugs, TxGNN 48%.
     - TxGNN is contaminated by PrimeKG pretraining.
-    - Harm labels are incomplete; clinical validation is still provisional.
+    - Harm labels are incomplete and *not clinically validated* (database flags only).
     - Hard-negative fraction not tuned.
   ],
   [
