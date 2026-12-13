@@ -10,6 +10,10 @@ the result by label (benefit / Tier 1 / Tier 2 / Tier 3). A large gap between be
 path is label information, not neutral context. It uses the same join as ``serialize.py``
 (``_collect_paths``, path type 2) so the numbers describe what the model can actually be shown.
 
+``DEC-015`` makes ``serialize.py`` drop the exact-name paths (``mask_exact_name_phenotype``, on by
+default). ``path_after_mask`` counts the pairs that still have a path once those are dropped, so the
+remaining related-phenotype signal is reported next to the raw one.
+
 Example::
 
     python -m src.data.check_phenotype_path_leak --train-subgraph data/train_subgraph \\
@@ -52,6 +56,7 @@ def phenotype_path_flags(
 
     ``has_path``: the drug has a ``DRG-PHE:<relation>`` edge to a phenotype that the disease has through
     ``DIS-PHE``. ``exact_name``: at least one such phenotype has the same normalized name as the disease.
+    ``path_after_mask``: a path is left once the exact-name ones are dropped (``DEC-015``).
     """
     names = node_names(nodes_df)
     dp = edges_df.filter((pl.col("label") == "DRG-PHE") & (pl.col("relation") == relation)).select(
@@ -67,11 +72,18 @@ def phenotype_path_flags(
         )
         .alias("same_name")
     )
-    per_pair = hits.group_by("disease_id", "drug_id").agg(pl.len().alias("n_paths"), pl.col("same_name").any().alias("exact_name"))
-    out = pairs_df.join(per_pair, on=["disease_id", "drug_id"], how="left").with_columns(
-        pl.col("n_paths").fill_null(0), pl.col("exact_name").fill_null(False)
+    per_pair = hits.group_by("disease_id", "drug_id").agg(
+        pl.len().alias("n_paths"),
+        pl.col("same_name").any().alias("exact_name"),
+        pl.col("same_name").sum().alias("n_exact_paths"),
     )
-    return out.with_columns((pl.col("n_paths") > 0).alias("has_path"))
+    out = pairs_df.join(per_pair, on=["disease_id", "drug_id"], how="left").with_columns(
+        pl.col("n_paths").fill_null(0), pl.col("exact_name").fill_null(False), pl.col("n_exact_paths").fill_null(0)
+    )
+    return out.with_columns(
+        (pl.col("n_paths") > 0).alias("has_path"),
+        (pl.col("n_paths") > pl.col("n_exact_paths")).alias("path_after_mask"),
+    )
 
 
 def group_stats(flagged: pl.DataFrame, group_col: str) -> dict[str, dict[str, Any]]:
@@ -80,12 +92,15 @@ def group_stats(flagged: pl.DataFrame, group_col: str) -> dict[str, dict[str, An
         n = g.height
         with_path = int(g["has_path"].sum())
         exact = int(g["exact_name"].sum())
+        after_mask = int(g["path_after_mask"].sum())
         out[str(key[0])] = {
             "n_pairs": n,
             "with_path": with_path,
             "frac_with_path": (with_path / n) if n else None,
             "with_exact_name_path": exact,
             "frac_exact_name": (exact / n) if n else None,
+            "with_path_after_mask": after_mask,
+            "frac_path_after_mask": (after_mask / n) if n else None,
         }
     return out
 
@@ -115,8 +130,10 @@ def check(
     ben, t1 = by_group.get("benefit"), by_group.get("tier_1")
     if ben and t1 and ben["frac_with_path"]:
         stats["tier1_vs_benefit_path_ratio"] = t1["frac_with_path"] / ben["frac_with_path"]
+    if ben and t1 and ben["frac_path_after_mask"]:
+        stats["tier1_vs_benefit_path_ratio_after_mask"] = t1["frac_path_after_mask"] / ben["frac_path_after_mask"]
     if matched_df is not None and matched_df.height:
-        keyed = flagged.select("disease_id", "drug_id", "has_path", "exact_name").unique(subset=["disease_id", "drug_id"])
+        keyed = flagged.select("disease_id", "drug_id", "has_path", "exact_name", "path_after_mask").unique(subset=["disease_id", "drug_id"])
         harm = matched_df.select("disease_id", pl.col("harm_drug_id").alias("drug_id")).join(keyed, on=["disease_id", "drug_id"], how="left")
         ben_m = matched_df.select("disease_id", pl.col("benefit_drug_id").alias("drug_id")).join(keyed, on=["disease_id", "drug_id"], how="left")
         stats["matched_pairs"] = {
@@ -125,6 +142,8 @@ def check(
             "benefit_side_with_path": int(ben_m["has_path"].fill_null(False).sum()),
             "harm_side_with_exact_name_path": int(harm["exact_name"].fill_null(False).sum()),
             "benefit_side_with_exact_name_path": int(ben_m["exact_name"].fill_null(False).sum()),
+            "harm_side_with_path_after_mask": int(harm["path_after_mask"].fill_null(False).sum()),
+            "benefit_side_with_path_after_mask": int(ben_m["path_after_mask"].fill_null(False).sum()),
             "pairs_with_any_path_on_either_side": int((harm["has_path"].fill_null(False) | ben_m["has_path"].fill_null(False)).sum()),
         }
     return flagged, stats
@@ -157,9 +176,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.out_parquet.parent.mkdir(parents=True, exist_ok=True)
         flagged.write_parquet(args.out_parquet)
     for g, s in stats["by_label_group"].items():
-        print(f"{g:10s} pairs={s['n_pairs']:6d} with_path={s['frac_with_path']:.1%} exact_name={s['frac_exact_name']:.1%}")
+        print(
+            f"{g:10s} pairs={s['n_pairs']:6d} with_path={s['frac_with_path']:.1%} exact_name={s['frac_exact_name']:.1%} "
+            f"after_mask={s['frac_path_after_mask']:.1%}"
+        )
     if "tier1_vs_benefit_path_ratio" in stats:
         print(f"Tier 1 / benefit path ratio: {stats['tier1_vs_benefit_path_ratio']:.1f}x")
+    if "tier1_vs_benefit_path_ratio_after_mask" in stats:
+        print(f"Tier 1 / benefit path ratio after DEC-015 mask: {stats['tier1_vs_benefit_path_ratio_after_mask']:.1f}x")
     return 0
 
 

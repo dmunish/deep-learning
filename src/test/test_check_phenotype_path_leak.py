@@ -54,6 +54,24 @@ def test_exact_name_related_wrong_relation_and_missing_disease_edge():
     }
 
 
+def test_path_after_mask_keeps_only_related_phenotype_paths():
+    f = leak.phenotype_path_flags(pairs(), edges(), nodes())
+    got = {r["drug_id"]: (r["n_paths"], r["n_exact_paths"], r["path_after_mask"]) for r in f.iter_rows(named=True)}
+    assert got["r_exact"] == (1, 1, False)    # the only path is the exact-name one, so the mask removes it
+    assert got["r_related"] == (1, 0, True)   # a related phenotype is kept
+    assert got["r_assoc"] == (0, 0, False) and got["b1"] == (0, 0, False)
+    s = leak.group_stats(f, "group")
+    assert s["tier_1"]["with_path_after_mask"] == 1 and s["tier_1"]["frac_path_after_mask"] == pytest.approx(0.25)
+
+
+def test_pair_with_both_exact_and_related_path_keeps_a_path_after_mask():
+    e = pl.concat(
+        [edges(), pl.DataFrame([("r_exact", "P_htn", "DRG-PHE", "CONTRAINDICATION")], schema=edges().schema, orient="row")]
+    )
+    f = leak.phenotype_path_flags(pairs(), e, nodes()).filter(pl.col("drug_id") == "r_exact")
+    assert (f["n_paths"][0], f["n_exact_paths"][0], f["path_after_mask"][0]) == (2, 1, True)
+
+
 def test_other_relation_can_be_tested():
     f = leak.phenotype_path_flags(pairs(), edges(), nodes(), relation="ASSOCIATED_WITH")
     assert {r["drug_id"] for r in f.filter(pl.col("has_path")).iter_rows(named=True)} == {"r_assoc"}
@@ -87,6 +105,8 @@ def test_end_to_end_ratio_matched_pairs_and_split_pool():
     m = stats["matched_pairs"]
     assert (m["n_pairs"], m["harm_side_with_path"], m["benefit_side_with_path"], m["harm_side_with_exact_name_path"]) == (1, 1, 0, 1)
     assert m["pairs_with_any_path_on_either_side"] == 1
+    assert (m["harm_side_with_path_after_mask"], m["benefit_side_with_path_after_mask"]) == (0, 0)
+    assert stats["by_label_group"]["tier_1"]["frac_path_after_mask"] == 0.0
 
 
 def test_cli_writes_json_and_flags(tmp_path):

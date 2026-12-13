@@ -10,6 +10,12 @@ Leakage guarantees:
   `DRG-GEN`, `DIS-GEN`, `DRG-PHE`, and `DIS-PHE` edges using a fixed seed (`42`).
 - `RandomText` produces length-matched, graph-like irrelevant filler text matching
   each pair's `undirected` context character length (control for token count effects).
+- DEC-015: a `drug -> phenotype <- disease` path is dropped when the phenotype has the same
+  normalized name as the queried disease (`mask_exact_name_phenotype`, on by default). With
+  `DEC-013` keeping `DRG-PHE:CONTRAINDICATION` on held-out drugs, such a path would restate the
+  Tier 1 label itself. The rule looks only at names, never at the label of the pair, and applies to
+  every regime, so `Undirected`, `Signed`, `Shuffled` and `RandomText` stay comparable.
+  Related phenotypes (for example "Parkinsonism" for "Parkinson disease") are kept.
 """
 
 from __future__ import annotations
@@ -17,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import random
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,6 +50,11 @@ _RANDOM_TOPICS = (
 )
 
 
+def _normalize_name(name: str) -> str:
+    """Lowercase and collapse non-alphanumerics (same rule as `check_phenotype_path_leak.normalize_name`)."""
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
 @dataclass(frozen=True)
 class _NeighborEdge:
     neighbor_id: str
@@ -61,10 +73,14 @@ class KGContextSerializer:
         seed: int = 42,
         include_drg_phe_contra: bool = True,
         include_drg_drg: bool = True,
+        mask_exact_name_phenotype: bool = True,
     ) -> None:
         self.seed = seed
         self.include_drg_phe_contra = include_drg_phe_contra
         self.include_drg_drg = include_drg_drg
+        # DEC-015: drop drug -> phenotype <- disease paths whose phenotype is named like the disease.
+        self.mask_exact_name_phenotype = mask_exact_name_phenotype
+        self._normalized_names: dict[str, str] = {}
         self.node_names: dict[str, str] = {}
         self.node_labels: dict[str, str] = {}
         self.drug_safety: dict[str, dict[str, bool]] = {}
@@ -155,6 +171,14 @@ class KGContextSerializer:
     def _name(self, node_id: str) -> str:
         return self.node_names.get(node_id, node_id)
 
+    def _same_name(self, node_a: str, node_b: str) -> bool:
+        """True when both nodes have a non-empty normalized name and the names are equal."""
+        norm = self._normalized_names
+        for nid in (node_a, node_b):
+            if nid not in norm:
+                norm[nid] = _normalize_name(self.node_names.get(nid, ""))
+        return norm[node_a] != "" and norm[node_a] == norm[node_b]
+
     def _collect_paths(
         self,
         drug_id: str,
@@ -193,6 +217,8 @@ class KGContextSerializer:
             e2 = dis_phe_map.get(e1.neighbor_id)
             if e2 is None:
                 continue
+            if self.mask_exact_name_phenotype and self._same_name(e1.neighbor_id, disease_id):
+                continue  # DEC-015: the path would restate the DRG-DIS label (phenotype *is* the disease)
             phe_name = self._name(e1.neighbor_id)
             score = 1.5
             if signed:
@@ -374,6 +400,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--n-examples", type=int, default=5)
     p.add_argument("--no-drg-phe-contra", action="store_true")
     p.add_argument("--no-drg-drg", action="store_true")
+    p.add_argument(
+        "--no-mask-exact-name",
+        action="store_true",
+        help="DEC-015 ablation: keep drug-phenotype-disease paths whose phenotype is named like the disease.",
+    )
     p.add_argument("--out-md", type=Path, default=Path("results/prompt_examples.md"))
     args = p.parse_args(argv)
 
@@ -386,6 +417,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=42,
         include_drg_phe_contra=not args.no_drg_phe_contra,
         include_drg_drg=not args.no_drg_drg,
+        mask_exact_name_phenotype=not args.no_mask_exact_name,
     )
 
     pair_specs: list[tuple[str, str, str]] = []

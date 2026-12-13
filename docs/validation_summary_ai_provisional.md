@@ -95,3 +95,27 @@ Sections 1 to 6 describe the **first run** of `M4b` (every `DRG-GEN` edge counte
 * By shared-gene count (the sample stratum equals the new count for all 23): 2 genes 6 of 6 decided, 3-4 genes 1 of 4, 5+ genes 7 of 7. The 3-4 group is small (4 decided pairs) and its 3 wrong pairs are links with no clinical rationale (haloperidol and spinal cord cancer, dronedarone and autism, quinidine and polio), which `DEC-014` does not remove. The 70% rule still picks `2`, so `DEC-009` is kept at 2. This is a limit of Tier 2 to state in the paper: a generic disease-gene association can link a flagged drug to a disease with no mechanistic story.
 * Evidence files: `results/tier2_target_audit.json` (before), `results/tier2_target_audit_post_dec014.json` (after: 0 pairs without a pharmacological gene), `results/set_stats.csv`, `results/gate2_manifest.json`.
 
+## 9. After the `DEC-015` mask (2026-12-13)
+
+`src/models/llm/serialize.py` now drops a `drug -> phenotype <- disease` path when the phenotype has the same normalized name as the queried disease (`mask_exact_name_phenotype`, on by default; `--no-mask-exact-name` turns it off). The rule looks only at names, never at the pair's label, and applies to every relation and every regime. Related phenotypes are kept.
+
+| Pair group | Path before the mask | Path after the mask | Signed contexts changed |
+|---|---:|---:|---:|
+| Benefit | 1.0% | 1.0% | 1 of 11,013 |
+| Tier 1 | 11.5% | 4.6% | 206 of 2,495 |
+| Tier 2 | 0.9% | 0.9% | 1 of 6,484 |
+| Tier 3 | 1.9% | 1.9% | 0 of 212 |
+
+The Tier 1 to benefit ratio falls from **12.1x** to **4.8x**. On the matched pairs the harm drug keeps a path in 87 of 1,556 cases (was 254) and the benefit drug in 14. The mask empties 5 Tier 1 contexts. The serializer and the leak checker agree on all 20,204 test pairs (`results/dec015_mask_effect.json`).
+
+What is left is a **real asymmetry, not a bug**: a drug contraindicated for "Parkinsonism" and a disease that shows Parkinsonism is genuine clinical evidence, and it is also correlated with the label. A should judge whether those related-phenotype paths are acceptable context for `KG-Signed`, and the paper should report Tier 1 with and without the pairs that still have such a path. Tier 2 stays circular for `KG-Signed` because the withdrawn and black-box flags it prints are the Tier 2 definition; this is not fixed by the mask.
+
+## 10. Literature pass (2026-12-13)
+
+`docs/literature_evidence_ai_provisional.csv` and `.md` attach sources (openFDA labels, PubMed, ChEMBL, OLS4, PubChem) to the rows above. They are AI-generated evidence for A to review, not A's validation. Of 158 rows, 7 Tier 2 rows are no longer in sets v1; of the other 151, 129 are supported or partly supported, 3 are contradicted and 19 have no usable source.
+
+Three things change how the numbers above should be read:
+
+1. **Tier 2 precision of 82% is plausibility under the Tier 2 rubric, not proof of disease-specific harm.** The literature pass verified the safety flag for 21 of the 23 surviving Tier 2 pairs, but found disease-specific harm evidence for only 2 (promethazine and asthma, from the label; flunitrazepam and delirium, class-level). Describe Tier 2 as "safety-flagged drug that shares pharmacological targets with a benefit drug", not as contraindication.
+2. **The three wrong Tier 2 pairs are gene-overlap artefacts.** Haloperidol and spinal cord cancer, dronedarone and autism, quinidine and poliomyelitis: no source links the drug to the disease, and each "benefit" drug they share targets with is supportive care or a gene-association edge. Treat them as label errors or keep them as a proximity stress test; that is A's and B's call.
+3. **Two Tier 1 edges contradict the draft.** No single-ingredient label for metformin lists pancreatitis, and none for ipratropium lists hyperthyroidism; both warnings appear only on combination labels (sitagliptin and metformin; ipratropium and albuterol). Both KG edges have `DRUG_CENTRAL` as their only source (checked in `drug_centric_subgraph`). Whether DrugCentral attributes combination-label text to each ingredient is not checked, so this stays a hypothesis.

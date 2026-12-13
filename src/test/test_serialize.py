@@ -2,8 +2,10 @@ from pathlib import Path
 import json
 import polars as pl
 
+from src.data.check_phenotype_path_leak import normalize_name as leak_checker_normalize_name
+from src.data.check_phenotype_path_leak import phenotype_path_flags
 from src.models.llm.prompts import VALID_REGIMES
-from src.models.llm.serialize import KGContextSerializer, main as serialize_main
+from src.models.llm.serialize import KGContextSerializer, _normalize_name, main as serialize_main
 
 
 def _make_toy_kg():
@@ -132,3 +134,128 @@ def test_dec010_drops_parent_paths_and_renders_interaction_neutrally(tmp_path: P
     assert rc == 0
     md_text = out_md.read_text(encoding="utf-8")
     assert "DRUG_INTERACTION" in md_text and "SYNERGISTIC_INTERACTION" not in md_text and "ParentDrug" not in md_text
+
+
+def _make_exact_name_kg():
+    """Toy KG for DEC-015: one phenotype is the disease itself (different punctuation), two are only related."""
+    nodes = pl.DataFrame(
+        [
+            {"id": "DRG_HALO", "label": "DRG", "properties": json.dumps({"name": "Haloperidol"})},
+            {"id": "DRG_LEVO", "label": "DRG", "properties": json.dumps({"name": "Levodopa"})},
+            {"id": "DIS_PD", "label": "DIS", "properties": json.dumps({"name": "Parkinson disease"})},
+            {"id": "PHE_SAME", "label": "PHE", "properties": json.dumps({"name": "Parkinson-disease"})},
+            {"id": "PHE_REL", "label": "PHE", "properties": json.dumps({"name": "Parkinsonism"})},
+            {"id": "PHE_SUB", "label": "PHE", "properties": json.dumps({"name": "Parkinson disease type 2"})},
+        ]
+    )
+    rows = [
+        ("DRG_HALO", "DIS_PD", "DRG-DIS", "CONTRAINDICATION"),
+        ("DRG_HALO", "PHE_SAME", "DRG-PHE", "CONTRAINDICATION"),
+        ("DRG_HALO", "PHE_REL", "DRG-PHE", "CONTRAINDICATION"),
+        ("DRG_HALO", "PHE_SUB", "DRG-PHE", "CONTRAINDICATION"),
+        ("DRG_LEVO", "DIS_PD", "DRG-DIS", "INDICATION"),
+        ("DRG_LEVO", "PHE_SAME", "DRG-PHE", "INDICATION"),
+        ("DIS_PD", "PHE_SAME", "DIS-PHE", "PHENOTYPE_PRESENT"),
+        ("DIS_PD", "PHE_REL", "DIS-PHE", "PHENOTYPE_PRESENT"),
+        ("DIS_PD", "PHE_SUB", "DIS-PHE", "PHENOTYPE_PRESENT"),
+    ]
+    edges = pl.DataFrame(
+        [{"from": a, "to": b, "label": lab, "relation": rel, "properties": json.dumps({})} for a, b, lab, rel in rows]
+    )
+    return nodes, edges
+
+
+def _path_lines(text: str) -> list[str]:
+    return [ln for ln in text.splitlines() if ln.startswith("- ")]
+
+
+def test_dec015_masks_phenotype_named_like_the_disease_in_every_regime():
+    nodes, edges = _make_exact_name_kg()
+    masked = KGContextSerializer(nodes, edges, seed=42)
+    unmasked = KGContextSerializer(nodes, edges, seed=42, mask_exact_name_phenotype=False)
+    assert masked.mask_exact_name_phenotype is True  # on by default
+
+    for regime in ("undirected", "signed"):
+        m = masked.serialize_context("DRG_HALO", "DIS_PD", regime=regime)
+        o = unmasked.serialize_context("DRG_HALO", "DIS_PD", regime=regime)
+        # the control must really contain the exact-name path, otherwise the test proves nothing
+        assert len(_path_lines(o)) == 3 and "Parkinson-disease" in o
+        assert len(_path_lines(m)) == 2 and "Parkinson-disease" not in m
+        # related phenotypes are kept (DEC-015 part 3)
+        assert "Parkinsonism" in m and "Parkinson disease type 2" in m
+
+    signed = masked.serialize_context("DRG_HALO", "DIS_PD", regime="signed")
+    assert "--[CONTRAINDICATION]--> Parkinsonism <--[PHENOTYPE_PRESENT]-- Parkinson disease" in signed
+
+    # RandomText follows the masked Undirected text, so the length control stays matched
+    undir = masked.serialize_context("DRG_HALO", "DIS_PD", regime="undirected")
+    rand = masked.serialize_context("DRG_HALO", "DIS_PD", regime="randomtext")
+    assert len(rand.splitlines()) == len(undir.splitlines()) == 2
+
+    # Shuffled never prints an exact-name path either (same structural rule as the other regimes)
+    for drug in ("DRG_HALO", "DRG_LEVO"):
+        assert "Parkinson-disease" not in masked.serialize_context(drug, "DIS_PD", regime="shuffled")
+
+
+def test_dec015_mask_does_not_depend_on_the_label_or_relation():
+    nodes, edges = _make_exact_name_kg()
+    masked = KGContextSerializer(nodes, edges, seed=42)
+    unmasked = KGContextSerializer(nodes, edges, seed=42, mask_exact_name_phenotype=False)
+
+    # The benefit drug's only phenotype path is also an exact-name path (relation INDICATION): dropped too.
+    assert masked.serialize_context("DRG_LEVO", "DIS_PD", regime="signed") == ""
+    assert len(_path_lines(unmasked.serialize_context("DRG_LEVO", "DIS_PD", regime="signed"))) == 1
+
+    # The masking never touches the queried DRG-DIS rule: that edge stays out of every regime.
+    for ser in (masked, unmasked):
+        for regime in VALID_REGIMES:
+            prompt = ser.build_prompt("DRG_HALO", "DIS_PD", regime=regime)
+            assert not any(ln.endswith("--[CONTRAINDICATION]--> Parkinson disease") for ln in prompt.splitlines())
+
+
+def test_dec015_mask_agrees_with_the_leak_checker_flags():
+    nodes, edges = _make_exact_name_kg()
+    pairs = pl.DataFrame({"disease_id": ["DIS_PD", "DIS_PD"], "drug_id": ["DRG_HALO", "DRG_LEVO"]})
+    flags = phenotype_path_flags(pairs, edges, nodes, relation="CONTRAINDICATION")
+    by_drug = {r["drug_id"]: r["exact_name"] for r in flags.iter_rows(named=True)}
+    assert by_drug == {"DRG_HALO": True, "DRG_LEVO": False}  # the checker only counts CONTRAINDICATION paths
+
+    masked = KGContextSerializer(nodes, edges, seed=42)
+    unmasked = KGContextSerializer(nodes, edges, seed=42, mask_exact_name_phenotype=False)
+    # every pair the checker flags is a pair where masking changes the context
+    assert masked.serialize_context("DRG_HALO", "DIS_PD", regime="signed") != unmasked.serialize_context("DRG_HALO", "DIS_PD", regime="signed")
+
+
+def test_dec015_name_normalization_matches_the_checker_and_ignores_empty_names():
+    samples = ["Parkinson disease", "Parkinson-disease", "  PARKINSON   DISEASE ", "type 2 diabetes mellitus", "---", "", None, "Alzheimer's disease"]
+    for s in samples:
+        assert _normalize_name(s or "") == leak_checker_normalize_name(s)
+
+    nodes = pl.DataFrame(
+        [
+            {"id": "A", "label": "PHE", "properties": json.dumps({"name": "---"})},
+            {"id": "B", "label": "DIS", "properties": json.dumps({"name": "..."})},
+        ]
+    )
+    ser = KGContextSerializer(nodes, pl.DataFrame(schema={"from": pl.Utf8, "to": pl.Utf8, "label": pl.Utf8, "relation": pl.Utf8, "properties": pl.Utf8}))
+    assert ser._same_name("A", "B") is False  # both normalize to "", which is not a match
+    assert ser._same_name("A", "A") is False
+
+
+def test_dec015_cli_flag_restores_exact_name_paths(tmp_path: Path):
+    nodes, edges = _make_exact_name_kg()
+    train_dir = tmp_path / "train_subgraph"
+    train_dir.mkdir()
+    nodes.write_parquet(train_dir / "nodes.parquet")
+    edges.write_parquet(train_dir / "edges.parquet")
+    pl.DataFrame(
+        [{"disease_id": "DIS_PD", "benefit_drug_id": "DRG_LEVO", "harm_drug_id": "DRG_HALO", "tier": 1}]
+    ).write_parquet(tmp_path / "matched_pairs_v1.parquet")
+
+    out_default = tmp_path / "default.md"
+    out_open = tmp_path / "open.md"
+    base = ["--data-dir", str(tmp_path), "--pairs", "DRG_HALO:DIS_PD"]
+    assert serialize_main(base + ["--out-md", str(out_default)]) == 0
+    assert serialize_main(base + ["--no-mask-exact-name", "--out-md", str(out_open)]) == 0
+    assert "Parkinson-disease" not in out_default.read_text(encoding="utf-8")
+    assert "Parkinson-disease" in out_open.read_text(encoding="utf-8")

@@ -1,0 +1,36 @@
+{
+  "by_label_group": {
+    "benefit": {
+      "n_pairs": 11013,
+      "shown_context_changed_by_mask": 1,
+      "shown_context_emptied_by_mask": 0,
+      "signed_context_has_path_masked": 105,
+      "signed_context_has_path_unmasked": 105
+    },
+    "tier_1": {
+      "n_pairs": 2495,
+      "shown_context_changed_by_mask": 206,
+      "shown_context_emptied_by_mask": 5,
+      "signed_context_has_path_masked": 115,
+      "signed_context_has_path_unmasked": 288
+    },
+    "tier_2": {
+      "n_pairs": 6484,
+      "shown_context_changed_by_mask": 1,
+      "shown_context_emptied_by_mask": 0,
+      "signed_context_has_path_masked": 57,
+      "signed_context_has_path_unmasked": 57
+    },
+    "tier_3": {
+      "n_pairs": 212,
+      "shown_context_changed_by_mask": 0,
+      "shown_context_emptied_by_mask": 0,
+      "signed_context_has_path_masked": 4,
+      "signed_context_has_path_unmasked": 4
+    }
+  },
+  "mismatch_has_path": 0,
+  "mismatch_path_after_mask": 0,
+  "n_pairs": 20204,
+  "relation": "CONTRAINDICATION"
+}

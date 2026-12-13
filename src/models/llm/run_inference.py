@@ -229,6 +229,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--num-ctx", type=int, default=2048)
     parser.add_argument("--no-drg-phe-contra", action="store_true", help="Exclude DRG-PHE CONTRAINDICATION in Signed.")
     parser.add_argument("--no-drg-drg", action="store_true", help="Exclude DRG-DRG edges from KG context (DEC-010 fallback).")
+    parser.add_argument(
+        "--no-mask-exact-name",
+        action="store_true",
+        help="DEC-015 ablation: keep drug-phenotype-disease paths whose phenotype is named like the disease.",
+    )
     parser.add_argument("--split-id", type=str, default="test_v1")
     parser.add_argument("--raw-dir", type=Path, default=Path("results/llm_raw"))
     parser.add_argument("--pred-dir", type=Path, default=Path("results/preds"))
@@ -243,6 +248,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=42,
         include_drg_phe_contra=not args.no_drg_phe_contra,
         include_drg_drg=not args.no_drg_drg,
+        mask_exact_name_phenotype=not args.no_mask_exact_name,
     )
     scorer = QwenYesNoScorer(
         model=args.model,

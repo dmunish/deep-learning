@@ -65,6 +65,10 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `results/phenotype_path_leak.json` | Test pairs with a `drug -CONTRAINDICATION-> phenotype <- disease` path: benefit / Tier 1 / Tier 2 / Tier 3 | `1.0%` / `11.5%` / `0.9%` / `1.9%` | Observed (sets v1, 2026-12-13); `KG-Signed` leak risk (`DEC-015` proposed) |
 | `results/phenotype_path_leak.json` | Test pairs whose phenotype is named exactly like the disease: Tier 1 / benefit / Tier 2 | `8.3%` / `0.0%` / `0.0%` | Observed (2026-12-13) |
 | `results/phenotype_path_leak.json` | Matched pairs with such a path: harm side / benefit side (of `1,556`) | `254` / `14` | Observed (2026-12-13) |
+| `results/phenotype_path_leak.json` | Test pairs with a path left after the `DEC-015` mask: benefit / Tier 1 / Tier 2 / Tier 3 (Tier 1 / benefit `4.8x`) | `1.0% / 4.6% / 0.9% / 1.9%` | Observed (2026-12-13) |
+| `results/phenotype_path_leak.json` | Matched pairs with a path left after the mask: harm side / benefit side | `87` / `14` | Observed (2026-12-13) |
+| `results/dec015_mask_effect.json` | Test pairs whose Signed context the mask changes: Tier 1 / benefit / Tier 2 / Tier 3 | `206 of 2,495 / 1 of 11,013 / 1 of 6,484 / 0 of 212` | Observed (2026-12-13) |
+| `results/dec015_mask_effect.json` | Serializer vs leak-checker mismatches (`has_path`, `path_after_mask`) | `0` / `0` of `20,204` pairs | Observed (2026-12-13) |
 | `results/tier2_target_audit_post_dec014.json` | Tier 2 pairs with no shared pharmacological gene after `DEC-014` / stored `shared_targets` equals the pharmacological count | `0` / `100%` | Observed (sets v1; regression check) |
 | `results/matched_pairs_tier2_stats.json` | Optional Tier 2 matched pairs / diseases with pairs / distinct harm drugs / coverage | `5,261` / `582` / `107` / `85.4%` | Observed (not part of the `M11` budget) |
 | `results/gate2_manifest.json` | Frozen v1 files (rows): sets / splits / Tier 1 pairs / `train_subgraph` edges | `105,433` / `17,747` / `1,556` / `2,855,711` | Observed (2026-12-13); SHA-256 of each file is in the manifest |
