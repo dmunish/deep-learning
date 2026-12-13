@@ -1,7 +1,8 @@
 """Export TxGNN predictions from `full_graph_split1_eval.pkl` in M3 JSONL format (M9).
 
 Omits unmapped `(disease_id, drug_id)` pairs per `docs/prediction_schema.md` and logs
-coverage statistics. Note: `TxGNNExplorer` weights were pretrained on full PrimeKG
+coverage statistics. `--stream` reads only the wanted diseases (see `stream_pickle.py`) because a
+plain `pickle.load` of the 3.65 GiB file needs about 14 GiB of RAM. Note: `TxGNNExplorer` weights were pretrained on full PrimeKG
 (documented leakage caveat in `docs/feasibility.md` and `project.md` M9 Step 4).
 """
 
@@ -116,8 +117,12 @@ def export_and_report_coverage(
     model_name: str = "txgnn_explorer_full_graph",
     review_csv: Path | None = None,
     fallback_review_csv: Path | None = None,
+    stream: bool = False,
 ) -> dict[str, Any]:
-    """Export TxGNN predictions, validate JSONL schema, and optionally write test-pool coverage JSON."""
+    """Export TxGNN predictions, validate JSONL schema, and optionally write test-pool coverage JSON.
+
+    With `stream=True` the pickle is not loaded whole: only the mapped test diseases are decoded.
+    """
     rows = load_id_map_rows(id_map_csv)
     dups = validate_id_map_uniqueness(rows)
     if dups:
@@ -133,9 +138,22 @@ def export_and_report_coverage(
 
     dis_map, drg_map = _rows_to_id_dicts(rows)
 
-    with eval_pkl_path.open("rb") as fh:
-        payload = pickle.load(fh)
-    preds = payload["prediction"] if isinstance(payload, dict) and "prediction" in payload else payload
+    stream_stats: dict[str, Any] | None = None
+    if stream:
+        from src.models.txgnn.stream_pickle import _print_progress, load_prediction_subset
+
+        wanted = {dis_map[d] for d in diseases if d in dis_map}
+        preds, stream_stats = load_prediction_subset(eval_pkl_path, wanted, progress=_print_progress)
+        if stream_stats["wanted_missing"]:
+            print(
+                f"WARNING: {stream_stats['wanted_missing']} of {stream_stats['wanted']} mapped PrimeKG diseases "
+                "were not found in the pickle.",
+                flush=True,
+            )
+    else:
+        with eval_pkl_path.open("rb") as fh:
+            payload = pickle.load(fh)
+        preds = payload["prediction"] if isinstance(payload, dict) and "prediction" in payload else payload
 
     export_stats = export_txgnn_predictions(
         predictions_by_prime_pair=preds,
@@ -155,6 +173,8 @@ def export_and_report_coverage(
     combined: dict[str, Any] = {**pool_cov, **export_stats}
     if review_summary is not None:
         combined["review_summary"] = review_summary
+    if stream_stats is not None:
+        combined["stream"] = stream_stats
     if out_coverage_json is not None:
         out_coverage_json.parent.mkdir(parents=True, exist_ok=True)
         out_coverage_json.write_text(json.dumps(combined, indent=2), encoding="utf-8")
@@ -187,6 +207,11 @@ def main() -> None:
         help="Optional provisional M9 review CSV used when primary verdicts are blank.",
     )
     parser.add_argument(
+        "--stream",
+        action="store_true",
+        help="Decode only the mapped test diseases instead of loading the whole pickle (needs about 1 GB of RAM, not 14 GiB).",
+    )
+    parser.add_argument(
         "--no-review-filter",
         action="store_true",
         help="Skip dropping `wrong` rows from M9 review CSVs.",
@@ -216,6 +241,7 @@ def main() -> None:
         split_id=args.split_id,
         review_csv=None if args.no_review_filter else args.review_csv,
         fallback_review_csv=None if args.no_review_filter else args.fallback_review_csv,
+        stream=args.stream,
     )
     print(json.dumps(summary, indent=2))
 
