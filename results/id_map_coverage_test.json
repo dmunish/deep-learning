@@ -1,0 +1,24 @@
+{
+  "eligible_test_diseases_total": 187,
+  "eligible_test_diseases_mapped": 156,
+  "eligible_test_diseases_coverage_pct": 83.42,
+  "test_pool_drugs_total": 2423,
+  "test_pool_drugs_mapped": 1165,
+  "test_pool_drugs_coverage_pct": 48.08,
+  "total_diseases": 187,
+  "covered_diseases": 156,
+  "total_candidate_drugs": 2423,
+  "covered_drugs": 1165,
+  "rows_written": 181740,
+  "stream": {
+    "file_bytes": 3831745018,
+    "tail_hits": 34226,
+    "disease_blocks": 17138,
+    "duplicate_disease_keys": 0,
+    "wanted": 155,
+    "wanted_found": 155,
+    "wanted_missing": 0,
+    "drugs_per_disease": 7957,
+    "drug_names_resolved": 7957
+  }
+}
