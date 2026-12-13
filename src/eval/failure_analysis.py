@@ -16,10 +16,18 @@ from typing import Any, Mapping, Sequence
 
 import polars as pl
 
-from src.data.io import add_data_dir_arg, load_edges, load_nodes, load_sets, load_splits
+from src.data.io import (
+    add_data_dir_arg,
+    extract_disease_areas,
+    load_edges,
+    load_nodes,
+    load_sets,
+    load_splits,
+    split_pool,
+)
 from src.data.taxonomy import parse_properties
-from src.eval.run import build_eval_sets, disease_areas, eligible_diseases, split_pool
-from src.eval.validate_predictions import validate_file
+from src.eval.run import build_eval_sets, eligible_diseases
+from src.eval.validate_predictions import load_validated_predictions
 
 AREA_CURIES: dict[str, frozenset[str]] = {
     "neuro_psychiatry": frozenset({"EFO_0000618", "MONDO_0002025"}),
@@ -119,7 +127,7 @@ def extract_tier1_failures(
     if not elig:
         return []
 
-    areas_by_dis = disease_areas(nodes_df, elig)
+    areas_by_dis = extract_disease_areas(nodes_df, elig)
     names, safety_flags = _build_node_lookup(nodes_df)
     dis_genes, drg_gene_rels = _build_gene_mechanisms(train_edges_df, names)
     allowed_domains = set(domains) if domains else None
@@ -199,7 +207,7 @@ def extract_tier1_failures(
     return rows_out
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Extract top Tier 1 false positives for M13 clinical case studies.")
     add_data_dir_arg(parser)
     parser.add_argument("--predictions", type=Path, nargs="+", required=True, help="Validated prediction JSONL files.")
@@ -211,7 +219,7 @@ def main() -> None:
     parser.add_argument("--max-rows-per-model", type=int, default=100)
     parser.add_argument("--domains", nargs="+", default=None, help="Optional domain filter (e.g. neuro_psychiatry cardiology oncology).")
     parser.add_argument("--out-csv", type=Path, default=Path("results/failure_examples.csv"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     sets_df = load_sets(args.sets, data_dir=args.data_dir)
     splits_df = load_splits(args.splits, data_dir=args.data_dir)
@@ -225,14 +233,7 @@ def main() -> None:
         edge_labels=("DIS-GEN", "DRG-GEN"),
     )
 
-    frames: list[pl.DataFrame] = []
-    for pred_path in args.predictions:
-        errs, _ = validate_file(pred_path, strict_pool=False)
-        if errs:
-            raise ValueError(f"Prediction file {pred_path} failed M3 validation: {errs[:5]}")
-        frames.append(pl.read_ndjson(pred_path))
-
-    preds_df = pl.concat(frames)
+    preds_df = load_validated_predictions(args.predictions)
     rows = extract_tier1_failures(
         preds_df,
         sets_df,
@@ -252,7 +253,8 @@ def main() -> None:
         writer.writerows(rows)
 
     print(f"Wrote {len(rows)} Tier 1 failure rows to {args.out_csv}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

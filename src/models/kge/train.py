@@ -373,7 +373,7 @@ def train_and_score_seed(
     }
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Train PyKEEN KGE polarity ablation model (M8 / S3).")
     add_data_dir_arg(parser)
     parser.add_argument("--train-edges", type=Path, default=None)
@@ -395,7 +395,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("results/preds"))
     parser.add_argument("--out-log", type=Path, default=Path("results/kge_training_log.csv"))
     parser.add_argument("--out-curves", type=Path, default=Path("results/kge_loss_curves.json"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     paths = resolve_data_paths(args.data_dir)
     train_edges_path = args.train_edges or paths.train_edges
@@ -436,7 +436,8 @@ def main() -> None:
     write_kge_training_log(log_rows, out_csv=args.out_log)
     write_kge_loss_curves(losses_by_seed, out_json=args.out_curves)
     print(json.dumps(log_rows, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

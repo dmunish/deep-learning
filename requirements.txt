@@ -1,22 +1,25 @@
-# Core Data & Evaluation (Stage 1 - Stage 2)
+# Core Data, Evaluation & Plotting (Stage 1 - Stage 4)
 polars>=1.0.0
 numpy>=1.26.0
 pytest>=8.0.0
 requests>=2.31.0
-
-# Graph Baselines, Splits & Subgraph Processing (Stage 2 - Stage 3)
 pandas>=2.1.0
 scikit-learn>=1.4.0
 tqdm>=4.66.0
-# optimuskg>=0.1.0       # Required when loading raw OptimusKG from Harvard Dataverse
+
+# Optional: Figures (M16) & Paper/Slides Build (paper/)
+matplotlib>=3.8
+# typst>=0.11.0          # Required to compile paper/paper.typ and paper/slides.typ
+
+# Optional: Raw OptimusKG Download & Chemistry-Aware Splits (M1a / M4a / M7)
+# optimuskg>=0.1.0       # Required when fetching raw OptimusKG from Harvard Dataverse
 # rdkit>=2023.9.0        # Required in M7 for Morgan fingerprint Tanimoto clustering
 
-# Deep Learning & Knowledge Graph Embeddings (Stage 3 - M8)
+# Optional: Deep Learning & Knowledge Graph Embeddings (Stage 3 - M8)
 # Install CUDA-matched PyTorch wheel first (e.g. --index-url https://download.pytorch.org/whl/cu124):
 # torch>=2.4.0
 # pykeen>=1.10.2
 
-# LLM Inference (M2b / M11)
+# Optional: LLM Inference (M2b / M11)
 # Local 4-bit Qwen3-8B served via Ollama >= 0.32.0 (native CUDA + logprobs API)
 # or HuggingFace transformers + bitsandbytes / llama-cpp-python
-matplotlib>=3.8

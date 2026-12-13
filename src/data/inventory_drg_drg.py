@@ -13,7 +13,7 @@ import argparse
 import json
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import polars as pl
 
@@ -116,13 +116,13 @@ def inventory_drg_drg(
     }
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Inventory DRG-DRG relation types and split bridges (DEC-010).")
     add_data_dir_arg(parser)
     parser.add_argument("--edges", type=Path, default=None, help="Path to subgraph/train_subgraph edges.parquet")
     parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
     parser.add_argument("--out-json", type=Path, default=Path("results/drg_drg_inventory.json"))
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     edges_path = args.edges or resolve_data_paths(args.data_dir).subgraph_edges
     edges_df = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
@@ -132,7 +132,8 @@ def main() -> None:
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

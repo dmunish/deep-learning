@@ -11,18 +11,21 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 import polars as pl
 
+from src.data.io import add_data_dir_arg, load_matched_pairs, load_splits, split_pool
+from src.eval.validate_predictions import load_validated_predictions
 
-def load_scores(paths: list[Path]) -> dict[str, dict[tuple[str, str], float]]:
+
+def load_scores(paths: Sequence[Path]) -> dict[str, dict[tuple[str, str], float]]:
+    df = load_validated_predictions(paths)
     out: dict[str, dict[tuple[str, str], float]] = {}
-    for p in paths:
-        df = pl.read_ndjson(p)
-        for model in df["model_name"].unique().to_list():
-            sub = df.filter(pl.col("model_name") == model)
-            out[model] = {(d, g): s for d, g, s in sub.select(["disease_id", "drug_id", "score"]).iter_rows()}
+    for model in df["model_name"].unique().to_list():
+        sub = df.filter(pl.col("model_name") == model)
+        out[str(model)] = {(str(d), str(g)): float(s) for d, g, s in sub.select(["disease_id", "drug_id", "score"]).iter_rows()}
     return out
 
 
@@ -38,24 +41,32 @@ def disease_means(w: np.ndarray, dis_idx: np.ndarray, n_dis: int) -> np.ndarray:
     return np.bincount(dis_idx, weights=w, minlength=n_dis) / np.bincount(dis_idx, minlength=n_dis)
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
+    add_data_dir_arg(ap)
     ap.add_argument("--predictions", nargs="+", type=Path, required=True)
-    ap.add_argument("--matched-pairs", type=Path, default=Path("data/matched_pairs_v1.parquet"))
-    ap.add_argument("--splits", type=Path, default=Path("data/splits_v1.parquet"))
+    ap.add_argument("--matched-pairs", type=Path, default=None)
+    ap.add_argument("--splits", type=Path, default=None)
     ap.add_argument("--reference", default="qwen3_8b_zeroshot")
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-csv", type=Path, default=Path("results/common_support.csv"))
     ap.add_argument("--out-json", type=Path, default=Path("results/common_support_summary.json"))
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     scores = load_scores(a.predictions)
-    test_pool = set(pl.read_parquet(a.splits).filter(pl.col("split") == "test")["drug_id"].cast(pl.String).to_list())
-    mp = pl.read_parquet(a.matched_pairs).filter(pl.col("tier") == 1)
-    pairs_all = [(str(d), str(b), str(h)) for d, b, h in mp.select(["disease_id", "benefit_drug_id", "harm_drug_id"]).iter_rows()
-                 if str(b) in test_pool and str(h) in test_pool]
-    common = [p for p in pairs_all if all((d, b) in s and (d, h) in s for s in scores.values() for d, b, h in [p])]
+    test_pool = split_pool(load_splits(a.splits, data_dir=a.data_dir), "test")
+    mp = load_matched_pairs(a.matched_pairs, data_dir=a.data_dir).filter(pl.col("tier") == 1)
+    pairs_all = [
+        (str(d), str(b), str(h))
+        for d, b, h in mp.select(["disease_id", "benefit_drug_id", "harm_drug_id"]).iter_rows()
+        if str(b) in test_pool and str(h) in test_pool
+    ]
+    common = [
+        (d, b, h)
+        for d, b, h in pairs_all
+        if all((d, b) in s and (d, h) in s for s in scores.values())
+    ]
     diseases = sorted({d for d, _, _ in common})
     didx = {d: i for i, d in enumerate(diseases)}
     dis_idx = np.array([didx[d] for d, _, _ in common])

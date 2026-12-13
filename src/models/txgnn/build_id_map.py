@@ -16,12 +16,11 @@ from typing import Any
 
 import polars as pl
 
+from src.data.taxonomy import normalize_name, parse_properties
 from src.models.txgnn.check_feasibility import (
-    _coerce_props,
     expand_primekg_disease_id,
     extract_drugbank_ids_from_props,
     extract_mondo_ids_from_props,
-    normalize_name,
 )
 
 
@@ -82,7 +81,7 @@ def build_primekg_optimuskg_map(
             for r in drg_iter_df.iter_rows()
         )
     else:
-        drg_iter = ((str(r[0]), _coerce_props(r[1])) for r in drg_df.select(["id", "properties"]).iter_rows())
+        drg_iter = ((str(r[0]), parse_properties(r[1])) for r in drg_df.select(["id", "properties"]).iter_rows())
 
     for opt_id, props in drg_iter:
         opt_name = str(props.get("name") or "")
@@ -144,7 +143,7 @@ def build_primekg_optimuskg_map(
 
     for row in dis_df.select(["id", "properties"]).iter_rows():
         opt_id = str(row[0])
-        props = _coerce_props(row[1])
+        props = parse_properties(row[1])
         opt_name = str(props.get("name") or "")
         matched_prime = None
         match_type = ""

@@ -11,12 +11,12 @@ import argparse
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Iterable, Sequence
 
 import polars as pl
 
-from src.data.target_loader import load_id_list, load_targets_from_parquet
-from src.data.taxonomy import parse_properties
+from src.data.target_loader import group_sets_by_disease, load_id_list, load_targets_from_parquet
+from src.data.taxonomy import normalize_name, parse_properties
 
 ENV_DATA_DIR = "CURE_DATA_DIR"
 DEFAULT_DATA_DIR = Path("data")
@@ -234,6 +234,64 @@ def load_matched_pairs(
     return _read_validated_parquet(resolved, MATCHED_PAIR_COLUMNS, "matched_pairs_v1")
 
 
+def split_pool(splits_df: pl.DataFrame, split_name: str) -> set[str]:
+    """Return drug IDs assigned to ``split_name``."""
+    return set(
+        splits_df.filter(pl.col("split") == split_name)["drug_id"].cast(pl.String).to_list()
+    )
+
+
+def node_degrees_from_edges(
+    edges_df: pl.DataFrame,
+    node_ids: Iterable[str],
+    *,
+    label_prefix: str,
+) -> dict[str, int]:
+    """Count total incident edges per node ID where edge labels start/end with ``label_prefix``."""
+    target_ids = [str(n) for n in node_ids]
+    if not target_ids:
+        return {}
+    e = edges_df.select(["from", "to", "label"])
+    out = (
+        e.filter(pl.col("label").str.starts_with(f"{label_prefix}-"))
+        .select(pl.col("from").alias("node"))
+        .vstack(e.filter(pl.col("label").str.ends_with(f"-{label_prefix}")).select(pl.col("to").alias("node")))
+        .group_by("node")
+        .len()
+    )
+    counts = {str(n): int(c) for n, c in out.iter_rows()}
+    return {nid: counts.get(nid, 0) for nid in target_ids}
+
+
+def extract_disease_areas(
+    nodes_df: pl.DataFrame,
+    diseases: Iterable[str],
+    *,
+    default_area: str | None = None,
+) -> dict[str, list[str]]:
+    """Extract ``therapeutic_areas`` list per disease ID (sorted if ``default_area`` is used)."""
+    target_set = {str(d) for d in diseases}
+    areas: dict[str, list[str]] = {}
+    if not target_set:
+        return areas
+    sub = nodes_df.filter(pl.col("label") == "DIS").select(["id", "properties"])
+    for node_id, props in sub.iter_rows():
+        nid = str(node_id)
+        if nid not in target_set:
+            continue
+        ta = parse_properties(props).get("therapeutic_areas")
+        if isinstance(ta, list) and ta:
+            areas[nid] = [str(a) for a in ta]
+        elif default_area is not None:
+            areas[nid] = [default_area]
+        else:
+            areas[nid] = []
+    if default_area is not None:
+        for nid in target_set:
+            areas.setdefault(nid, [default_area])
+    return areas
+
+
 def resolve_targets(
     *,
     sets_path: Path | None = None,
@@ -298,14 +356,19 @@ __all__ = [
     "ENV_DATA_DIR",
     "DataPaths",
     "add_data_dir_arg",
+    "extract_disease_areas",
+    "group_sets_by_disease",
     "load_edges",
     "load_matched_pairs",
     "load_nodes",
     "load_sets",
     "load_splits",
     "load_subgraph",
+    "node_degrees_from_edges",
+    "normalize_name",
     "parse_properties",
     "resolve_data_dir",
     "resolve_data_paths",
     "resolve_targets",
+    "split_pool",
 ]

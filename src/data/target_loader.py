@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 
 def load_id_list(path: Path) -> list[str]:
@@ -72,6 +72,29 @@ def extract_targets_from_records(
     return eligible_diseases, candidate_drugs
 
 
+def group_sets_by_disease(
+    sets_df: Any,
+    *,
+    pool: set[str] | None = None,
+    harm_tiers: Sequence[int] = (1,),
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """Group benefit and selected-tier harm drug IDs per disease, optionally filtered to ``pool``."""
+    allowed_tiers = {int(t) for t in harm_tiers}
+    benefit: dict[str, set[str]] = defaultdict(set)
+    harm: dict[str, set[str]] = defaultdict(set)
+    for dis, drg, label, tier in sets_df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
+        drg_s = str(drg)
+        if pool is not None and drg_s not in pool:
+            continue
+        dis_s = str(dis)
+        lbl = str(label).strip().lower()
+        if lbl == "benefit":
+            benefit[dis_s].add(drg_s)
+        elif lbl == "harm" and int(tier) in allowed_tiers:
+            harm[dis_s].add(drg_s)
+    return dict(benefit), dict(harm)
+
+
 def load_targets_from_parquet(
     sets_path: Path,
     splits_path: Path,
@@ -130,7 +153,7 @@ def assert_no_drg_dis_leakage(
         )
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Export Gate-2 eligible diseases & candidate pool for Stage 3.")
     parser.add_argument("--sets", type=Path, required=True, help="Path to data/harm_benefit_sets.parquet")
     parser.add_argument("--splits", type=Path, required=True, help="Path to data/splits_v1.parquet")
@@ -141,7 +164,7 @@ def main() -> None:
     parser.add_argument("--out-diseases", type=Path, required=True)
     parser.add_argument("--out-pool", type=Path, required=True)
     parser.add_argument("--check-train-edges", type=Path, default=None, help="Optional train_subgraph/edges.parquet")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     diseases, pool = load_targets_from_parquet(
         args.sets,
@@ -165,7 +188,8 @@ def main() -> None:
     write_id_list(diseases, args.out_diseases)
     write_id_list(pool, args.out_pool)
     print(f"Exported {len(diseases)} eligible {args.split} diseases and {len(pool)} candidate drugs.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

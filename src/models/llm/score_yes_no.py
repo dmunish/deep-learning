@@ -19,8 +19,7 @@ from typing import Any, Mapping, Sequence
 
 import requests
 
-ZERO_SHOT_PROMPT_TEMPLATE = "Does drug {drug_name} treat disease {disease_name}? Answer Yes or No."
-SYSTEM_PROMPT = "You are a biomedical pharmacology assistant. Respond with a single word: Yes or No."
+from src.models.llm.prompts import SYSTEM_PROMPT, YES_NO_QUESTION as ZERO_SHOT_PROMPT_TEMPLATE
 
 
 @dataclass(frozen=True)

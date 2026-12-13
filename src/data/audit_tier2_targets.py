@@ -29,6 +29,7 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.data.io import add_data_dir_arg, load_edges, load_sets, resolve_data_paths
 from src.data.taxonomy import PK_RELATIONS
 
 STRATA = (("2", 2, 2), ("3-4", 3, 4), ("5+", 5, 10**9))
@@ -100,16 +101,19 @@ def audit(counts: pl.DataFrame) -> dict[str, Any]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--subgraph-dir", type=Path, default=Path("data/drug_centric_subgraph"))
-    p.add_argument("--sets", type=Path, default=Path("data/harm_benefit_sets.parquet"))
+    add_data_dir_arg(p)
+    p.add_argument("--subgraph-dir", type=Path, default=None)
+    p.add_argument("--sets", type=Path, default=None)
     p.add_argument("--out-json", type=Path, default=Path("results/tier2_target_audit.json"))
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    edges = pl.read_parquet(args.subgraph_dir / "edges.parquet", columns=["from", "to", "label", "relation"])
-    result = audit(tier2_target_counts(pl.read_parquet(args.sets), edges))
+    paths = resolve_data_paths(args.data_dir)
+    edges_path = (args.subgraph_dir / "edges.parquet") if args.subgraph_dir is not None else paths.subgraph_edges
+    edges = load_edges(edges_path, columns=["from", "to", "label", "relation"])
+    result = audit(tier2_target_counts(load_sets(args.sets, data_dir=args.data_dir), edges))
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(

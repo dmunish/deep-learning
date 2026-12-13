@@ -38,9 +38,21 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import polars as pl
 
-from src.data.taxonomy import parse_properties
+from src.data.io import (
+    add_data_dir_arg,
+    extract_disease_areas,
+    load_edges,
+    load_matched_pairs,
+    load_nodes,
+    load_sets,
+    load_splits,
+    node_degrees_from_edges,
+    resolve_data_paths,
+    split_pool,
+)
+from src.data.target_loader import group_sets_by_disease
 from src.eval.metrics import evaluate_predictions
-from src.eval.validate_predictions import validate_file
+from src.eval.validate_predictions import load_validated_predictions, validate_file
 
 SCOPES: tuple[str, ...] = ("normalized_recovery", "benchmark_score")
 TERCILE_LABELS: tuple[str, str, str] = ("T1_low", "T2_mid", "T3_high")
@@ -71,30 +83,13 @@ HEADLINE_METRICS: tuple[str, ...] = (
 # --------------------------------------------------------------------------- inputs
 
 
-def split_pool(splits_df: pl.DataFrame, split_name: str) -> set[str]:
-    """Drug ids assigned to ``split_name``."""
-    return set(
-        splits_df.filter(pl.col("split") == split_name)["drug_id"].cast(pl.String).to_list()
-    )
-
-
 def build_eval_sets(
     sets_df: pl.DataFrame,
     pool: set[str],
     tier: int,
 ) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     """Benefit and tier-``tier`` harm drug sets per disease, restricted to ``pool``."""
-    benefit: dict[str, set[str]] = defaultdict(set)
-    harm: dict[str, set[str]] = defaultdict(set)
-    for dis, drg, label, t in sets_df.select(["disease_id", "drug_id", "label", "tier"]).iter_rows():
-        drg = str(drg)
-        if drg not in pool:
-            continue
-        if label == "benefit":
-            benefit[str(dis)].add(drg)
-        elif label == "harm" and int(t) == int(tier):
-            harm[str(dis)].add(drg)
-    return dict(benefit), dict(harm)
+    return group_sets_by_disease(sets_df, pool=pool, harm_tiers=(tier,))
 
 
 def flagged_pairs(flags_df: pl.DataFrame, column: str = "path_after_mask") -> set[tuple[str, str]]:
@@ -136,43 +131,17 @@ def eligible_diseases(
 
 def drug_degrees_from_edges(edges_df: pl.DataFrame, pool: set[str]) -> dict[str, int]:
     """Total degree per pool drug, matching ``GraphBaselines.drug_degree`` (DRG-DRG counts twice)."""
-    e = edges_df.select(["from", "to", "label"])
-    out = (
-        e.filter(pl.col("label").str.starts_with("DRG-"))
-        .select(pl.col("from").alias("node"))
-        .vstack(e.filter(pl.col("label").str.ends_with("-DRG")).select(pl.col("to").alias("node")))
-        .group_by("node")
-        .len()
-    )
-    counts = {str(n): int(c) for n, c in out.iter_rows()}
-    return {d: counts.get(d, 0) for d in pool}
+    return node_degrees_from_edges(edges_df, pool, label_prefix="DRG")
 
 
 def disease_degrees_from_edges(edges_df: pl.DataFrame, diseases: set[str]) -> dict[str, int]:
     """Total degree per disease in the (training) subgraph."""
-    e = edges_df.select(["from", "to", "label"])
-    out = (
-        e.filter(pl.col("label").str.starts_with("DIS-"))
-        .select(pl.col("from").alias("node"))
-        .vstack(e.filter(pl.col("label").str.ends_with("-DIS")).select(pl.col("to").alias("node")))
-        .group_by("node")
-        .len()
-    )
-    counts = {str(n): int(c) for n, c in out.iter_rows()}
-    return {d: counts.get(d, 0) for d in diseases}
+    return node_degrees_from_edges(edges_df, diseases, label_prefix="DIS")
 
 
 def disease_areas(nodes_df: pl.DataFrame, diseases: set[str]) -> dict[str, list[str]]:
     """``therapeutic_areas`` codes per disease (empty list when missing)."""
-    areas: dict[str, list[str]] = {}
-    sub = nodes_df.filter(pl.col("label") == "DIS").select(["id", "properties"])
-    for node_id, props in sub.iter_rows():
-        node_id = str(node_id)
-        if node_id not in diseases:
-            continue
-        ta = parse_properties(props).get("therapeutic_areas")
-        areas[node_id] = [str(a) for a in ta] if isinstance(ta, list) else []
-    return areas
+    return extract_disease_areas(nodes_df, diseases)
 
 
 def degree_terciles(degrees: Mapping[str, int], diseases: Sequence[str]) -> dict[str, str]:
@@ -429,11 +398,12 @@ def print_summary(rows: Sequence[Mapping[str, Any]]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Evaluate prediction JSONL files (M5).")
+    add_data_dir_arg(p)
     p.add_argument("--predictions", nargs="+", type=Path, required=True, help="Prediction JSONL file(s) (M3 schema).")
-    p.add_argument("--sets", type=Path, required=True, help="data/harm_benefit_sets.parquet")
-    p.add_argument("--splits", type=Path, required=True, help="data/splits_v1.parquet (drug_id, split)")
+    p.add_argument("--sets", type=Path, default=None, help="data/harm_benefit_sets.parquet")
+    p.add_argument("--splits", type=Path, default=None, help="data/splits_v1.parquet (drug_id, split)")
     p.add_argument("--split", choices=["train", "cal", "test"], default="test")
-    p.add_argument("--train-edges", type=Path, required=True, help="train_subgraph/edges.parquet (drug and disease degrees)")
+    p.add_argument("--train-edges", type=Path, default=None, help="train_subgraph/edges.parquet (drug and disease degrees)")
     p.add_argument("--nodes", type=Path, default=None, help="train_subgraph/nodes.parquet (needed for --breakdown area)")
     p.add_argument("--matched-pairs", type=Path, default=None, help="data/matched_pairs_v1.parquet")
     p.add_argument("--harm-tiers", type=int, nargs="+", default=[1], help="Harm tiers to evaluate separately (default: 1).")
@@ -456,17 +426,24 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        paths = resolve_data_paths(args.data_dir)
         exclude = (
             flagged_pairs(pl.read_parquet(args.exclude_flagged), args.flag_column) if args.exclude_flagged else None
         )
+        nodes_path = args.nodes
+        if nodes_path is None and "area" in args.breakdown and paths.train_nodes.is_file():
+            nodes_path = paths.train_nodes
+        matched_path = args.matched_pairs
+        if matched_path is None and args.data_dir is not None and paths.matched_pairs.is_file():
+            matched_path = paths.matched_pairs
         rows, notes = evaluate_files(
             args.predictions,
-            pl.read_parquet(args.sets),
-            pl.read_parquet(args.splits),
-            pl.read_parquet(args.train_edges),
+            load_sets(args.sets, data_dir=args.data_dir),
+            load_splits(args.splits, data_dir=args.data_dir),
+            load_edges(args.train_edges, data_dir=args.data_dir, train=True, columns=("from", "to", "label")),
             split_name=args.split,
-            nodes_df=pl.read_parquet(args.nodes) if args.nodes else None,
-            matched_pairs_df=pl.read_parquet(args.matched_pairs) if args.matched_pairs else None,
+            nodes_df=load_nodes(nodes_path, data_dir=args.data_dir, train=True) if nodes_path else None,
+            matched_pairs_df=load_matched_pairs(matched_path, data_dir=args.data_dir) if matched_path else None,
             harm_tiers=args.harm_tiers,
             breakdowns=args.breakdown,
             min_group_diseases=args.min_group_diseases,
@@ -475,7 +452,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             seed=args.seed,
             exclude_pairs=exclude,
         )
-    except ValueError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         print(f"[FAIL] {exc}", file=sys.stderr)
         return 1
 

@@ -23,7 +23,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import random
-import re
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +31,7 @@ from typing import Sequence
 import polars as pl
 
 from src.data.io import add_data_dir_arg, load_edges, load_matched_pairs, load_nodes, parse_properties, resolve_data_paths
+from src.data.taxonomy import normalize_name
 from src.models.llm.prompts import VALID_REGIMES, RegimeName, format_regime_prompt
 
 _RANDOM_TOPICS = (
@@ -50,9 +50,7 @@ _RANDOM_TOPICS = (
 )
 
 
-def _normalize_name(name: str) -> str:
-    """Lowercase and collapse non-alphanumerics (same rule as `check_phenotype_path_leak.normalize_name`)."""
-    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+_normalize_name = normalize_name
 
 
 @dataclass(frozen=True)
@@ -168,8 +166,12 @@ class KGContextSerializer:
             cursor += deg
         return out
 
-    def _name(self, node_id: str) -> str:
+    def node_name(self, node_id: str) -> str:
+        """Return the human-readable display name for `node_id` (falling back to ID)."""
         return self.node_names.get(node_id, node_id)
+
+    def _name(self, node_id: str) -> str:
+        return self.node_name(node_id)
 
     def _same_name(self, node_a: str, node_b: str) -> bool:
         """True when both nodes have a non-empty normalized name and the names are equal."""
@@ -186,7 +188,13 @@ class KGContextSerializer:
         signed: bool,
         shuffled: bool,
         max_paths: int,
+        mask_exact_name_phenotype: bool | None = None,
     ) -> list[tuple[float, str]]:
+        mask_exact = (
+            self.mask_exact_name_phenotype
+            if mask_exact_name_phenotype is None
+            else mask_exact_name_phenotype
+        )
         drg_gen = self._shuf_drg_to_gen if shuffled else self._drg_to_gen
         dis_gen = self._shuf_dis_to_gen if shuffled else self._dis_to_gen
         drg_phe = self._shuf_drg_to_phe if shuffled else self._drg_to_phe
@@ -217,7 +225,7 @@ class KGContextSerializer:
             e2 = dis_phe_map.get(e1.neighbor_id)
             if e2 is None:
                 continue
-            if self.mask_exact_name_phenotype and self._same_name(e1.neighbor_id, disease_id):
+            if mask_exact and self._same_name(e1.neighbor_id, disease_id):
                 continue  # DEC-015: the path would restate the DRG-DIS label (phenotype *is* the disease)
             phe_name = self._name(e1.neighbor_id)
             score = 1.5
@@ -298,6 +306,7 @@ class KGContextSerializer:
         regime: RegimeName,
         max_paths: int = 20,
         max_chars: int = 3000,
+        mask_exact_name_phenotype: bool | None = None,
     ) -> str:
         """Serialize 1-2 hop KG context for `(drug_id, disease_id)` under `regime`."""
         if regime == "zeroshot":
@@ -310,6 +319,7 @@ class KGContextSerializer:
                 regime="undirected",
                 max_paths=max_paths,
                 max_chars=max_chars,
+                mask_exact_name_phenotype=mask_exact_name_phenotype,
             )
             return self._build_random_text(drug_id, disease_id, undir_text)
 
@@ -321,7 +331,7 @@ class KGContextSerializer:
             flags = self.drug_safety.get(drug_id, {})
             active_flags = [k for k, v in flags.items() if v]
             if active_flags:
-                lines.append(f"Drug safety flags for {self._name(drug_id)}: {', '.join(active_flags)}")
+                lines.append(f"Drug safety flags for {self.node_name(drug_id)}: {', '.join(active_flags)}")
 
         paths = self._collect_paths(
             drug_id=drug_id,
@@ -329,6 +339,7 @@ class KGContextSerializer:
             signed=signed,
             shuffled=shuffled,
             max_paths=max_paths,
+            mask_exact_name_phenotype=mask_exact_name_phenotype,
         )
         for _sc, path_line in paths:
             lines.append(path_line)
@@ -377,7 +388,7 @@ def export_prompt_examples_markdown(
         "",
     ]
     for idx, (drug_id, disease_id, note) in enumerate(pairs, start=1):
-        sections.append(f"## Example {idx}: {serializer._name(drug_id)} -> {serializer._name(disease_id)} ({note})")
+        sections.append(f"## Example {idx}: {serializer.node_name(drug_id)} -> {serializer.node_name(disease_id)} ({note})")
         sections.append("")
         for reg in VALID_REGIMES:
             prompt = serializer.build_prompt(drug_id=drug_id, disease_id=disease_id, regime=reg)

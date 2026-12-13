@@ -32,8 +32,9 @@ from src.data.io import (
     load_splits,
     resolve_data_paths,
     resolve_targets,
+    split_pool,
 )
-from src.data.target_loader import assert_no_drg_dis_leakage
+from src.data.target_loader import assert_no_drg_dis_leakage, group_sets_by_disease
 from src.eval.metrics import evaluate_predictions
 from src.eval.validate_predictions import validate_file
 
@@ -208,11 +209,7 @@ def evaluate_baselines_to_csv(
         else {d: int(deg) for d, deg in drug_degrees.items()}
     )
 
-    benefit_by_dis: dict[str, set[str]] = defaultdict(set)
-    for row in sets_df.filter(pl.col("label") == "benefit").select(["disease_id", "drug_id"]).iter_rows():
-        dis_id, drg_id = str(row[0]), str(row[1])
-        if pool_set is None or drg_id in pool_set:
-            benefit_by_dis[dis_id].add(drg_id)
+    benefit_by_dis, _ = group_sets_by_disease(sets_df, pool=pool_set, harm_tiers=())
 
     matched_by_dis: dict[str, list[tuple[str, str]]] | None = None
     if matched_pairs_df is not None and matched_pairs_df.height > 0:
@@ -228,12 +225,7 @@ def evaluate_baselines_to_csv(
         preds_df = pl.read_ndjson(jsonl_path)
 
         for tier in harm_tiers:
-            harm_by_dis: dict[str, set[str]] = defaultdict(set)
-            tier_df = sets_df.filter((pl.col("label") == "harm") & (pl.col("tier") == int(tier)))
-            for row in tier_df.select(["disease_id", "drug_id"]).iter_rows():
-                dis_id, drg_id = str(row[0]), str(row[1])
-                if pool_set is None or drg_id in pool_set:
-                    harm_by_dis[dis_id].add(drg_id)
+            _, harm_by_dis = group_sets_by_disease(sets_df, pool=pool_set, harm_tiers=(tier,))
 
             eligible_now = {d for d in (set(benefit_by_dis) & set(harm_by_dis)) if benefit_by_dis[d] and harm_by_dis[d]}
             if not eligible_now:
@@ -274,7 +266,7 @@ def evaluate_baselines_to_csv(
     return csv_rows
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     import os
 
     parser = argparse.ArgumentParser(description="Run M6 trivial graph baselines on train_subgraph.")
@@ -290,7 +282,7 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("results/preds"))
     parser.add_argument("--out-csv", type=Path, default=Path("results/baselines.csv"))
     parser.add_argument("--split-id", type=str, default="test_v1")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     paths = resolve_data_paths(args.data_dir)
     train_edges_path = args.train_edges or paths.train_edges
@@ -309,7 +301,7 @@ def main() -> None:
 
     if resolved_splits is not None:
         splits_df = load_splits(resolved_splits)
-        held_out = set(splits_df.filter(pl.col("split").is_in(["cal", "test"]))["drug_id"].cast(pl.String).to_list())
+        held_out = split_pool(splits_df, "cal") | split_pool(splits_df, "test")
         drg_dis_rows = edges_df.filter(pl.col("label") == "DRG-DIS").select(["from", "to", "label"]).iter_rows(named=True)
         assert_no_drg_dis_leakage(drg_dis_rows, held_out)
 
@@ -344,7 +336,8 @@ def main() -> None:
             matched_pairs_df=mp_df,
             harm_tiers=args.harm_tiers,
         )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
