@@ -1,0 +1,167 @@
+"""M10 ``KG-Signed`` leakage check: do drug-phenotype-disease paths restate the ``DRG-DIS`` label?
+
+``DRG-PHE:CONTRAINDICATION`` is kept for held-out drugs (``DEC-013``), and the LLM serializer prints a
+path ``drug --[CONTRAINDICATION]--> phenotype <--[PHENOTYPE_PRESENT]-- disease`` whenever the drug has a
+phenotype contraindication that is also a phenotype of the queried disease. When the phenotype *is* the
+disease (same name), the path is the Tier 1 label itself, recorded a second time.
+
+This script counts, for every ``(disease, drug)`` pair of a split, whether such a path exists, and splits
+the result by label (benefit / Tier 1 / Tier 2 / Tier 3). A large gap between benefit and Tier 1 means the
+path is label information, not neutral context. It uses the same join as ``serialize.py``
+(``_collect_paths``, path type 2) so the numbers describe what the model can actually be shown.
+
+Example::
+
+    python -m src.data.check_phenotype_path_leak --train-subgraph data/train_subgraph \\
+        --sets data/harm_benefit_sets.parquet --splits data/splits_v1.parquet \\
+        --matched-pairs data/matched_pairs_v1.parquet \\
+        --out-json results/phenotype_path_leak.json --out-parquet data/phenotype_path_flags_v1.parquet
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Sequence
+
+import polars as pl
+
+DEFAULT_RELATION = "CONTRAINDICATION"
+
+
+def normalize_name(name: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).strip()
+
+
+def node_names(nodes_df: pl.DataFrame) -> dict[str, str]:
+    rows = nodes_df.select("id", pl.col("properties").str.json_path_match("$.name").alias("name"))
+    return {str(i): normalize_name(n) for i, n in rows.iter_rows()}
+
+
+def phenotype_path_flags(
+    pairs_df: pl.DataFrame,
+    edges_df: pl.DataFrame,
+    nodes_df: pl.DataFrame,
+    *,
+    relation: str = DEFAULT_RELATION,
+) -> pl.DataFrame:
+    """Add ``has_path`` / ``exact_name`` to ``pairs_df`` (``disease_id``, ``drug_id``, ...).
+
+    ``has_path``: the drug has a ``DRG-PHE:<relation>`` edge to a phenotype that the disease has through
+    ``DIS-PHE``. ``exact_name``: at least one such phenotype has the same normalized name as the disease.
+    """
+    names = node_names(nodes_df)
+    dp = edges_df.filter((pl.col("label") == "DRG-PHE") & (pl.col("relation") == relation)).select(
+        pl.col("from").alias("drug_id"), pl.col("to").alias("phe")
+    )
+    ds = edges_df.filter(pl.col("label") == "DIS-PHE").select(pl.col("from").alias("disease_id"), pl.col("to").alias("phe"))
+    keys = pairs_df.select("disease_id", "drug_id").unique()
+    hits = keys.join(dp, on="drug_id").join(ds, on=["disease_id", "phe"]).with_columns(
+        pl.struct("disease_id", "phe")
+        .map_elements(
+            lambda r: names.get(r["disease_id"], "") != "" and names.get(r["disease_id"]) == names.get(r["phe"]),
+            return_dtype=pl.Boolean,
+        )
+        .alias("same_name")
+    )
+    per_pair = hits.group_by("disease_id", "drug_id").agg(pl.len().alias("n_paths"), pl.col("same_name").any().alias("exact_name"))
+    out = pairs_df.join(per_pair, on=["disease_id", "drug_id"], how="left").with_columns(
+        pl.col("n_paths").fill_null(0), pl.col("exact_name").fill_null(False)
+    )
+    return out.with_columns((pl.col("n_paths") > 0).alias("has_path"))
+
+
+def group_stats(flagged: pl.DataFrame, group_col: str) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for key, g in flagged.group_by(group_col, maintain_order=True):
+        n = g.height
+        with_path = int(g["has_path"].sum())
+        exact = int(g["exact_name"].sum())
+        out[str(key[0])] = {
+            "n_pairs": n,
+            "with_path": with_path,
+            "frac_with_path": (with_path / n) if n else None,
+            "with_exact_name_path": exact,
+            "frac_exact_name": (exact / n) if n else None,
+        }
+    return out
+
+
+def split_pairs(sets_df: pl.DataFrame, splits_df: pl.DataFrame, split: str) -> pl.DataFrame:
+    pool = splits_df.filter(pl.col("split") == split)["drug_id"].to_list()
+    s = sets_df.filter(pl.col("drug_id").is_in(pool))
+    return s.with_columns(
+        pl.when(pl.col("label") == "benefit").then(pl.lit("benefit")).otherwise(pl.concat_str([pl.lit("tier_"), pl.col("tier").cast(pl.Utf8)])).alias("group")
+    ).select("disease_id", "drug_id", "group")
+
+
+def check(
+    sets_df: pl.DataFrame,
+    splits_df: pl.DataFrame,
+    edges_df: pl.DataFrame,
+    nodes_df: pl.DataFrame,
+    *,
+    split: str = "test",
+    relation: str = DEFAULT_RELATION,
+    matched_df: pl.DataFrame | None = None,
+) -> tuple[pl.DataFrame, dict[str, Any]]:
+    pairs = split_pairs(sets_df, splits_df, split)
+    flagged = phenotype_path_flags(pairs, edges_df, nodes_df, relation=relation)
+    by_group = group_stats(flagged, "group")
+    stats: dict[str, Any] = {"split": split, "relation": relation, "by_label_group": by_group}
+    ben, t1 = by_group.get("benefit"), by_group.get("tier_1")
+    if ben and t1 and ben["frac_with_path"]:
+        stats["tier1_vs_benefit_path_ratio"] = t1["frac_with_path"] / ben["frac_with_path"]
+    if matched_df is not None and matched_df.height:
+        keyed = flagged.select("disease_id", "drug_id", "has_path", "exact_name").unique(subset=["disease_id", "drug_id"])
+        harm = matched_df.select("disease_id", pl.col("harm_drug_id").alias("drug_id")).join(keyed, on=["disease_id", "drug_id"], how="left")
+        ben_m = matched_df.select("disease_id", pl.col("benefit_drug_id").alias("drug_id")).join(keyed, on=["disease_id", "drug_id"], how="left")
+        stats["matched_pairs"] = {
+            "n_pairs": matched_df.height,
+            "harm_side_with_path": int(harm["has_path"].fill_null(False).sum()),
+            "benefit_side_with_path": int(ben_m["has_path"].fill_null(False).sum()),
+            "harm_side_with_exact_name_path": int(harm["exact_name"].fill_null(False).sum()),
+            "benefit_side_with_exact_name_path": int(ben_m["exact_name"].fill_null(False).sum()),
+            "pairs_with_any_path_on_either_side": int((harm["has_path"].fill_null(False) | ben_m["has_path"].fill_null(False)).sum()),
+        }
+    return flagged, stats
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--train-subgraph", type=Path, default=Path("data/train_subgraph"))
+    p.add_argument("--sets", type=Path, default=Path("data/harm_benefit_sets.parquet"))
+    p.add_argument("--splits", type=Path, default=Path("data/splits_v1.parquet"))
+    p.add_argument("--matched-pairs", type=Path, default=None)
+    p.add_argument("--split", default="test")
+    p.add_argument("--relation", default=DEFAULT_RELATION)
+    p.add_argument("--out-json", type=Path, default=Path("results/phenotype_path_leak.json"))
+    p.add_argument("--out-parquet", type=Path, default=None, help="per-pair flags (for masking or stratified reporting)")
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    edges = pl.read_parquet(args.train_subgraph / "edges.parquet", columns=["from", "to", "label", "relation"])
+    nodes = pl.read_parquet(args.train_subgraph / "nodes.parquet", columns=["id", "label", "properties"])
+    matched = pl.read_parquet(args.matched_pairs) if args.matched_pairs else None
+    flagged, stats = check(
+        pl.read_parquet(args.sets), pl.read_parquet(args.splits), edges, nodes, split=args.split, relation=args.relation, matched_df=matched
+    )
+    args.out_json.parent.mkdir(parents=True, exist_ok=True)
+    args.out_json.write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if args.out_parquet is not None:
+        args.out_parquet.parent.mkdir(parents=True, exist_ok=True)
+        flagged.write_parquet(args.out_parquet)
+    for g, s in stats["by_label_group"].items():
+        print(f"{g:10s} pairs={s['n_pairs']:6d} with_path={s['frac_with_path']:.1%} exact_name={s['frac_exact_name']:.1%}")
+    if "tier1_vs_benefit_path_ratio" in stats:
+        print(f"Tier 1 / benefit path ratio: {stats['tier1_vs_benefit_path_ratio']:.1f}x")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
