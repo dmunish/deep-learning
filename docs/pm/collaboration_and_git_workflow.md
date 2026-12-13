@@ -13,11 +13,11 @@
 1. Keep commits focused on one module/task.
 2. Prefix commit messages with module ID when applicable: e.g., `M6: implement degree and proximity baselines`, `M1b: add harm taxonomy for OptimusKG v3.2`.
 3. **Validate & Test Before Proceeding:**
-   - Run `pytest` on `src/test/` (`python -m pytest src/test/`).
+   - Run `pytest` on `tests/` (`python -m pytest tests/`).
    - If committing any `.jsonl` prediction file, run `python -m src.eval.validate_predictions <file>` first.
    - For GPU-heavy tasks (`M8`, `M9`, `M11`, and the optional `d1-2B`/`Nanbeige` probes; `M2a`/`M2b` are done and `M15` is dropped), stop and ask the user before running so it can be redirected to a teammate's GPU PC or Google Colab.
    - Verify `git status` contains **no** `.parquet`, model checkpoints, raw downloads, or `.env` files.
-   - `B/03` now imports `src.data.build_sets` directly from the repository; keep `src/data/` as the single source of truth.
+   - `notebooks/03_m4b_benefit_harm_sets.ipynb` now imports `src.data.build_sets` directly from the repository; keep `src/data/` as the single source of truth.
 
 ### PR Pairing & Code Review Rules (from `project.md`)
 | Change Type | Author | Required Reviewer | What Reviewer Checks |
@@ -37,7 +37,7 @@
 * **Secrets & local environments:** `.env`, `.env.*`, `.venv/`, `__pycache__/`, `*.py[cod]`, `.pytest_cache/`, `.ipynb_checkpoints/`, `scratch/`
 
 ### What *IS* Committed to Git
-* All source code in `src/` and tests in `src/test/` (canonical test root).
+* All source code in `src/` and tests in `tests/` (Cookiecutter Data Science test root).
 * Documentation in `docs/` and `docs/pm/`.
 * Lightweight result summaries feeding the paper: `results/*.json`, `results/*.csv`, `results/*.md`, and validated prediction files in `results/preds/*.jsonl` (check file size first; if any single JSONL exceeds GitHub limits, compress or store via Git LFS / shared Drive with checksum logged in `docs/decisions.md`).
 
@@ -51,8 +51,11 @@ deep-learning/
 ├── environment.md             # GPU model, VRAM, CUDA, Python version (M0)
 ├── requirements.txt           # Pinned dependencies (M0)
 ├── .gitignore
+├── config.yaml                # Central YAML configuration
+├── Makefile                   # Automation targets
+├── pyproject.toml             # Project & pytest configuration
 ├── project.md                 # Master project specification
-├── B/                         # Colab notebooks from B: 01 audit, 02 subgraph, 03 M4b sets (migrate core logic to src/data/)
+├── notebooks/                 # Colab notebooks: 01 audit, 02 subgraph, 03 M4b sets
 ├── data/                      # GITIGNORED parquets & checkpoints (local/Drive mirror)
 │   ├── raw/
 │   ├── drug_centric_subgraph/ # nodes.parquet, edges.parquet (M4a)

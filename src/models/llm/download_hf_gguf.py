@@ -13,11 +13,15 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from typing import Sequence
 
 import requests
 
-HF_DEFAULT_REPO = "Qwen/Qwen3-8B-GGUF"
-HF_DEFAULT_FILE = "Qwen3-8B-Q4_K_M.gguf"
+from src.config import add_config_arg, get_config, load_config
+
+_LLM_CFG = get_config().models.llm
+HF_DEFAULT_REPO = _LLM_CFG.hf_repo
+HF_DEFAULT_FILE = _LLM_CFG.hf_file
 
 
 def resolve_hf_url_and_size(repo_id: str, filename: str) -> tuple[str, int]:
@@ -205,25 +209,35 @@ PARAMETER stop "<|im_end|>"
     print(f"Registered '{model_tag}' successfully.", flush=True)
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Download Qwen3-8B GGUF from Hugging Face and register in Ollama.")
-    parser.add_argument("--repo-id", type=str, default=HF_DEFAULT_REPO)
-    parser.add_argument("--filename", type=str, default=HF_DEFAULT_FILE)
-    parser.add_argument("--dest-dir", type=Path, default=Path("data/ckpt/qwen3-8b"))
-    parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--ollama-tag", type=str, default="qwen3-8b-hf")
+    add_config_arg(parser)
+    parser.add_argument("--repo-id", type=str, default=None)
+    parser.add_argument("--filename", type=str, default=None)
+    parser.add_argument("--dest-dir", type=Path, default=None)
+    parser.add_argument("--workers", type=int, default=None)
+    parser.add_argument("--ollama-tag", type=str, default=None)
     parser.add_argument("--skip-ollama-register", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    lc = app_cfg.models.llm
+    repo_id = args.repo_id or lc.hf_repo
+    filename = args.filename or lc.hf_file
+    dest_dir = args.dest_dir or app_cfg.paths.llm_ckpt_dir
+    workers = args.workers if args.workers is not None else lc.download_workers
+    ollama_tag = args.ollama_tag or lc.model
 
     gguf_path = download_hf_file_parallel(
-        repo_id=args.repo_id,
-        filename=args.filename,
-        dest_dir=args.dest_dir,
-        num_workers=args.workers,
+        repo_id=repo_id,
+        filename=filename,
+        dest_dir=dest_dir,
+        num_workers=workers,
     )
     if not args.skip_ollama_register:
-        register_gguf_in_ollama(gguf_path, model_tag=args.ollama_tag)
+        register_gguf_in_ollama(gguf_path, model_tag=ollama_tag)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

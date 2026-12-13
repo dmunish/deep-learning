@@ -15,6 +15,7 @@ from typing import Iterable, Sequence
 
 import polars as pl
 
+from src.config import get_config
 from src.data.target_loader import group_sets_by_disease, load_id_list, load_targets_from_parquet
 from src.data.taxonomy import normalize_name, parse_properties
 
@@ -52,13 +53,13 @@ class DataPaths:
 
 
 def resolve_data_dir(data_dir: Path | str | None = None) -> Path:
-    """Resolve base data root: explicit ``data_dir`` > ``$CURE_DATA_DIR`` > ``data/``."""
+    """Resolve base data root: explicit ``data_dir`` > ``$CURE_DATA_DIR`` > ``config.paths.data_dir``."""
     if data_dir is not None and str(data_dir).strip():
         return Path(data_dir)
     env_val = os.environ.get(ENV_DATA_DIR, "").strip()
     if env_val:
         return Path(env_val)
-    return DEFAULT_DATA_DIR
+    return get_config().paths.data_dir
 
 
 def add_data_dir_arg(parser: argparse.ArgumentParser) -> None:
@@ -89,30 +90,59 @@ def _resolve_artifact(
 
 
 def resolve_data_paths(data_dir: Path | str | None = None) -> DataPaths:
-    """Resolve canonical Stage 2/3 paths with M4a/M4b Drive-mirror fallbacks."""
+    """Resolve canonical Stage 2/3 paths with CCDS (interim/processed/external) & Drive fallbacks."""
     base = resolve_data_dir(data_dir)
     return DataPaths(
         base_dir=base,
         subgraph_nodes=_resolve_artifact(
             base,
             "drug_centric_subgraph/nodes.parquet",
-            alt_relatives=("m4a/drug_centric_subgraph/nodes.parquet",),
+            alt_relatives=(
+                "interim/drug_centric_subgraph/nodes.parquet",
+                "m4a/drug_centric_subgraph/nodes.parquet",
+            ),
         ),
         subgraph_edges=_resolve_artifact(
             base,
             "drug_centric_subgraph/edges.parquet",
-            alt_relatives=("m4a/drug_centric_subgraph/edges.parquet",),
+            alt_relatives=(
+                "interim/drug_centric_subgraph/edges.parquet",
+                "m4a/drug_centric_subgraph/edges.parquet",
+            ),
         ),
-        train_nodes=base / "train_subgraph" / "nodes.parquet",
-        train_edges=base / "train_subgraph" / "edges.parquet",
+        train_nodes=_resolve_artifact(
+            base,
+            "train_subgraph/nodes.parquet",
+            alt_relatives=("processed/train_subgraph/nodes.parquet",),
+        ),
+        train_edges=_resolve_artifact(
+            base,
+            "train_subgraph/edges.parquet",
+            alt_relatives=("processed/train_subgraph/edges.parquet",),
+        ),
         sets=_resolve_artifact(
             base,
             "harm_benefit_sets.parquet",
-            alt_relatives=("m4b/harm_benefit_sets.parquet",),
+            alt_relatives=(
+                "processed/harm_benefit_sets.parquet",
+                "m4b/harm_benefit_sets.parquet",
+            ),
         ),
-        splits=base / "splits_v1.parquet",
-        matched_pairs=base / "matched_pairs_v1.parquet",
-        id_map=base / "id_map_primekg_optimuskg.csv",
+        splits=_resolve_artifact(
+            base,
+            "splits_v1.parquet",
+            alt_relatives=("processed/splits_v1.parquet",),
+        ),
+        matched_pairs=_resolve_artifact(
+            base,
+            "matched_pairs_v1.parquet",
+            alt_relatives=("processed/matched_pairs_v1.parquet",),
+        ),
+        id_map=_resolve_artifact(
+            base,
+            "id_map_primekg_optimuskg.csv",
+            alt_relatives=("external/id_map_primekg_optimuskg.csv",),
+        ),
     )
 
 

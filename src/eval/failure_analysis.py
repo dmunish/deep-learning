@@ -16,6 +16,7 @@ from typing import Any, Mapping, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import (
     add_data_dir_arg,
     extract_disease_areas,
@@ -209,17 +210,25 @@ def extract_tier1_failures(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Extract top Tier 1 false positives for M13 clinical case studies.")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--predictions", type=Path, nargs="+", required=True, help="Validated prediction JSONL files.")
     parser.add_argument("--sets", type=Path, default=None)
     parser.add_argument("--splits", type=Path, default=None)
     parser.add_argument("--train-subgraph", type=Path, default=None)
-    parser.add_argument("--split", choices=["train", "cal", "test"], default="test")
-    parser.add_argument("--max-rank", type=int, default=20, help="Extract Tier 1 harm drugs ranked <= max-rank.")
-    parser.add_argument("--max-rows-per-model", type=int, default=100)
+    parser.add_argument("--split", choices=["train", "cal", "test"], default=None)
+    parser.add_argument("--max-rank", type=int, default=None, help="Extract Tier 1 harm drugs ranked <= max-rank.")
+    parser.add_argument("--max-rows-per-model", type=int, default=None)
     parser.add_argument("--domains", nargs="+", default=None, help="Optional domain filter (e.g. neuro_psychiatry cardiology oncology).")
-    parser.add_argument("--out-csv", type=Path, default=Path("results/failure_examples.csv"))
+    parser.add_argument("--out-csv", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    ec = app_cfg.eval
+    split_name = args.split or ec.split
+    max_rank = args.max_rank if args.max_rank is not None else ec.failure_max_rank
+    max_rows = args.max_rows_per_model if args.max_rows_per_model is not None else ec.failure_max_rows_per_model
+    out_csv = args.out_csv or (app_cfg.paths.results_dir / "failure_examples.csv")
 
     sets_df = load_sets(args.sets, data_dir=args.data_dir)
     splits_df = load_splits(args.splits, data_dir=args.data_dir)
@@ -240,19 +249,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         splits_df,
         nodes_df,
         train_edges_df,
-        split_name=args.split,
-        max_rank=args.max_rank,
-        max_rows_per_model=args.max_rows_per_model,
+        split_name=split_name,
+        max_rank=max_rank,
+        max_rows_per_model=max_rows,
         domains=args.domains,
     )
 
-    args.out_csv.parent.mkdir(parents=True, exist_ok=True)
-    with args.out_csv.open("w", encoding="utf-8", newline="") as fh:
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv.open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(FAILURE_CSV_FIELDS))
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Wrote {len(rows)} Tier 1 failure rows to {args.out_csv}")
+    print(f"Wrote {len(rows)} Tier 1 failure rows to {out_csv}")
     return 0
 
 

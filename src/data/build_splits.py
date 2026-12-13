@@ -49,23 +49,21 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.target_loader import group_sets_by_disease
 from src.data.taxonomy import parse_properties
 
+_SPLITS_CFG = get_config().data.splits
 SPLIT_NAMES: tuple[str, str, str] = ("train", "cal", "test")
 HELD_OUT: tuple[str, str] = ("cal", "test")
-DEFAULT_FRACTIONS: tuple[float, float, float] = (0.6, 0.2, 0.2)
-DEFAULT_THRESHOLD = 0.60
-DEFAULT_SEED = 42
-FP_RADIUS = 2
-FP_BITS = 2048
+DEFAULT_FRACTIONS: tuple[float, float, float] = _SPLITS_CFG.fractions
+DEFAULT_THRESHOLD = _SPLITS_CFG.threshold
+DEFAULT_SEED = _SPLITS_CFG.seed
+FP_RADIUS = _SPLITS_CFG.fp_radius
+FP_BITS = _SPLITS_CFG.fp_bits
 NO_SMILES_POLICIES: tuple[str, str] = ("train_only", "singleton")
 # Non-DRG-DIS edges that directly encode drug-level therapeutic intent (DEC-013).
-STRIPPED_HELDOUT_RELATIONS: tuple[tuple[str, str], ...] = (
-    ("DRG-PHE", "INDICATION"),
-    ("DRG-PHE", "OFF_LABEL_USE"),
-    ("DRG-BPO", "INDICATION"),
-)
+STRIPPED_HELDOUT_RELATIONS: tuple[tuple[str, str], ...] = _SPLITS_CFG.stripped_heldout_relations
 
 
 # ------------------------------------------------------------------ inputs and fingerprints
@@ -341,14 +339,23 @@ def write_stats_csv(stats: Mapping[str, Any], path: Path) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="M7: analogue-aware splits and train_subgraph.")
+    add_config_arg(p)
     p.add_argument("--subgraph-dir", type=Path, required=True, help="Dir with nodes.parquet and edges.parquet (M4a).")
-    p.add_argument("--out-dir", type=Path, default=Path("data"), help="Writes splits_v1.parquet and train_subgraph/.")
+    p.add_argument("--out-dir", type=Path, default=None, help="Writes splits_v1.parquet and train_subgraph/.")
     p.add_argument("--sets", type=Path, default=None, help="harm_benefit_sets.parquet (adds eligible-disease counts).")
-    p.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
-    p.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    p.add_argument("--no-smiles-policy", choices=list(NO_SMILES_POLICIES), default="train_only")
-    p.add_argument("--stats-csv", type=Path, default=Path("results/split_stats.csv"))
+    p.add_argument("--threshold", type=float, default=None)
+    p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--no-smiles-policy", choices=list(NO_SMILES_POLICIES), default=None)
+    p.add_argument("--stats-csv", type=Path, default=None)
     args = p.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    sp_cfg = app_cfg.data.splits
+    out_dir = args.out_dir or app_cfg.paths.data_dir
+    threshold = args.threshold if args.threshold is not None else sp_cfg.threshold
+    seed = args.seed if args.seed is not None else sp_cfg.seed
+    policy = args.no_smiles_policy or sp_cfg.no_smiles_policy
+    stats_csv = args.stats_csv or (app_cfg.paths.results_dir / "split_stats.csv")
 
     nodes_df = pl.read_parquet(args.subgraph_dir / "nodes.parquet")
     edges_df = pl.read_parquet(args.subgraph_dir / "edges.parquet")
@@ -357,9 +364,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     splits_df, stats = build_splits(
         nodes_df,
         edges_df,
-        threshold=args.threshold,
-        seed=args.seed,
-        no_smiles_policy=args.no_smiles_policy,
+        threshold=threshold,
+        fractions=sp_cfg.fractions,
+        seed=seed,
+        no_smiles_policy=policy,
         sets_df=sets_df,
     )
     train_nodes, train_edges = build_train_subgraph(nodes_df, edges_df, splits_df)
@@ -370,15 +378,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     stats["drg_dis_edges_removed"] = drg_dis_full - drg_dis_kept
     stats["heldout_leak_edges_removed"] = edges_df.height - train_edges.height
 
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / "train_subgraph").mkdir(parents=True, exist_ok=True)
-    splits_df.write_parquet(args.out_dir / "splits_v1.parquet")
-    train_nodes.write_parquet(args.out_dir / "train_subgraph" / "nodes.parquet")
-    train_edges.write_parquet(args.out_dir / "train_subgraph" / "edges.parquet")
-    write_stats_csv(stats, args.stats_csv)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "train_subgraph").mkdir(parents=True, exist_ok=True)
+    splits_df.write_parquet(out_dir / "splits_v1.parquet")
+    train_nodes.write_parquet(out_dir / "train_subgraph" / "nodes.parquet")
+    train_edges.write_parquet(out_dir / "train_subgraph" / "edges.parquet")
+    write_stats_csv(stats, stats_csv)
 
     print(json.dumps(stats, indent=2))
-    print(f"\nWrote {args.out_dir / 'splits_v1.parquet'}, {args.out_dir / 'train_subgraph'}, {args.stats_csv}")
+    print(f"\nWrote {out_dir / 'splits_v1.parquet'}, {out_dir / 'train_subgraph'}, {stats_csv}")
     return 0
 
 

@@ -31,10 +31,11 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, load_edges, load_nodes, load_sets, load_splits, resolve_data_paths, split_pool
 from src.data.taxonomy import normalize_name
 
-DEFAULT_RELATION = "CONTRAINDICATION"
+DEFAULT_RELATION = get_config().data.phenotype_leak.relation
 
 
 def node_names(nodes_df: pl.DataFrame) -> dict[str, str]:
@@ -148,20 +149,26 @@ def check(
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    add_config_arg(p)
     add_data_dir_arg(p)
     p.add_argument("--train-subgraph", type=Path, default=None)
     p.add_argument("--sets", type=Path, default=None)
     p.add_argument("--splits", type=Path, default=None)
     p.add_argument("--matched-pairs", type=Path, default=None)
-    p.add_argument("--split", default="test")
-    p.add_argument("--relation", default=DEFAULT_RELATION)
-    p.add_argument("--out-json", type=Path, default=Path("results/phenotype_path_leak.json"))
+    p.add_argument("--split", default=None)
+    p.add_argument("--relation", default=None)
+    p.add_argument("--out-json", type=Path, default=None)
     p.add_argument("--out-parquet", type=Path, default=None, help="per-pair flags (for masking or stratified reporting)")
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    split = args.split or app_cfg.eval.split
+    relation = args.relation or app_cfg.data.phenotype_leak.relation
+    out_json = args.out_json or (app_cfg.paths.results_dir / "phenotype_path_leak.json")
+
     paths = resolve_data_paths(args.data_dir)
     edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else paths.train_edges
     nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else paths.train_nodes
@@ -173,12 +180,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         load_splits(args.splits, data_dir=args.data_dir),
         edges,
         nodes,
-        split=args.split,
-        relation=args.relation,
+        split=split,
+        relation=relation,
         matched_df=matched,
     )
-    args.out_json.parent.mkdir(parents=True, exist_ok=True)
-    args.out_json.write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(stats, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     if args.out_parquet is not None:
         args.out_parquet.parent.mkdir(parents=True, exist_ok=True)
         flagged.write_parquet(args.out_parquet)
