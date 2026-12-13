@@ -12,6 +12,12 @@ import re
 from dataclasses import dataclass
 from typing import Iterable, Mapping
 
+# `DRG-GEN` relations that describe metabolism or transport of the drug, not an action of the drug on
+# the gene (CYP3A4, UGTs, liver transporters, carrier proteins). `DEC-014`: these never count as the
+# "pharmacological target" that links a Tier 2 drug to a disease's benefit drugs, nor as a matched-pair
+# shared target.
+PK_RELATIONS: tuple[str, ...] = ("ENZYME", "TRANSPORTER", "CARRIER")
+
 # Non-specific symptoms excluded from Tier 3 phenocopy matching.
 DEFAULT_GENERIC_PHENOTYPES: frozenset[str] = frozenset(
     {
@@ -227,7 +233,9 @@ def qualifies_tier2_safety_flag(
 
     Requires black_box_warning or has_been_withdrawn on the drug node AND at
     least one shared pharmacological target gene linking the drug, a benefit
-    drug for the disease, and the disease's associated genes.
+    drug for the disease, and the disease's associated genes. The caller passes
+    only pharmacological targets (genes whose `DRG-GEN` relation is not one of
+    `PK_RELATIONS`, `DEC-014`); this helper does not see relation types.
     """
     props = parse_properties(drug_props)
     flags: list[str] = []

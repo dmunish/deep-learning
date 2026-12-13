@@ -61,7 +61,7 @@ Tier 3 split by how the pair was found:
 |---|---:|---:|---:|
 | Benefit | 11,013 | 1.0% | 0.0% |
 | Tier 1 | 2,495 | 11.5% | 8.3% |
-| Tier 2 | 8,199 | 0.8% | 0.0% |
+| Tier 2 | 6,484 | 0.9% | 0.0% |
 | Tier 3 | 212 | 1.9% | 0.0% |
 
 Tier 1 pairs are **12 times** as likely as benefit pairs to carry such a path. On the matched pairs, the harm drug carries such a path in 254 of 1,556 cases (16.3%; 187 with an exact name match) and the benefit drug in 14 (0.9%). Where the phenotype *is* the disease (osteoporosis and dexamethasone, chorea and desogestrel), the path is the Tier 1 label itself, stored a second time in `DRG-PHE`. `KG-Signed` prints the relation name, so the model can read the answer directly on 11.5% of Tier 1 test pairs and on 16.3% of the matched harm drugs. The same edges are visible to the graph models in `train_subgraph/`, so `typed` and `harm_aware` KGE can use them too.
@@ -85,3 +85,13 @@ C's provisional audit has 8 ambiguous rows. Four are disease subtypes that Prime
 1. Open `docs/validation_sheet_ai_provisional.csv`. For each row, keep or change `verdict` (`correct` / `wrong` / `ambiguous`), and replace `source` with where you checked (label, DailyMed, a trial page).
 2. Save the result as `docs/validation_sheet.csv` and run `python -m src.data.review_summary --m4c-csv docs/validation_sheet.csv --out-md docs/validation_summary.md`.
 3. Do the same for `docs/matched_pairs_review_ai_provisional.csv` (`ok` / `bad` / `unsure`) with `--m7-csv`.
+
+## 8. After `DEC-014`: what changed in the frozen sets v1 (2026-12-13)
+
+Sections 1 to 6 describe the **first run** of `M4b` (every `DRG-GEN` edge counted). B then applied `DEC-014` and froze sets v1; the counts in Section 4 for Tier 2 are on the new sets (the leak check was re-run, Tier 1 and benefit are unchanged).
+
+* Tier 2 went from 41,513 to **35,283** pairs: 4,107 pairs had no pharmacological shared gene and 2,123 had exactly one, which no longer meets `min_shared_targets = 2`. Five pairs that were Tier 2 and Tier 3 are now Tier 3 only (Tier 3: 936). Tier 0 and Tier 1 rows are byte-identical; the splits keep the same fingerprint; the Tier 1 matched pairs are identical.
+* **7 of the 30 sampled Tier 2 pairs are no longer in sets v1** (5 wrong, 1 correct, 1 ambiguous). A reviewing the Drive sheet can skip them; rows are matched by `disease_id` and `drug_id`. The 23 that remain have, in this AI draft, **14 correct / 3 wrong / 6 ambiguous: 82% precision excluding ambiguous (14 of 17; 95% interval 59-94%), 61% strict**.
+* By shared-gene count (the sample stratum equals the new count for all 23): 2 genes 6 of 6 decided, 3-4 genes 1 of 4, 5+ genes 7 of 7. The 3-4 group is small (4 decided pairs) and its 3 wrong pairs are links with no clinical rationale (haloperidol and spinal cord cancer, dronedarone and autism, quinidine and polio), which `DEC-014` does not remove. The 70% rule still picks `2`, so `DEC-009` is kept at 2. This is a limit of Tier 2 to state in the paper: a generic disease-gene association can link a flagged drug to a disease with no mechanistic story.
+* Evidence files: `results/tier2_target_audit.json` (before), `results/tier2_target_audit_post_dec014.json` (after: 0 pairs without a pharmacological gene), `results/set_stats.csv`, `results/gate2_manifest.json`.
+

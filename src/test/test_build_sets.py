@@ -28,6 +28,8 @@ def fixture():
         _n("halo", "DRG", name="haloperidol"),
         _n("rofe", "DRG", name="rofecoxib-like", has_been_withdrawn=True),
         _n("bbw_noshare", "DRG", black_box_warning=True),
+        _n("pk_only", "DRG", black_box_warning=True),
+        _n("levo2", "DRG"),
         _n("plain_share", "DRG"),
         _n("silent", "DRG"),
         _n("both", "DRG"),
@@ -55,6 +57,11 @@ def fixture():
         # targets: levo & rofe & bbw_noshare... share G1 only for levo/rofe/plain_share
         _e("levo", "G1", "DRG-GEN", "AGONIST"),
         _e("rofe", "G1", "DRG-GEN", "INHIBITOR"),
+        _e("rofe", "G1", "DRG-GEN", "ENZYME"),  # same gene, also metabolised: the INHIBITOR edge still counts
+        # DEC-014: pk_only reaches G1 only as a metabolising enzyme target; levo2 reaches G2 only as a transporter
+        _e("pk_only", "G1", "DRG-GEN", "ENZYME"),
+        _e("levo2", "D1", "DRG-DIS", "INDICATION", highest_clinical_trial_phase=3.0),
+        _e("levo2", "G2", "DRG-GEN", "TRANSPORTER"),
         _e("plain_share", "G1", "DRG-GEN", "INHIBITOR"),
         _e("bbw_noshare", "G2", "DRG-GEN", "INHIBITOR"),
         _e("D1", "G1", "DIS-GEN", "ASSOCIATED_WITH", evidence_score=0.9),
@@ -113,6 +120,27 @@ class TestBuildSets(unittest.TestCase):
         self.assertNotIn(("D1", "rofe"), {(r["disease_id"], r["drug_id"]) for r in strict.iter_rows(named=True)})
         self.assertEqual(stats["tier2_pairs_before_target_filter"], 1)
         self.assertEqual(json.loads(stats["tier2_shared_targets_histogram"]), {"1": 1})
+
+    def test_tier2_ignores_metabolism_and_transport_genes(self):
+        # DEC-014: ENZYME / TRANSPORTER / CARRIER links never connect a flagged drug to a benefit drug
+        self.assertNotIn(("D1", "pk_only"), self.row)  # flagged drug holds G1 only as ENZYME
+        self.assertNotIn(("D1", "bbw_noshare"), self.row)  # benefit drug levo2 holds G2 only as TRANSPORTER
+        self.assertEqual(self.row[("D1", "rofe")]["tier"], 2)  # G1 is INHIBITOR as well as ENZYME: counts, once
+        self.assertIn("shared_targets=1", self.row[("D1", "rofe")]["source_fields"])
+        self.assertTrue(self.stats["tier2_pharmacological_only"])
+
+    def test_tier2_legacy_mode_counts_every_drg_gen_edge(self):
+        nodes, edges = fixture()
+        legacy, stats = build_sets(nodes, edges, min_shared_targets=1, tier2_pharmacological_only=False)
+        t2 = {r["drug_id"] for r in legacy.iter_rows(named=True) if r["tier"] == 2}
+        self.assertEqual(t2, {"rofe", "pk_only", "bbw_noshare"})
+        self.assertFalse(stats["tier2_pharmacological_only"])
+        self.assertEqual(stats["tier2_pairs_dropped_by_pharmacological_rule"], 0)
+
+    def test_stats_report_pairs_dropped_by_pharmacological_rule(self):
+        self.assertEqual(self.stats["tier2_pairs_if_all_gene_edges_counted"], 3)
+        self.assertEqual(self.stats["tier2_pairs_dropped_by_pharmacological_rule"], 2)
+        self.assertEqual(self.stats["tier2_pairs"], 1)
 
     def test_tier3_overlap_direct_and_generic_exclusion(self):
         self.assertEqual(self.row[("D1", "metoc")]["tier"], 3)

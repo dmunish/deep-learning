@@ -1,9 +1,13 @@
 """Audit how many Tier 2 pairs rest only on metabolism / transport genes (``DEC-009`` evidence).
 
-``docs/harm_taxonomy.md`` defines Tier 2 through a shared *pharmacological* target gene, but
-``build_sets.tier2_candidates`` counts every ``DRG-GEN`` edge, including ``ENZYME``, ``TRANSPORTER`` and
-``CARRIER`` relations (CYP3A4, UGTs, liver transporters). A Tier 2 pair whose shared genes are all of that
-kind has no pharmacological link between the flagged drug and the disease's treatments.
+``docs/harm_taxonomy.md`` defines Tier 2 through a shared *pharmacological* target gene, but the first
+``build_sets`` run counted every ``DRG-GEN`` edge, including ``ENZYME``, ``TRANSPORTER`` and ``CARRIER``
+relations (CYP3A4, UGTs, liver transporters). A Tier 2 pair whose shared genes are all of that kind has no
+pharmacological link between the flagged drug and the disease's treatments (``DEC-014``).
+
+``results/tier2_target_audit.json`` is that audit on the sets *before* ``DEC-014``. Run on the sets built
+after it, the audit is a regression check: ``n_zero_pharmacological_both_sides`` must be 0 and the stored
+``shared_targets`` must equal ``n_pharm_both`` (``stored_matches_pharmacological_fraction == 1``).
 
 For every Tier 2 pair this counts the shared genes (the number ``build_sets`` stored), the shared genes on
 which the flagged drug has a pharmacological relation, and the shared genes where both the flagged drug and
@@ -25,7 +29,8 @@ from typing import Any, Sequence
 
 import polars as pl
 
-PK_RELATIONS = ("ENZYME", "TRANSPORTER", "CARRIER")
+from src.data.taxonomy import PK_RELATIONS
+
 STRATA = (("2", 2, 2), ("3-4", 3, 4), ("5+", 5, 10**9))
 
 
@@ -72,6 +77,7 @@ def audit(counts: pl.DataFrame) -> dict[str, Any]:
     out: dict[str, Any] = {
         "n_tier2_pairs": n,
         "stored_count_matches_recomputed_fraction": float((counts["n_orig"] == counts["n_all"]).mean()) if n else None,
+        "stored_matches_pharmacological_fraction": float((counts["n_orig"] == counts["n_pharm_both"]).mean()) if n else None,
         "n_zero_pharmacological_both_sides": int((counts["n_pharm_both"] == 0).sum()),
         "frac_zero_pharmacological_both_sides": float((counts["n_pharm_both"] == 0).mean()) if n else None,
         "n_zero_pharmacological_drug_side": int((counts["n_pharm_drug"] == 0).sum()),

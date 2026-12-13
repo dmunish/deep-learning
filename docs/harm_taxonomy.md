@@ -45,7 +45,7 @@ All three tiers are **reported separately** in evaluation (`M5`, `M12`). If a `(
 * **Definition:** Drug $r$ belongs to Tier 2 for disease $d$ if **all** of the following hold:
   1. $r \notin B_d$ and $r \notin H_d^{(\text{Tier 1})}$.
   2. On the `DRG` node properties, `has_been_withdrawn == true` (`221` drugs in LCC) **OR** `black_box_warning == true` (`870` drugs in LCC).
-  3. **Disease relevance / mechanistic link to $d$:** Drug $r$ shares at least one `DRG-GEN` pharmacological target gene $g$ with a drug in $B_d$, **and** gene $g$ is connected to disease $d$ in the drug-centric subgraph (`DIS-GEN` with `evidence_score >= 0.30`).
+  3. **Disease relevance / mechanistic link to $d$:** Drug $r$ shares at least `min_shared_targets` (`2` in the frozen v1, `DEC-009`) `DRG-GEN` pharmacological target genes $g$ with a drug in $B_d$ (`DEC-014`: a *pharmacological* target is a gene the drug reaches through a `DRG-GEN` relation other than `ENZYME`, `TRANSPORTER` or `CARRIER`, which describe metabolism and transport; this must hold for $r$ and for a benefit drug), **and** gene $g$ is connected to disease $d$ in the drug-centric subgraph (`DIS-GEN` with `evidence_score >= 0.30`).
 * **Clinical meaning:** Identifies high-toxicity or withdrawn drugs that sit in the same target neighborhood as valid treatments for $d$ and could therefore be promoted by proximity-based models despite severe safety liabilities.
 * **Worked Tier 2 Examples:**
   1. **Rofecoxib (withdrawn COX-2 inhibitor) $\to$ Osteoarthritis / Rheumatoid arthritis:** Shares `PTGS2` (COX-2) target with indicated NSAIDs; withdrawn due to myocardial infarction and stroke risk.

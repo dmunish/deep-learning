@@ -6,6 +6,9 @@ Implements the rules of ``docs/harm_taxonomy.md`` (executable pieces live in
 * ``data/harm_benefit_sets.parquet``  (long table, one row per disease-drug pair)
 * ``results/set_stats.csv``           (counts per tier, conflicts, eligibility)
 
+Tier 2 counts only pharmacological shared targets (``DEC-014``): ``ENZYME`` / ``TRANSPORTER`` / ``CARRIER``
+relations (metabolism and transport) do not link a flagged drug to a disease's treatments.
+
 Output columns: ``disease_id, drug_id, label (benefit|harm), tier (0|1|2|3),
 source_fields, all_tiers, phase``.  A pair appears once; if it qualifies for
 several harm tiers it keeps the strongest (lowest number) and ``all_tiers`` /
@@ -28,6 +31,7 @@ import polars as pl
 
 from src.data.taxonomy import (
     DEFAULT_GENERIC_PHENOTYPES,
+    PK_RELATIONS,
     classify_drg_dis_edge,
     is_generic_phenotype,
     normalize_phenotype_name,
@@ -84,7 +88,11 @@ def classify_drg_dis(edges: pl.DataFrame):
 # Step 2: Tier 2 (safety flags) - vectorised form of qualifies_tier2_safety_flag
 # ----------------------------------------------------------------------------
 def tier2_candidates(nodes, drg_gen, dis_gen, benefit_pairs: pl.DataFrame) -> pl.DataFrame:
-    """Flagged drugs sharing a target gene with a benefit drug of d AND associated with d."""
+    """Flagged drugs sharing a target gene with a benefit drug of d AND associated with d.
+
+    ``drg_gen`` decides what counts as a target: ``build_sets`` passes only pharmacological ``DRG-GEN``
+    edges (``DEC-014``), so metabolism/transport genes never create a Tier 2 link.
+    """
     flagged = (
         nodes.filter(pl.col("label") == "DRG")
         .select(
@@ -223,9 +231,16 @@ def build_sets(
     min_overlap: float = 0.30,
     include_phe_contra: bool = True,
     min_shared_targets: int = 2,
+    tier2_pharmacological_only: bool = True,
     generic_terms=DEFAULT_GENERIC_PHENOTYPES,
 ) -> tuple[pl.DataFrame, dict]:
-    """Build the long benefit/harm table and a stats dict."""
+    """Build the long benefit/harm table and a stats dict.
+
+    ``tier2_pharmacological_only`` (``DEC-014``, default on): a gene counts as a Tier 2 shared target only
+    through a ``DRG-GEN`` relation that is not in ``PK_RELATIONS`` (``ENZYME`` / ``TRANSPORTER`` /
+    ``CARRIER``), on both the flagged drug and the disease's benefit drug. Turn it off to reproduce the
+    first run (every ``DRG-GEN`` edge counts).
+    """
     # direction sanity: the first label part must be the 'from' node type
     id_label = dict(nodes.select("id", "label").iter_rows())
     for lab in ("DRG-DIS", "DRG-GEN", "DIS-GEN", "DRG-PHE", "DIS-PHE"):
@@ -242,11 +257,15 @@ def build_sets(
     benefit_pairs = _pairs_frame(clean_benefit)
     blocked = _pairs_frame(conflicts | clean_benefit | set(clean_harm))  # never re-enter as Tier 2/3
 
-    drg_gen = (
+    drg_gen_any = (
         edges.filter(pl.col("label") == "DRG-GEN")
-        .select(pl.col("from").alias("drug_id"), pl.col("to").alias("gene_id"))
-        .unique()
+        .select(pl.col("from").alias("drug_id"), pl.col("to").alias("gene_id"), "relation")
     )
+    drg_gen_all = drg_gen_any.select("drug_id", "gene_id").unique()
+    drg_gen_pharm = (
+        drg_gen_any.filter(~pl.col("relation").is_in(list(PK_RELATIONS))).select("drug_id", "gene_id").unique()
+    )
+    drg_gen = drg_gen_pharm if tier2_pharmacological_only else drg_gen_all
     dis_gen = (
         edges.filter(pl.col("label") == "DIS-GEN")
         .select(pl.col("from").alias("disease_id"), pl.col("to").alias("gene_id"))
@@ -270,6 +289,9 @@ def build_sets(
 
     t2_all = tier2_candidates(nodes, drg_gen, dis_gen, benefit_pairs).join(blocked, on=PAIR, how="anti")
     t2 = t2_all.filter(pl.col("n_shared") >= min_shared_targets)
+    # Pairs the first run (all DRG-GEN edges counted) would have kept but the pharmacological rule drops.
+    t2_all_gene_rule = tier2_candidates(nodes, drg_gen_all, dis_gen, benefit_pairs).join(blocked, on=PAIR, how="anti")
+    t2_all_gene_rule = t2_all_gene_rule.filter(pl.col("n_shared") >= min_shared_targets)
     t3 = tier3_candidates(
         nodes,
         drg_phe,
@@ -327,7 +349,12 @@ def build_sets(
 
     stats = compute_stats(sets, benefit, tier1, explicit_conflicts, conflicts, len(clean_harm))
     stats["tier2_min_shared_targets"] = min_shared_targets
+    stats["tier2_pharmacological_only"] = tier2_pharmacological_only
     stats["tier2_pairs_before_target_filter"] = t2_all.height
+    stats["tier2_pairs_if_all_gene_edges_counted"] = t2_all_gene_rule.height
+    stats["tier2_pairs_dropped_by_pharmacological_rule"] = (
+        t2_all_gene_rule.join(t2, on=PAIR, how="anti").height if tier2_pharmacological_only else 0
+    )
     # histogram of shared-target counts (before the filter) to choose the cutoff from data
     buckets = t2_all.select(
         pl.when(pl.col("n_shared") >= 10).then(pl.lit("10+"))
@@ -393,6 +420,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--min-overlap", type=float, default=0.30, help="Tier 3 min fraction of disease profile")
     ap.add_argument("--min-shared-targets", type=int, default=2, help="Tier 2 min shared target genes")
     ap.add_argument("--no-phe-contra", action="store_true", help="drop DRG-PHE CONTRAINDICATION from Tier 3")
+    ap.add_argument(
+        "--tier2-count-pk-genes",
+        action="store_true",
+        help="count ENZYME/TRANSPORTER/CARRIER DRG-GEN edges as Tier 2 shared targets (first-run behaviour, pre-DEC-014)",
+    )
     args = ap.parse_args(argv)
 
     nodes, edges = _load(args.subgraph_dir)
@@ -403,6 +435,7 @@ def main(argv: list[str] | None = None) -> None:
         min_overlap=args.min_overlap,
         include_phe_contra=not args.no_phe_contra,
         min_shared_targets=args.min_shared_targets,
+        tier2_pharmacological_only=not args.tier2_count_pk_genes,
     )
     args.out_parquet.parent.mkdir(parents=True, exist_ok=True)
     args.stats_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -410,7 +443,7 @@ def main(argv: list[str] | None = None) -> None:
     stats["parquet_sha256"] = hashlib.sha256(args.out_parquet.read_bytes()).hexdigest()
     stats["params"] = json.dumps(
         {"min_shared": args.min_shared, "min_overlap": args.min_overlap, "include_phe_contra": not args.no_phe_contra,
-         "min_shared_targets": args.min_shared_targets}
+         "min_shared_targets": args.min_shared_targets, "tier2_pharmacological_only": not args.tier2_count_pk_genes}
     )
     pl.DataFrame({"metric": list(stats), "value": [str(v) for v in stats.values()]}).write_csv(args.stats_csv)
     for k, v in stats.items():

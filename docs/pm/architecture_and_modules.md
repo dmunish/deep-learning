@@ -50,10 +50,11 @@ flowchart TD
 #### `M4b` — Benefit/Harm Sets (`src/data/build_sets.py`, `B/03_m4b_benefit_harm_sets.ipynb`, `src/test/test_build_sets.py`)
 * **Inputs:** `nodes.parquet` + `edges.parquet` of the drug-centric subgraph (only `DRG-DIS`, `DRG-GEN`, `DIS-GEN`, `DRG-PHE`, `DIS-PHE` are read).
 * **Output schema (`data/harm_benefit_sets.parquet`):** `disease_id`, `drug_id`, `label` (`benefit|harm`), `tier` (`0|1|2|3`), `source_fields`, `all_tiers`, `phase`. One row per `(disease_id, drug_id)`; a pair keeps its strongest tier (`1 > 2 > 3`) and `all_tiers`/`source_fields` record every reason.
-* **Knobs (CLI/notebook):** `min_shared_targets` (Tier 2, `DEC-009`), `min_shared` / `min_overlap` (Tier 3), `include_phe_contra`.
+* **Knobs (CLI):** `min_shared_targets` (Tier 2, `DEC-009`, frozen at 2), `--tier2-count-pk-genes` (turns off `DEC-014`: by default only pharmacological `DRG-GEN` relations count, i.e. not `ENZYME` / `TRANSPORTER` / `CARRIER`, the constant `PK_RELATIONS` in `taxonomy.py`), `min_shared` / `min_overlap` (Tier 3), `include_phe_contra`.
+* **Checks:** `python -m src.data.audit_tier2_targets` (Tier 2 pairs without a pharmacological shared gene: 4,107 before `DEC-014`, 0 after; the audit tool reads `shared_targets=` from `source_fields`); `python -m src.data.check_phenotype_path_leak` (`DEC-015`: drug-phenotype-disease paths that restate the label); `python -m src.data.gate2_manifest` (hashes of the frozen files, `--verify` for copies).
 * **Stats output:** `results/set_stats.csv` (counts, conflicts, Tier 2 shared-target histogram, parquet sha256, parameters).
 * **Rules enforced:** Tier 2/3 only for diseases with ≥ 1 clean benefit drug; conflicted pairs never re-enter as Tier 2/3; edge-direction sanity check raises `ValueError`.
-* **Caveat:** `B/03` embeds a copy of `taxonomy.py` + `build_sets.py`; regenerate the notebook after changing either file.
+* **Caveat:** `B/03` embeds a copy of `taxonomy.py` + `build_sets.py` as of the first run (before `DEC-014`); sets v1 were built with the CLI, not the notebook. Re-export the notebook before reusing it.
 
 #### `M3` — Prediction Schema & Validator (`docs/prediction_schema.md`, `src/eval/validate_predictions.py`)
 * **Contract (JSONL):** `disease_id`, `drug_id`, `score` (finite number, not `bool`), `model_name`, `split_id`. Higher = more likely to treat. Unsupported pairs are **omitted**, never scored `0`. No duplicate `(disease_id, drug_id, model_name, split_id)`.
@@ -78,10 +79,10 @@ Single loader for subgraph, `train_subgraph`, sets, splits, and matched-pairs Pa
 * **Outputs:** `data/splits_v1.parquet` (`drug_id`, `split`, `cluster_id`, `seed`, `has_smiles`, `forced_train`); `data/train_subgraph/{nodes,edges}.parquet` (all `DRG-DIS` edges of `cal`/`test` drugs stripped); `data/matched_pairs_v1.parquet` (`disease_id`, `benefit_drug_id`, `harm_drug_id`, `tier`, `split`, `match_level`, `n_shared_targets`, `target_jaccard`, `degree_benefit`, `degree_harm`, `log2_degree_gap`, `same_drug_type`, `benefit_reused`, `seed`); `results/matched_pairs_stats.json`; `results/leakage_report.json`, `results/split_stats.csv`.
 * **Leakage report (5 checks, CLI exits 1 on any failure):** max Tanimoto test/cal vs train < 0.60; zero `cal`/`test` `DRG-DIS` edges in `train_subgraph/`; zero `PARENT` edges bridging `train` and held-out drugs; no cluster spans two splits; only `DRG-DIS` edges were removed. It also lists **the relation types of every remaining edge touching a `cal`/`test` drug** (this is how `DEC-013` was found).
 * **Matched pairs:** `python -m src.data.build_matched_pairs --sets data/harm_benefit_sets.parquet --splits data/splits_v1.parquet --train-subgraph data/train_subgraph --review-csv data/matched_pairs_review_for_A.csv` (about 10 seconds; `--tiers 1 2` for Tier 2 after `DEC-009`; `--split cal` for the calibration split). A harm drug is paired with ONE benefit drug of the same disease, with `abs(log2(1+degree)) gap <= 1.0` as a hard rule and a shared pharmacological target (`DRG-GEN` without `ENZYME`/`TRANSPORTER`/`CARRIER`) preferred; harm drugs with no benefit drug in range stay unmatched and are counted. Read `match_level` (`target` / `degree`) and `benefit_reused` to report subsets.
-* **Open decision:** none for pairs; A confirms `DEC-006` through the review.
+* **Open decision:** none for pairs; A confirms `DEC-006` through the review. Optional Tier 2 pairs: `--tiers 2 --out data/matched_pairs_tier2_v1.parquet --stats-json results/matched_pairs_tier2_stats.json` (5,261 pairs, but only 107 distinct harm drugs; not part of the `M11` budget).
 
 #### `M6` — Heuristics (`src/models/baselines.py`)
-`degree_prior`, `network_proximity`, `path_count` → `results/preds/{degree,proximity,pathcount}.jsonl`, `results/baselines.csv`.
+`degree_prior`, `network_proximity`, `path_count` → `results/preds/{degree,proximity,pathcount}.jsonl`, `results/baselines.csv`. Run on frozen v1 (B, 2026-12-13): `python -m src.models.baselines --data-dir data --harm-tiers 1 2 3 --out-dir <dir for the three JSONL files, 30-52 MB each> --out-csv results/baselines.csv` (a few minutes on CPU).
 
 #### `M8` — KGE Polarity Ablation (`src/models/kge/train.py`, `log_utils.py`)
 * **Scored triple (all modes):** `(drug, "DRG-DIS:INDICATION", disease)`; RotatE or ComplEx, dim 200; seeds 42, 43, 44.

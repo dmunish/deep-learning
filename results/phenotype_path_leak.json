@@ -16,10 +16,10 @@
     },
     "tier_2": {
       "frac_exact_name": 0.0,
-      "frac_with_path": 0.007927796072691791,
-      "n_pairs": 8199,
+      "frac_with_path": 0.00879086983343615,
+      "n_pairs": 6484,
       "with_exact_name_path": 0,
-      "with_path": 65
+      "with_path": 57
     },
     "tier_3": {
       "frac_exact_name": 0.0,

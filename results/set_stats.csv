@@ -12,21 +12,24 @@ tier1_drugs,1260
 tier1_diseases,504
 diseases_benefit_and_tier1,396
 diseases_ge3_benefit_and_ge3_tier1,247
-tier2_pairs,41513
-tier2_drugs,645
-tier2_diseases,779
-diseases_benefit_and_tier2,779
-diseases_ge3_benefit_and_ge3_tier2,662
-tier3_pairs,931
-tier3_drugs,739
+tier2_pairs,35283
+tier2_drugs,533
+tier2_diseases,755
+diseases_benefit_and_tier2,755
+diseases_ge3_benefit_and_ge3_tier2,647
+tier3_pairs,936
+tier3_drugs,740
 tier3_diseases,32
 diseases_benefit_and_tier3,32
 diseases_ge3_benefit_and_ge3_tier3,16
-harm_pairs_any_tier,53823
-harm_pairs_multi_tier,35
-diseases_benefit_and_any_harm,994
+harm_pairs_any_tier,47598
+harm_pairs_multi_tier,30
+diseases_benefit_and_any_harm,980
 tier2_min_shared_targets,2
-tier2_pairs_before_target_filter,87395
-tier2_shared_targets_histogram,"{""1"": 45882, ""10+"": 5965, ""2"": 18951, ""3"": 6926, ""4"": 2750, ""5-9"": 6921}"
-parquet_sha256,7bdf41e4713282f1a502556786f3044ba48f0a42d466da9efed64bdd2f8d87cf
-params,"{""min_shared"": 3, ""min_overlap"": 0.3, ""include_phe_contra"": true, ""min_shared_targets"": 2}"
+tier2_pharmacological_only,True
+tier2_pairs_before_target_filter,69222
+tier2_pairs_if_all_gene_edges_counted,41513
+tier2_pairs_dropped_by_pharmacological_rule,6230
+tier2_shared_targets_histogram,"{""1"": 33939, ""10+"": 5716, ""2"": 16037, ""3"": 5343, ""4"": 1942, ""5-9"": 6245}"
+parquet_sha256,bf3ac210c9fd873a3b7cd0e6bcc5c3ea1b9e21971551c1e540c9ad0e9677cb81
+params,"{""min_shared"": 3, ""min_overlap"": 0.3, ""include_phe_contra"": true, ""min_shared_targets"": 2, ""tier2_pharmacological_only"": true}"

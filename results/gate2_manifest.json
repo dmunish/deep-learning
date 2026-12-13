@@ -1,0 +1,45 @@
+{
+  "benchmark_version": "v1",
+  "files": {
+    "drug_centric_subgraph/edges.parquet": {
+      "bytes": 37942100,
+      "rows": 2881436,
+      "sha256": "7249b0127d727064de98b2fc1a73c98a0892a4421f8402014402af3bf15b909f"
+    },
+    "drug_centric_subgraph/nodes.parquet": {
+      "bytes": 75866765,
+      "rows": 95896,
+      "sha256": "1d4a6c54f431455ec196beafb3d0774c292fbe2d55c588b7d355e590f442db37"
+    },
+    "harm_benefit_sets.parquet": {
+      "bytes": 388687,
+      "rows": 105433,
+      "sha256": "bf3ac210c9fd873a3b7cd0e6bcc5c3ea1b9e21971551c1e540c9ad0e9677cb81"
+    },
+    "matched_pairs_tier2_v1.parquet": {
+      "bytes": 61320,
+      "rows": 5261,
+      "sha256": "cfcc5c29745b0f567005e826b7b958c219bc114bfd79d97130c6f61632dbafe1"
+    },
+    "matched_pairs_v1.parquet": {
+      "bytes": 26840,
+      "rows": 1556,
+      "sha256": "c70dbcb49305dac45a573729e630e9a5146e1c6bd12c8335521155bdd1e865fb"
+    },
+    "splits_v1.parquet": {
+      "bytes": 96877,
+      "rows": 17747,
+      "sha256": "2eba8d3058df72bd461483c4352d2164e763b138f348175d49e345dd3584a7be"
+    },
+    "train_subgraph/edges.parquet": {
+      "bytes": 37370550,
+      "rows": 2855711,
+      "sha256": "4030bbf7a1aa7f730efa2cfdddf6c2855dd87c10e0905f994cf49a0d1ff09e08"
+    },
+    "train_subgraph/nodes.parquet": {
+      "bytes": 71018009,
+      "rows": 95896,
+      "sha256": "11241ea1d179b8d4789b8b2b9a93d5efbdcdfd9af727fb64cf2b9a0a130f390f"
+    }
+  }
+}

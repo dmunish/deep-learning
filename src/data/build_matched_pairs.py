@@ -45,11 +45,11 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.data.taxonomy import PK_RELATIONS
 from src.eval.run import drug_degrees_from_edges
 
 DEFAULT_SEED = 42
 DEFAULT_MAX_LOG2_GAP = 1.0
-PK_RELATIONS = ("ENZYME", "TRANSPORTER", "CARRIER")
 PAIR_COLUMNS = (
     "disease_id",
     "benefit_drug_id",

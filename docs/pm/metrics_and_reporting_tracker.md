@@ -33,12 +33,12 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `results/set_stats.csv` | Benefit pairs / drugs / diseases | `57,835` / `9,909` / `2,327` | Observed (`min_shared_targets=2`, `min_shared=3`, `min_overlap=0.30`) |
 | `results/set_stats.csv` | Conflicts removed (`INDICATION` vs `CONTRAINDICATION`) / cross-set conflicts | `339` / `0` | Observed |
 | `results/set_stats.csv` | Tier 1 pairs / drugs / diseases | `11,379` / `1,260` / `504` | Observed |
-| `results/set_stats.csv` | Tier 2 pairs / drugs / diseases (after `min_shared_targets=2`) | `41,513` / `645` / `779` | Observed; **cutoff pending A's `M4c` (`DEC-009`)** |
-| `results/set_stats.csv` | Tier 2 pairs before the shared-target filter | `87,395` | Observed |
-| `results/set_stats.csv` | Tier 2 shared-target histogram (`1` / `2` / `3` / `4` / `5-9` / `10+`) | `45,882` / `18,951` / `6,926` / `2,750` / `6,921` / `5,965` | Observed (pairs with exactly 1 shared target are excluded at the current cutoff) |
-| `results/set_stats.csv` | Tier 3 pairs / drugs / diseases | `931` / `739` / `32` | Observed; exploratory appendix only |
+| `results/set_stats.csv` | Tier 2 pairs / drugs / diseases (after `min_shared_targets=2`) | `35,283` / `533` / `755` | Observed (sets v1, 2026-12-13); cutoff `2` frozen on pharmacological targets (`DEC-009`, `DEC-014`); first run was `41,513` / `645` / `779` |
+| `results/set_stats.csv` | Tier 2 pairs before the shared-target filter (pharmacological count) / pairs the first run's all-gene rule keeps at cutoff 2 / pairs dropped by `DEC-014` | `69,222` / `41,513` / `6,230` | Observed (first run, all genes counted: `87,395` before the filter) |
+| `results/set_stats.csv` | Tier 2 shared-target histogram (`1` / `2` / `3` / `4` / `5-9` / `10+`) | `33,939` / `16,037` / `5,343` / `1,942` / `6,245` / `5,716` | Observed (sets v1, pharmacological count; first run was `45,882` / `18,951` / `6,926` / `2,750` / `6,921` / `5,965`; pairs with exactly 1 shared target are excluded) |
+| `results/set_stats.csv` | Tier 3 pairs / drugs / diseases | `936` / `740` / `32` | Observed; exploratory appendix only |
 | `results/set_stats.csv` | Diseases with benefit and Tier 1 / with ≥ 3 of each | `396` / `247` | Observed |
-| `results/set_stats.csv` | Diseases with ≥ 3 benefit and ≥ 3 of Tier 2 / Tier 3 | `662` / `16` | Observed |
+| `results/set_stats.csv` | Diseases with ≥ 3 benefit and ≥ 3 of Tier 2 / Tier 3 | `647` / `16` | Observed |
 | `results/set_stats.csv` | Harm pairs (any tier) / pairs in more than one tier | `53,823` / `35` | Observed |
 | `results/set_stats.csv` | `harm_benefit_sets.parquet` sha256 | `7bdf41e4…d87cf` (full hash in the CSV) | Observed; confirms which parquet the stats describe |
 | `docs/validation_summary.md` | Clinical precision: `INDICATION`, Tier 1, **Tier 2 per shared-target stratum (2 / 3–4 / 5+)**, Tier 3 | `PENDING (M4c)` | A to fill from `validation_sample_for_A.csv`; decides `DEC-009`. An AI-provisional draft (`docs/validation_summary_ai_provisional.md`) exists but is not A's and is not quoted here |
@@ -46,7 +46,7 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `results/split_stats.csv` | Clusters total / largest cluster (drugs, % of all drugs) | `11,238` / `192` (`1.08%`) | Observed |
 | `results/split_stats.csv` | Drugs with / without a usable SMILES; forced `train`-only drugs | `9,881` / `7,866`; `5,627` | Observed |
 | `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 1 (all / with >= 3 benefit and >= 3 harm) | `188` / `187` (`77` / `84`) | Observed |
-| `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 2 (all / >= 3 each) | `549` / `626` (`332` / `423`) | Observed |
+| `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 2 (all / >= 3 each) | `532` / `605` (`312` / `405`) | Observed (sets v1; before `DEC-014`: `549` / `626` (`332` / `423`)) |
 | `results/split_stats.csv` | Eligible diseases in `cal` / `test`, Tier 3 (all / >= 3 each) | `11` / `11` (`1` / `4`) | Observed; confirms Tier 3 is appendix-only |
 | `results/matched_pairs_stats.json` | Tier 1 matched pairs / Tier 1 `test` harm entries ((disease, drug) pairs) / coverage | `1,556` / `1,826` / `85.2%` | Observed (`DEC-006`) |
 | `results/matched_pairs_stats.json` | Diseases with pairs / eligible diseases | `164` / `187` | Observed |
@@ -60,11 +60,17 @@ Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [su
 | `results/leakage_report.json` | `PARENT` edges bridging `train` and held-out drugs (must be 0) / total `PARENT` edges | `0` / `3,836` | Observed (`DEC-010`) |
 | `results/leakage_report.json` | Held-out drugs without a SMILES (travel with a structured `PARENT` relative) | `930` | Observed |
 | `results/leakage_report.json` | Indication-like non-`DRG-DIS` edges on held-out drugs after the `DEC-013` strip: `DRG-PHE:INDICATION` / `DRG-PHE:OFF_LABEL_USE` / `DRG-BPO:INDICATION` (before the strip: `440` / `111` / `31`) | `0` / `0` / `0` | Observed (re-run 2026-12-13; check `no_extra_indication_for_heldout` passes) |
-| `results/tier2_target_audit.json` | Tier 2 pairs with no shared pharmacological gene on both sides (only `ENZYME`/`TRANSPORTER`/`CARRIER` links) / all Tier 2 pairs | `4,107` / `41,513` (9.9%) | Observed (2026-12-13); basis of proposed `DEC-014` |
+| `results/tier2_target_audit.json` | Tier 2 pairs with no shared pharmacological gene on both sides (only `ENZYME`/`TRANSPORTER`/`CARRIER` links) / all Tier 2 pairs | `4,107` / `41,513` (9.9%) | Observed on the first-run sets (2026-12-13); basis of `DEC-014` |
 | `results/tier2_target_audit.json` | Tier 2 size if only pharmacological shared genes count, `>= 1` / `>= 2` / `>= 3` / `>= 5` | `37,406` / `35,283` / `19,246` / `11,961` | Observed (2026-12-13) |
-| `results/phenotype_path_leak.json` | Test pairs with a `drug -CONTRAINDICATION-> phenotype <- disease` path: benefit / Tier 1 / Tier 2 / Tier 3 | `1.0%` / `11.5%` / `0.8%` / `1.9%` | Observed (2026-12-13); `KG-Signed` leak risk (`DEC-015` proposed) |
+| `results/phenotype_path_leak.json` | Test pairs with a `drug -CONTRAINDICATION-> phenotype <- disease` path: benefit / Tier 1 / Tier 2 / Tier 3 | `1.0%` / `11.5%` / `0.9%` / `1.9%` | Observed (sets v1, 2026-12-13); `KG-Signed` leak risk (`DEC-015` proposed) |
 | `results/phenotype_path_leak.json` | Test pairs whose phenotype is named exactly like the disease: Tier 1 / benefit / Tier 2 | `8.3%` / `0.0%` / `0.0%` | Observed (2026-12-13) |
 | `results/phenotype_path_leak.json` | Matched pairs with such a path: harm side / benefit side (of `1,556`) | `254` / `14` | Observed (2026-12-13) |
+| `results/tier2_target_audit_post_dec014.json` | Tier 2 pairs with no shared pharmacological gene after `DEC-014` / stored `shared_targets` equals the pharmacological count | `0` / `100%` | Observed (sets v1; regression check) |
+| `results/matched_pairs_tier2_stats.json` | Optional Tier 2 matched pairs / diseases with pairs / distinct harm drugs / coverage | `5,261` / `582` / `107` / `85.4%` | Observed (not part of the `M11` budget) |
+| `results/gate2_manifest.json` | Frozen v1 files (rows): sets / splits / Tier 1 pairs / `train_subgraph` edges | `105,433` / `17,747` / `1,556` / `2,855,711` | Observed (2026-12-13); SHA-256 of each file is in the manifest |
+| `results/baselines.csv` (`M6` code, run on frozen v1) | Tier 1 `Harm@10`: `degree_prior` / `network_proximity` / `pathcount_2hop` | `0.050` / `0.002` / `0.022` | Observed (2026-12-13; 95% bootstrap intervals in the file) |
+| `results/baselines.csv` | Tier 1 matched-pair accuracy (mean over 164 diseases): `degree_prior` / `network_proximity` / `pathcount_2hop` | `0.539` / `0.575` / `0.631` | Observed; macro average over diseases, so it differs from the pair-level `degree_only_accuracy` `0.500` in `matched_pairs_stats.json` |
+| `results/baselines.csv` | Tier 1 polarity AUROC: `degree_prior` / `network_proximity` / `pathcount_2hop` | `0.380` / `0.597` / `0.594` | Observed (below 0.5 means the score ranks harm drugs above benefit drugs) |
 | `results/id_map_coverage.json` & `docs/id_map_check.csv` | TxGNN mapped test disease % / drug % / 50-pair precision | `PENDING (M9)` | Coverage JSON exists for the full ID map; test-pool coverage and A's 50-row precision pending |
 
 ---
