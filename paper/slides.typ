@@ -67,9 +67,8 @@
     #text(size: 24pt)[Auditing and Mitigating Polarity Blindness in \ Biomedical Knowledge-Graph Drug Repurposing]
     #v(1.4cm)
     #text(size: 18pt)[Danish Munib, Abdur Rehman Shafique, Mohammad Taimoor Asad]
-    // TODO: add the fourth team member.
     #v(2pt)
-    #text(size: 15pt, fill: grey)[Deep Learning course project, December 2026]
+    #text(size: 15pt, fill: grey)[December 2026]
   ]
 ]
 
@@ -387,7 +386,7 @@
 )
 
 /* ---------------------------------------------------------------------------------------------
-   PENDING: CONFORMAL SAFETY FILTER (M14). Not run yet.
+   OUT OF SCOPE FOR THIS VERSION: conformal safety filter. Not run.
 
 = A post-hoc safety filter
 Harm@10 vs Hits@10 retained at alpha in {0.20, 0.10, 0.05}.
@@ -401,6 +400,9 @@ Harm@10 vs Hits@10 retained at alpha in {0.20, 0.10, 0.05}.
 - *Hits\@10 hides it.* Report polarity next to recall, with popularity-matched controls.
 - *Sign information alone was not enough;* explicit harm supervision helps polarity, at a cost we now know how to measure.
 - *All numbers come from a frozen, leakage-safe benchmark* with confidence intervals and stated coverage.
+
+#v(6pt)
+#text(size: 16pt, fill: grey)[Code: #link("https://github.com/dmunish/deep-learning")[github.com/dmunish/deep-learning]]
 
 // ============================== 17. refs ==============================
 = References
