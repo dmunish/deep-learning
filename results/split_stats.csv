@@ -34,5 +34,6 @@ test_eligible_diseases_tier2_ge3,423
 test_eligible_diseases_tier3,11
 test_eligible_diseases_tier3_ge3,4
 edges_total,2881436
-edges_train_subgraph,2856293
+edges_train_subgraph,2855711
 drg_dis_edges_removed,25143
+heldout_leak_edges_removed,25725

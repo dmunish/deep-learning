@@ -286,7 +286,7 @@ Stage 5  Paper & Verification   M16, M17, M18      -> Final report + v1.0 tag
   2. Cluster drugs as connected components of Tanimoto >= `0.60` (`radius=2, 2048 bits`) plus `PARENT` links (`DEC-012`), assign whole clusters `60/20/20` (`train`/`cal`/`test`, seed `42`). **Done** (`src/data/build_splits.py`).
   3. Strip all `cal`/`test` `DRG-DIS` edges from `data/train_subgraph/`. **Done.**
   4. Verify zero leakage via `src/data/check_leakage.py` $\to$ `results/leakage_report.json`. **Done, all checks pass.** Open: `DEC-013` (indication-like `DRG-PHE`/`DRG-BPO` edges still touch held-out drugs).
-  5. Build `data/matched_pairs_v1.parquet` (degree-matched `(b, h)` pairs, shared target preferred, per eligible test disease). **Done:** 1,557 Tier 1 pairs (85.3% of 1,826 harm entries, 163 diseases; `results/matched_pairs_stats.json`). A spot-checks 30 pairs (`data/matched_pairs_review_for_A.csv`).
+  5. Build `data/matched_pairs_v1.parquet` (degree-matched `(b, h)` pairs, shared target preferred, per eligible test disease). **Done:** 1,556 Tier 1 pairs (85.2% of 1,826 harm entries, 163 diseases; `results/matched_pairs_stats.json`). A spot-checks 30 pairs (`data/matched_pairs_review_for_A.csv`).
 - **Deliverables:** `data/splits_v1.parquet`, `data/train_subgraph/`, `data/matched_pairs_v1.parquet`, `results/leakage_report.json`, `results/split_stats.csv`, `results/matched_pairs_stats.json`.
 
 ---

@@ -57,8 +57,23 @@
     "only_drg_dis_removed": {
       "passed": true,
       "edges_removed_by_label": {
-        "DRG-DIS": 25143
+        "DRG-BPO": 31,
+        "DRG-DIS": 25143,
+        "DRG-PHE": 551
+      },
+      "edges_removed_by_relation": {
+        "DRG-BPO:INDICATION": 31,
+        "DRG-DIS:CONTRAINDICATION": 5562,
+        "DRG-DIS:INDICATION": 19210,
+        "DRG-DIS:OFF_LABEL_USE": 371,
+        "DRG-PHE:INDICATION": 440,
+        "DRG-PHE:OFF_LABEL_USE": 111
       }
+    },
+    "no_extra_indication_for_heldout": {
+      "passed": true,
+      "n_leaking_edges": 0,
+      "leaking_relations": {}
     }
   },
   "relation_types_on_edges_touching_heldout_drugs": {
@@ -73,16 +88,13 @@
     "DRG-GEN:ANTAGONIST": 652,
     "DRG-GEN:BLOCKER": 625,
     "DRG-GEN:AGONIST": 589,
-    "DRG-PHE:INDICATION": 440,
     "DRG-GEN:POSITIVE_ALLOSTERIC_MODULATOR": 408,
     "DRG-GEN:CARRIER": 339,
-    "DRG-PHE:OFF_LABEL_USE": 111,
     "DRG-GEN:STABILISER": 108,
     "DRG-GEN:MODULATOR": 82,
     "DRG-GEN:POSITIVE_MODULATOR": 71,
     "DRG-GEN:PARTIAL_AGONIST": 43,
     "DRG-GEN:ACTIVATOR": 39,
-    "DRG-BPO:INDICATION": 31,
     "DRG-GEN:RELEASING_AGENT": 23,
     "DRG-GEN:NEGATIVE_ALLOSTERIC_MODULATOR": 18,
     "DRG-GEN:INVERSE_AGONIST": 15,
