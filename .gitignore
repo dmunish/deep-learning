@@ -8,10 +8,19 @@ __pycache__/
 .env.*
 
 # Raw downloads, derived Parquets, and model checkpoints (never commit)
-data/raw/
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/external/*
+!data/external/.gitkeep
 data/ckpt/
 data/**/*.parquet
 *.parquet
+models/*
+!models/.gitkeep
 *.pt
 *.pth
 *.ckpt

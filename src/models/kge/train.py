@@ -22,9 +22,10 @@ from typing import Any, Literal, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, resolve_data_paths, resolve_targets
 from src.data.target_loader import assert_no_drg_dis_leakage
-from src.eval.validate_predictions import validate_file
+from src.eval.validate_predictions import validate_file, write_predictions_jsonl
 from src.models.kge.log_utils import (
     build_kge_log_row,
     write_kge_loss_curves,
@@ -214,6 +215,80 @@ def _make_harm_aware_sampler(
     )
 
 
+def _build_negative_sampler(
+    ablation_mode: AblationMode,
+    edges_df: pl.DataFrame,
+    training: Any,
+    scored_relation: str,
+    hard_negative_fraction: float,
+    seed: int,
+) -> tuple[Any | None, int]:
+    """Build a harm-aware negative sampler when `ablation_mode == 'harm_aware'`."""
+    if ablation_mode != "harm_aware":
+        return None, 0
+    hard_neg_triples = extract_contraindication_hard_negatives(edges_df, target_relation=scored_relation)
+    if not hard_neg_triples:
+        return None, 0
+    hard_idx = build_hard_negative_index(
+        hard_neg_triples,
+        training.entity_to_id,
+        training.relation_to_id,
+    )
+    if not hard_idx:
+        return None, len(hard_neg_triples)
+    sampler = _make_harm_aware_sampler(training, hard_idx, fraction=hard_negative_fraction, seed=seed)
+    return sampler, len(hard_neg_triples)
+
+
+def _score_candidate_grid(
+    model: Any,
+    e2id: Mapping[str, int],
+    rel_idx: int,
+    covered_diseases: Sequence[str],
+    covered_drugs: Sequence[str],
+    *,
+    model_tag: str,
+    split_id: str,
+    out_jsonl: Path,
+) -> int:
+    """Score `(covered_diseases x covered_drugs)` batches and write M3 JSONL rows."""
+    import torch
+
+    out_jsonl.parent.mkdir(parents=True, exist_ok=True)
+    if not covered_drugs or not covered_diseases:
+        out_jsonl.write_text("", encoding="utf-8")
+        return 0
+
+    model.eval()
+    device = next(model.parameters()).device
+    drug_ids_tensor = torch.tensor([e2id[d] for d in covered_drugs], dtype=torch.long, device=device)
+
+    def _iter_rows():
+        with torch.no_grad():
+            for dis_id in covered_diseases:
+                dis_idx = e2id[dis_id]
+                hrt_batch = torch.stack(
+                    [
+                        drug_ids_tensor,
+                        torch.full_like(drug_ids_tensor, rel_idx),
+                        torch.full_like(drug_ids_tensor, dis_idx),
+                    ],
+                    dim=1,
+                )
+                # PyKEEN `score_hrt` returns shape (batch, 1); flatten to 1D scalars.
+                scores = model.score_hrt(hrt_batch).detach().cpu().numpy().reshape(-1).tolist()
+                for drg_id, sc in zip(covered_drugs, scores):
+                    yield {
+                        "disease_id": dis_id,
+                        "drug_id": drg_id,
+                        "score": float(sc),
+                        "model_name": model_tag,
+                        "split_id": split_id,
+                    }
+
+    return write_predictions_jsonl(_iter_rows(), out_jsonl)
+
+
 def train_and_score_seed(
     train_edges_path: Path,
     diseases: Sequence[str],
@@ -247,9 +322,10 @@ def train_and_score_seed(
     except ImportError as exc:
         raise RuntimeError("PyKEEN and PyTorch are required for M8 GPU training (`pip install torch pykeen`).") from exc
 
+    kge_cfg = get_config().models.kge
     scored_relation = target_relation or target_relation_for_mode(ablation_mode)
     if out_jsonl is None:
-        out_jsonl = Path("results/preds") / f"kge_{ablation_mode}_seed{seed}.jsonl"
+        out_jsonl = get_config().paths.preds_dir / f"kge_{ablation_mode}_seed{seed}.jsonl"
 
     triples = build_pykeen_triples(
         edges_df,
@@ -259,27 +335,10 @@ def train_and_score_seed(
     )
 
     tf_full = TriplesFactory.from_labeled_triples(triples)
-    training, validation = tf_full.split([0.95, 0.05], random_state=seed)
-
-    hard_neg_triples = (
-        extract_contraindication_hard_negatives(edges_df, target_relation=scored_relation)
-        if ablation_mode == "harm_aware"
-        else []
+    training, validation = tf_full.split([1.0 - kge_cfg.val_fraction, kge_cfg.val_fraction], random_state=seed)
+    negative_sampler, n_hard_negatives = _build_negative_sampler(
+        ablation_mode, edges_df, training, scored_relation, hard_negative_fraction, seed
     )
-    negative_sampler = None
-    if ablation_mode == "harm_aware" and hard_neg_triples:
-        hard_idx = build_hard_negative_index(
-            hard_neg_triples,
-            training.entity_to_id,
-            training.relation_to_id,
-        )
-        if hard_idx:
-            negative_sampler = _make_harm_aware_sampler(
-                training,
-                hard_idx,
-                fraction=hard_negative_fraction,
-                seed=seed,
-            )
 
     pipeline_kwargs: dict[str, Any] = {
         "training": training,
@@ -289,7 +348,11 @@ def train_and_score_seed(
         "model_kwargs": {"embedding_dim": embedding_dim},
         "training_kwargs": {"num_epochs": num_epochs, "batch_size": batch_size},
         "stopper": "early",
-        "stopper_kwargs": {"frequency": 10, "patience": 3, "relative_delta": 0.002},
+        "stopper_kwargs": {
+            "frequency": kge_cfg.early_stop_frequency,
+            "patience": kge_cfg.early_stop_patience,
+            "relative_delta": kge_cfg.early_stop_delta,
+        },
         "random_seed": seed,
         "device": "cuda" if torch.cuda.is_available() else "cpu",
     }
@@ -310,43 +373,16 @@ def train_and_score_seed(
 
     covered_drugs = [d for d in candidate_drugs if d in e2id]
     covered_diseases = [d for d in diseases if d in e2id]
-
-    model = result.model
-    model.eval()
-    device = next(model.parameters()).device
-
-    out_jsonl.parent.mkdir(parents=True, exist_ok=True)
-    n_written = 0
-    model_tag = f"kge_{ablation_mode}_s{seed}"
-
-    if covered_drugs and covered_diseases:
-        drug_ids_tensor = torch.tensor([e2id[d] for d in covered_drugs], dtype=torch.long, device=device)
-
-        with torch.no_grad(), out_jsonl.open("w", encoding="utf-8") as fh:
-            for dis_id in covered_diseases:
-                dis_idx = e2id[dis_id]
-                hrt_batch = torch.stack(
-                    [
-                        drug_ids_tensor,
-                        torch.full_like(drug_ids_tensor, rel_idx),
-                        torch.full_like(drug_ids_tensor, dis_idx),
-                    ],
-                    dim=1,
-                )
-                # PyKEEN `score_hrt` returns shape (batch, 1); flatten to 1D scalars.
-                scores = model.score_hrt(hrt_batch).detach().cpu().numpy().reshape(-1).tolist()
-                for drg_id, sc in zip(covered_drugs, scores):
-                    row = {
-                        "disease_id": dis_id,
-                        "drug_id": drg_id,
-                        "score": float(sc),
-                        "model_name": model_tag,
-                        "split_id": split_id,
-                    }
-                    fh.write(json.dumps(row) + "\n")
-                    n_written += 1
-    else:
-        out_jsonl.write_text("", encoding="utf-8")
+    n_written = _score_candidate_grid(
+        result.model,
+        e2id,
+        rel_idx,
+        covered_diseases,
+        covered_drugs,
+        model_tag=f"kge_{ablation_mode}_s{seed}",
+        split_id=split_id,
+        out_jsonl=out_jsonl,
+    )
 
     if validate_output and n_written > 0:
         errs, _ = validate_file(out_jsonl, candidate_pool=set(candidate_drugs), strict_pool=False)
@@ -363,7 +399,7 @@ def train_and_score_seed(
         "embedding_dim": embedding_dim,
         "epochs_run": len(losses_list),
         "losses": losses_list,
-        "n_hard_negatives": len(hard_neg_triples),
+        "n_hard_negatives": n_hard_negatives,
         "covered_diseases": len(covered_diseases),
         "total_diseases": len(diseases),
         "covered_drugs": len(covered_drugs),
@@ -374,28 +410,47 @@ def train_and_score_seed(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    cfg = get_config()
+    kge_cfg = cfg.models.kge
     parser = argparse.ArgumentParser(description="Train PyKEEN KGE polarity ablation model (M8 / S3).")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--train-edges", type=Path, default=None)
     parser.add_argument("--diseases", type=Path, default=None)
     parser.add_argument("--pool", type=Path, default=None)
     parser.add_argument("--sets", type=Path, default=None, help="Optional harm_benefit_sets.parquet")
     parser.add_argument("--splits", type=Path, default=None, help="Optional splits_v1.parquet")
-    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
-    parser.add_argument("--model", choices=["RotatE", "ComplEx"], default="RotatE")
-    parser.add_argument("--ablation-mode", choices=list(VALID_ABLATION_MODES), default="typed")
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default=None)
+    parser.add_argument("--model", choices=["RotatE", "ComplEx"], default=None)
+    parser.add_argument("--ablation-mode", choices=list(VALID_ABLATION_MODES), default=None)
     parser.add_argument("--drop-all-drg-drg", action="store_true")
     parser.add_argument("--drop-drg-drg-relations", nargs="+", default=None)
-    parser.add_argument("--hard-neg-fraction", type=float, default=0.5)
-    parser.add_argument("--dim", type=int, default=200)
-    parser.add_argument("--epochs", type=int, default=100)
-    parser.add_argument("--batch-size", type=int, default=2048)
-    parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
-    parser.add_argument("--split-id", type=str, default="test_v1")
-    parser.add_argument("--out-dir", type=Path, default=Path("results/preds"))
-    parser.add_argument("--out-log", type=Path, default=Path("results/kge_training_log.csv"))
-    parser.add_argument("--out-curves", type=Path, default=Path("results/kge_loss_curves.json"))
+    parser.add_argument("--hard-neg-fraction", type=float, default=None)
+    parser.add_argument("--dim", type=int, default=None)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--seeds", type=int, nargs="+", default=None)
+    parser.add_argument("--split-id", type=str, default=None)
+    parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--out-log", type=Path, default=None)
+    parser.add_argument("--out-curves", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else cfg
+    kc = app_cfg.models.kge
+    pc = app_cfg.paths
+    model_name = args.model or kc.model
+    ablation_mode = args.ablation_mode or kc.ablation_mode
+    hard_neg_fraction = args.hard_neg_fraction if args.hard_neg_fraction is not None else kc.hard_negative_fraction
+    dim = args.dim if args.dim is not None else kc.embedding_dim
+    epochs = args.epochs if args.epochs is not None else kc.num_epochs
+    batch_size = args.batch_size if args.batch_size is not None else kc.batch_size
+    seeds = args.seeds if args.seeds is not None else list(kc.seeds)
+    split_id = args.split_id or kc.split_id
+    split_name = args.split_name or app_cfg.eval.split
+    out_dir = args.out_dir or pc.preds_dir
+    out_log = args.out_log or (pc.results_dir / "kge_training_log.csv")
+    out_curves = args.out_curves or (pc.results_dir / "kge_loss_curves.json")
 
     paths = resolve_data_paths(args.data_dir)
     train_edges_path = args.train_edges or paths.train_edges
@@ -406,35 +461,36 @@ def main(argv: Sequence[str] | None = None) -> int:
             diseases_path=args.diseases,
             pool_path=args.pool,
             data_dir=args.data_dir,
-            split_name=args.split_name,
+            split_name=split_name,
         )
     except (FileNotFoundError, ValueError) as exc:
         parser.error(str(exc))
 
     log_rows = []
     losses_by_seed: dict[int, list[float]] = {}
-    for seed in args.seeds:
+    for seed in seeds:
         res = train_and_score_seed(
             train_edges_path=train_edges_path,
             diseases=diseases,
             candidate_drugs=pool,
-            model_name=args.model,
-            embedding_dim=args.dim,
-            num_epochs=args.epochs,
-            batch_size=args.batch_size,
+            model_name=model_name,
+            embedding_dim=dim,
+            num_epochs=epochs,
+            batch_size=batch_size,
             seed=seed,
-            split_id=args.split_id,
-            ablation_mode=args.ablation_mode,  # type: ignore[arg-type]
+            split_id=split_id,
+            ablation_mode=ablation_mode,  # type: ignore[arg-type]
             drop_drg_drg_relations=args.drop_drg_drg_relations,
             drop_all_drg_drg=args.drop_all_drg_drg,
-            hard_negative_fraction=args.hard_neg_fraction,
-            out_jsonl=args.out_dir / f"kge_{args.ablation_mode}_seed{seed}.jsonl",
+            hard_negative_fraction=hard_neg_fraction,
+            ckpt_dir=pc.kge_ckpt_dir,
+            out_jsonl=out_dir / f"kge_{ablation_mode}_seed{seed}.jsonl",
         )
         losses_by_seed[seed] = res.pop("losses", [])
         log_rows.append(build_kge_log_row(res, losses=losses_by_seed[seed]))
 
-    write_kge_training_log(log_rows, out_csv=args.out_log)
-    write_kge_loss_curves(losses_by_seed, out_json=args.out_curves)
+    write_kge_training_log(log_rows, out_csv=out_log)
+    write_kge_loss_curves(losses_by_seed, out_json=out_curves)
     print(json.dumps(log_rows, indent=2))
     return 0
 

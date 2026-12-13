@@ -17,6 +17,7 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, load_edges, load_splits, parse_properties, resolve_data_paths
 
 INDICATION_LIKE_KEYWORDS: tuple[str, ...] = (
@@ -118,19 +119,23 @@ def inventory_drg_drg(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Inventory DRG-DRG relation types and split bridges (DEC-010).")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--edges", type=Path, default=None, help="Path to subgraph/train_subgraph edges.parquet")
     parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
-    parser.add_argument("--out-json", type=Path, default=Path("results/drg_drg_inventory.json"))
+    parser.add_argument("--out-json", type=Path, default=None)
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else get_config()
+    out_json = args.out_json or (app_cfg.paths.results_dir / "drg_drg_inventory.json")
 
     edges_path = args.edges or resolve_data_paths(args.data_dir).subgraph_edges
     edges_df = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
     splits_df = load_splits(args.splits) if args.splits is not None else None
     report = inventory_drg_drg(edges_df, splits_df)
 
-    args.out_json.parent.mkdir(parents=True, exist_ok=True)
-    args.out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0
 

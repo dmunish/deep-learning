@@ -6,7 +6,7 @@ import math
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 REQUIRED_KEYS = {"disease_id", "drug_id", "score", "model_name", "split_id"}
 
@@ -80,6 +80,23 @@ def validate_file(
         "unique_drugs": len({d for ds in drugs_by_disease.values() for d in ds}),
     }
     return errors, summary
+
+
+def write_predictions_jsonl(
+    rows: Iterable[Mapping[str, object]],
+    out_path: Path,
+) -> int:
+    """Write M3 prediction rows to JSONL, skipping any non-finite scores."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with out_path.open("w", encoding="utf-8") as fh:
+        for row in rows:
+            score = float(row["score"])  # type: ignore[arg-type]
+            if not math.isfinite(score):
+                continue
+            fh.write(json.dumps(dict(row)) + "\n")
+            count += 1
+    return count
 
 
 def load_validated_predictions(

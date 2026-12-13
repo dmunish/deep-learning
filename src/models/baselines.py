@@ -23,6 +23,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import (
     ENV_DATA_DIR,
     add_data_dir_arg,
@@ -36,24 +37,11 @@ from src.data.io import (
 )
 from src.data.target_loader import assert_no_drg_dis_leakage, group_sets_by_disease
 from src.eval.metrics import evaluate_predictions
-from src.eval.validate_predictions import validate_file
+from src.eval.validate_predictions import validate_file, write_predictions_jsonl
 
 
-def write_predictions_jsonl(
-    rows: Iterable[dict[str, object]],
-    out_path: Path,
-) -> int:
-    """Write prediction rows to JSONL, validating finite scores."""
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    count = 0
-    with out_path.open("w", encoding="utf-8") as fh:
-        for row in rows:
-            score = float(row["score"])  # type: ignore[arg-type]
-            if not math.isfinite(score):
-                continue
-            fh.write(json.dumps(row) + "\n")
-            count += 1
-    return count
+# Re-exported from `src.eval.validate_predictions` for backwards compatibility.
+__all__ = ["GraphBaselines", "evaluate_baselines_to_csv", "main", "write_predictions_jsonl"]
 
 
 class GraphBaselines:
@@ -269,20 +257,32 @@ def evaluate_baselines_to_csv(
 def main(argv: Sequence[str] | None = None) -> int:
     import os
 
+    cfg = get_config()
     parser = argparse.ArgumentParser(description="Run M6 trivial graph baselines on train_subgraph.")
+    add_config_arg(parser)
     add_data_dir_arg(parser)
     parser.add_argument("--train-edges", type=Path, default=None, help="Path to train_subgraph/edges.parquet")
     parser.add_argument("--diseases", type=Path, default=None, help="Text file of eligible test disease IDs")
     parser.add_argument("--pool", type=Path, default=None, help="Text file of candidate test drug IDs")
     parser.add_argument("--sets", type=Path, default=None, help="Optional data/harm_benefit_sets.parquet")
     parser.add_argument("--splits", type=Path, default=None, help="Optional data/splits_v1.parquet")
-    parser.add_argument("--split-name", choices=["train", "cal", "test"], default="test")
+    parser.add_argument("--split-name", choices=["train", "cal", "test"], default=None)
     parser.add_argument("--matched-pairs", type=Path, default=None, help="Optional data/matched_pairs_v1.parquet")
-    parser.add_argument("--harm-tiers", type=int, nargs="+", default=[1])
-    parser.add_argument("--out-dir", type=Path, default=Path("results/preds"))
-    parser.add_argument("--out-csv", type=Path, default=Path("results/baselines.csv"))
-    parser.add_argument("--split-id", type=str, default="test_v1")
+    parser.add_argument("--harm-tiers", type=int, nargs="+", default=None)
+    parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument("--out-csv", type=Path, default=None)
+    parser.add_argument("--split-id", type=str, default=None)
     args = parser.parse_args(argv)
+
+    app_cfg = load_config(args.config) if args.config else cfg
+    bc = app_cfg.models.baselines
+    ec = app_cfg.eval
+    pc = app_cfg.paths
+    split_name = args.split_name or ec.split
+    harm_tiers = args.harm_tiers if args.harm_tiers is not None else list(ec.harm_tiers)
+    out_dir = args.out_dir or pc.preds_dir
+    out_csv = args.out_csv or (pc.results_dir / "baselines.csv")
+    split_id = args.split_id or bc.split_id
 
     paths = resolve_data_paths(args.data_dir)
     train_edges_path = args.train_edges or paths.train_edges
@@ -294,7 +294,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             diseases_path=args.diseases,
             pool_path=args.pool,
             data_dir=args.data_dir,
-            split_name=args.split_name,
+            split_name=split_name,
         )
     except (FileNotFoundError, ValueError) as exc:
         parser.error(str(exc))
@@ -305,15 +305,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         drg_dis_rows = edges_df.filter(pl.col("label") == "DRG-DIS").select(["from", "to", "label"]).iter_rows(named=True)
         assert_no_drg_dis_leakage(drg_dis_rows, held_out)
 
-    gb = GraphBaselines(edges_df)
+    gb = GraphBaselines(edges_df, max_gene_hops=bc.max_gene_hops)
     pred_paths = {
-        "degree_prior": args.out_dir / "degree.jsonl",
-        "network_proximity": args.out_dir / "proximity.jsonl",
-        "pathcount_2hop": args.out_dir / "pathcount.jsonl",
+        "degree_prior": out_dir / "degree.jsonl",
+        "network_proximity": out_dir / "proximity.jsonl",
+        "pathcount_2hop": out_dir / "pathcount.jsonl",
     }
-    write_predictions_jsonl(gb.score_degree_prior(diseases, pool, args.split_id), pred_paths["degree_prior"])
-    write_predictions_jsonl(gb.score_network_proximity(diseases, pool, args.split_id), pred_paths["network_proximity"])
-    write_predictions_jsonl(gb.score_pathcount(diseases, pool, args.split_id), pred_paths["pathcount_2hop"])
+    write_predictions_jsonl(gb.score_degree_prior(diseases, pool, split_id), pred_paths["degree_prior"])
+    write_predictions_jsonl(gb.score_network_proximity(diseases, pool, split_id), pred_paths["network_proximity"])
+    write_predictions_jsonl(gb.score_pathcount(diseases, pool, split_id), pred_paths["pathcount_2hop"])
 
     for p in pred_paths.values():
         errs, _ = validate_file(p, candidate_pool=set(pool), strict_pool=False)
@@ -331,10 +331,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             pred_paths=pred_paths,
             sets_df=sets_df,
             drug_degrees=gb.drug_degree,
-            out_csv=args.out_csv,
+            out_csv=out_csv,
             candidate_pool=pool,
             matched_pairs_df=mp_df,
-            harm_tiers=args.harm_tiers,
+            harm_tiers=harm_tiers,
+            n_draws=ec.n_draws,
+            n_boot=ec.n_boot,
+            seed=ec.seed,
         )
     return 0
 

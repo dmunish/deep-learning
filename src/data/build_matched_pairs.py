@@ -45,11 +45,13 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.taxonomy import PK_RELATIONS
 from src.eval.run import drug_degrees_from_edges
 
-DEFAULT_SEED = 42
-DEFAULT_MAX_LOG2_GAP = 1.0
+_MP_CFG = get_config().data.matched_pairs
+DEFAULT_SEED = _MP_CFG.seed
+DEFAULT_MAX_LOG2_GAP = _MP_CFG.max_log2_gap
 PAIR_COLUMNS = (
     "disease_id",
     "benefit_drug_id",
@@ -426,39 +428,53 @@ def review_sample(
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--sets", type=Path, default=Path("data/harm_benefit_sets.parquet"))
-    p.add_argument("--splits", type=Path, default=Path("data/splits_v1.parquet"))
-    p.add_argument("--train-subgraph", type=Path, default=Path("data/train_subgraph"))
-    p.add_argument("--out", type=Path, default=Path("data/matched_pairs_v1.parquet"))
-    p.add_argument("--stats-json", type=Path, default=Path("results/matched_pairs_stats.json"))
+    add_config_arg(p)
+    p.add_argument("--sets", type=Path, default=None)
+    p.add_argument("--splits", type=Path, default=None)
+    p.add_argument("--train-subgraph", type=Path, default=None)
+    p.add_argument("--out", type=Path, default=None)
+    p.add_argument("--stats-json", type=Path, default=None)
     p.add_argument("--review-csv", type=Path, default=None, help="optional 30-pair sample for A's spot check")
-    p.add_argument("--split", default="test")
-    p.add_argument("--tiers", type=int, nargs="+", default=[1])
-    p.add_argument("--max-log2-gap", type=float, default=DEFAULT_MAX_LOG2_GAP)
-    p.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    p.add_argument("--split", default=None)
+    p.add_argument("--tiers", type=int, nargs="+", default=None)
+    p.add_argument("--max-log2-gap", type=float, default=None)
+    p.add_argument("--seed", type=int, default=None)
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    nodes = pl.read_parquet(args.train_subgraph / "nodes.parquet", columns=["id", "label", "properties"])
-    edges = pl.read_parquet(args.train_subgraph / "edges.parquet", columns=["from", "to", "label", "relation"])
+    app_cfg = load_config(args.config) if args.config else get_config()
+    mp_cfg = app_cfg.data.matched_pairs
+    pc = app_cfg.paths
+    sets_path = args.sets or (pc.data_dir / "harm_benefit_sets.parquet")
+    splits_path = args.splits or (pc.data_dir / "splits_v1.parquet")
+    train_sub = args.train_subgraph or (pc.data_dir / "train_subgraph")
+    out_path = args.out or (pc.data_dir / "matched_pairs_v1.parquet")
+    stats_json = args.stats_json or (pc.results_dir / "matched_pairs_stats.json")
+    split = args.split or app_cfg.eval.split
+    tiers = args.tiers if args.tiers is not None else [1]
+    max_log2_gap = args.max_log2_gap if args.max_log2_gap is not None else mp_cfg.max_log2_gap
+    seed = args.seed if args.seed is not None else mp_cfg.seed
+
+    nodes = pl.read_parquet(train_sub / "nodes.parquet", columns=["id", "label", "properties"])
+    edges = pl.read_parquet(train_sub / "edges.parquet", columns=["from", "to", "label", "relation"])
     pairs, stats = build_matched_pairs(
-        pl.read_parquet(args.sets),
-        pl.read_parquet(args.splits),
+        pl.read_parquet(sets_path),
+        pl.read_parquet(splits_path),
         edges,
         nodes,
-        split=args.split,
-        tiers=args.tiers,
-        max_log2_gap=args.max_log2_gap,
-        seed=args.seed,
+        split=split,
+        tiers=tiers,
+        max_log2_gap=max_log2_gap,
+        seed=seed,
     )
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    pairs.write_parquet(args.out)
-    write_stats_json(stats, args.stats_json)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    pairs.write_parquet(out_path)
+    write_stats_json(stats, stats_json)
     if args.review_csv is not None:
         args.review_csv.parent.mkdir(parents=True, exist_ok=True)
-        review_sample(pairs, nodes, edges, seed=args.seed).write_csv(args.review_csv)
+        review_sample(pairs, nodes, edges, n=mp_cfg.review_sample_size, seed=seed).write_csv(args.review_csv)
     for k in (
         "n_pairs",
         "n_harm_pairs_total",
@@ -468,7 +484,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "degree_only_accuracy",
     ):
         print(f"{k}: {stats[k]}")
-    print(f"wrote {args.out} and {args.stats_json}", file=sys.stderr)
+    print(f"wrote {out_path} and {stats_json}", file=sys.stderr)
     return 0
 
 

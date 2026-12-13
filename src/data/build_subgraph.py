@@ -14,18 +14,9 @@ from typing import Any, Sequence
 
 import polars as pl
 
-DEFAULT_BASE_LABELS: tuple[str, ...] = (
-    "DRG-DRG",
-    "DRG-DIS",
-    "DRG-GEN",
-    "DRG-PHE",
-    "DRG-BPO",
-    "DIS-PHE",
-    "DIS-DIS",
-    "PHE-PHE",
-    "GEN-GEN",
-    "PWY-GEN",
-)
+from src.config import add_config_arg, get_config, load_config
+
+DEFAULT_BASE_LABELS: tuple[str, ...] = get_config().data.subgraph.base_labels
 
 
 def build_drug_centric_subgraph(
@@ -82,29 +73,37 @@ def build_drug_centric_subgraph(
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    add_config_arg(p)
     p.add_argument("--lcc-nodes", type=Path, required=True, help="Path to largest_connected_component_nodes.parquet")
     p.add_argument("--lcc-edges", type=Path, required=True, help="Path to largest_connected_component_edges.parquet")
-    p.add_argument("--dis-gen-cutoff", type=float, default=0.30, help="Minimum DIS-GEN evidence_score (DEC-002)")
-    p.add_argument("--out-dir", type=Path, default=Path("data/drug_centric_subgraph"))
-    p.add_argument("--stats-json", type=Path, default=Path("results/subgraph_stats.json"))
+    p.add_argument("--dis-gen-cutoff", type=float, default=None, help="Minimum DIS-GEN evidence_score (DEC-002)")
+    p.add_argument("--out-dir", type=Path, default=None)
+    p.add_argument("--stats-json", type=Path, default=None)
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    sg_cfg = app_cfg.data.subgraph
+    cutoff = args.dis_gen_cutoff if args.dis_gen_cutoff is not None else sg_cfg.dis_gen_cutoff
+    out_dir = args.out_dir or (app_cfg.paths.data_dir / "drug_centric_subgraph")
+    stats_json = args.stats_json or (app_cfg.paths.results_dir / "subgraph_stats.json")
+
     nodes = pl.read_parquet(args.lcc_nodes)
     edges = pl.read_parquet(args.lcc_edges)
     sub_nodes, sub_edges, stats = build_drug_centric_subgraph(
         nodes,
         edges,
-        dis_gen_cutoff=args.dis_gen_cutoff,
+        dis_gen_cutoff=cutoff,
+        base_labels=sg_cfg.base_labels,
     )
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    args.stats_json.parent.mkdir(parents=True, exist_ok=True)
-    sub_nodes.write_parquet(args.out_dir / "nodes.parquet")
-    sub_edges.write_parquet(args.out_dir / "edges.parquet")
-    args.stats_json.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved subgraph -> nodes: {sub_nodes.height:,}, edges: {sub_edges.height:,} ({args.out_dir})")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stats_json.parent.mkdir(parents=True, exist_ok=True)
+    sub_nodes.write_parquet(out_dir / "nodes.parquet")
+    sub_edges.write_parquet(out_dir / "edges.parquet")
+    stats_json.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+    print(f"Saved subgraph -> nodes: {sub_nodes.height:,}, edges: {sub_edges.height:,} ({out_dir})")
     return 0
 
 

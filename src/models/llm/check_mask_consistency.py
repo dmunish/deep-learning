@@ -28,6 +28,7 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import add_data_dir_arg, load_edges, load_nodes, resolve_data_paths
 from src.models.llm.serialize import KGContextSerializer
 
@@ -89,26 +90,30 @@ def compare(flags_df: pl.DataFrame, serializer: KGContextSerializer, *, relation
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    add_config_arg(p)
     add_data_dir_arg(p)
     p.add_argument("--train-subgraph", type=Path, default=None)
     p.add_argument("--flags", type=Path, default=None)
-    p.add_argument("--relation", default="CONTRAINDICATION")
-    p.add_argument("--out-json", type=Path, default=Path("results/dec015_mask_effect.json"))
+    p.add_argument("--relation", default=None)
+    p.add_argument("--out-json", type=Path, default=None)
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    relation = args.relation or app_cfg.data.phenotype_leak.relation
+    out_json = args.out_json or (app_cfg.paths.results_dir / "dec015_mask_effect.json")
     paths = resolve_data_paths(args.data_dir)
     nodes_path = (args.train_subgraph / "nodes.parquet") if args.train_subgraph is not None else paths.train_nodes
     edges_path = (args.train_subgraph / "edges.parquet") if args.train_subgraph is not None else paths.train_edges
     flags_path = args.flags or (paths.base_dir / "phenotype_path_flags_v1.parquet")
     nodes = load_nodes(nodes_path, columns=["id", "label", "properties"])
     edges = load_edges(edges_path, columns=["from", "to", "label", "relation", "properties"])
-    serializer = KGContextSerializer(nodes, edges, seed=42)
-    result = compare(pl.read_parquet(flags_path), serializer, relation=args.relation)
-    args.out_json.parent.mkdir(parents=True, exist_ok=True)
-    args.out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    serializer = KGContextSerializer(nodes, edges, seed=app_cfg.models.llm.seed)
+    result = compare(pl.read_parquet(flags_path), serializer, relation=relation)
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     for group, s in result["by_label_group"].items():
         print(
             f"{group:10s} pairs={s['n_pairs']:6d} path_unmasked={s['signed_context_has_path_unmasked']:5d} "

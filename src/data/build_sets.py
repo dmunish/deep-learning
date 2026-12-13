@@ -29,6 +29,7 @@ from pathlib import Path
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.taxonomy import (
     DEFAULT_GENERIC_PHENOTYPES,
     PK_RELATIONS,
@@ -413,12 +414,13 @@ def _load(subgraph_dir: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
 
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_config_arg(ap)
     ap.add_argument("--subgraph-dir", type=Path, required=True, help="dir with nodes.parquet + edges.parquet (M4a)")
-    ap.add_argument("--out-parquet", type=Path, default=Path("data/harm_benefit_sets.parquet"))
-    ap.add_argument("--stats-csv", type=Path, default=Path("results/set_stats.csv"))
-    ap.add_argument("--min-shared", type=int, default=3, help="Tier 3 min shared specific phenotypes")
-    ap.add_argument("--min-overlap", type=float, default=0.30, help="Tier 3 min fraction of disease profile")
-    ap.add_argument("--min-shared-targets", type=int, default=2, help="Tier 2 min shared target genes")
+    ap.add_argument("--out-parquet", type=Path, default=None)
+    ap.add_argument("--stats-csv", type=Path, default=None)
+    ap.add_argument("--min-shared", type=int, default=None, help="Tier 3 min shared specific phenotypes")
+    ap.add_argument("--min-overlap", type=float, default=None, help="Tier 3 min fraction of disease profile")
+    ap.add_argument("--min-shared-targets", type=int, default=None, help="Tier 2 min shared target genes")
     ap.add_argument("--no-phe-contra", action="store_true", help="drop DRG-PHE CONTRAINDICATION from Tier 3")
     ap.add_argument(
         "--tier2-count-pk-genes",
@@ -427,28 +429,38 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = ap.parse_args(argv)
 
+    app_cfg = load_config(args.config) if args.config else get_config()
+    sc = app_cfg.data.sets
+    out_parquet = args.out_parquet or (app_cfg.paths.data_dir / "harm_benefit_sets.parquet")
+    stats_csv = args.stats_csv or (app_cfg.paths.results_dir / "set_stats.csv")
+    min_shared = args.min_shared if args.min_shared is not None else sc.min_shared_phenotypes
+    min_overlap = args.min_overlap if args.min_overlap is not None else sc.min_disease_overlap
+    min_shared_targets = args.min_shared_targets if args.min_shared_targets is not None else sc.min_shared_targets
+    include_phe_contra = (not args.no_phe_contra) and sc.include_phe_contra
+    tier2_pharm_only = (not args.tier2_count_pk_genes) and sc.tier2_pharmacological_only
+
     nodes, edges = _load(args.subgraph_dir)
     sets, stats = build_sets(
         nodes,
         edges,
-        min_shared=args.min_shared,
-        min_overlap=args.min_overlap,
-        include_phe_contra=not args.no_phe_contra,
-        min_shared_targets=args.min_shared_targets,
-        tier2_pharmacological_only=not args.tier2_count_pk_genes,
+        min_shared=min_shared,
+        min_overlap=min_overlap,
+        include_phe_contra=include_phe_contra,
+        min_shared_targets=min_shared_targets,
+        tier2_pharmacological_only=tier2_pharm_only,
     )
-    args.out_parquet.parent.mkdir(parents=True, exist_ok=True)
-    args.stats_csv.parent.mkdir(parents=True, exist_ok=True)
-    sets.write_parquet(args.out_parquet, compression="zstd", statistics=True)
-    stats["parquet_sha256"] = hashlib.sha256(args.out_parquet.read_bytes()).hexdigest()
+    out_parquet.parent.mkdir(parents=True, exist_ok=True)
+    stats_csv.parent.mkdir(parents=True, exist_ok=True)
+    sets.write_parquet(out_parquet, compression="zstd", statistics=True)
+    stats["parquet_sha256"] = hashlib.sha256(out_parquet.read_bytes()).hexdigest()
     stats["params"] = json.dumps(
-        {"min_shared": args.min_shared, "min_overlap": args.min_overlap, "include_phe_contra": not args.no_phe_contra,
-         "min_shared_targets": args.min_shared_targets, "tier2_pharmacological_only": not args.tier2_count_pk_genes}
+        {"min_shared": min_shared, "min_overlap": min_overlap, "include_phe_contra": include_phe_contra,
+         "min_shared_targets": min_shared_targets, "tier2_pharmacological_only": tier2_pharm_only}
     )
-    pl.DataFrame({"metric": list(stats), "value": [str(v) for v in stats.values()]}).write_csv(args.stats_csv)
+    pl.DataFrame({"metric": list(stats), "value": [str(v) for v in stats.values()]}).write_csv(stats_csv)
     for k, v in stats.items():
         print(f"{k:42s} {v}")
-    print(f"wrote {args.out_parquet} ({sets.height:,} rows) and {args.stats_csv}")
+    print(f"wrote {out_parquet} ({sets.height:,} rows) and {stats_csv}")
 
 
 if __name__ == "__main__":

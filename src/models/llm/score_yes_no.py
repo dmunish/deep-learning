@@ -15,10 +15,11 @@ import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Protocol, Sequence
 
 import requests
 
+from src.config import add_config_arg, get_config, load_config
 from src.models.llm.prompts import SYSTEM_PROMPT, YES_NO_QUESTION as ZERO_SHOT_PROMPT_TEMPLATE
 
 
@@ -141,23 +142,133 @@ def _parse_openai_top_logprobs(payload: Mapping[str, Any]) -> list[dict[str, Any
     raise RuntimeError(f"Unexpected OpenAI-compatible logprobs structure: {lp_obj}")
 
 
+class LLMBackend(Protocol):
+    """Protocol for an inference backend returning first-token top log-probabilities (DIP)."""
+
+    name: str
+
+    def request_top_logprobs(
+        self,
+        *,
+        session: requests.Session,
+        base_url: str,
+        model: str,
+        system_prompt: str,
+        user_prompt: str,
+        top_logprobs: int,
+        num_ctx: int,
+        timeout_s: float,
+    ) -> list[dict[str, Any]]: ...
+
+
+class OllamaBackend:
+    """Ollama `/api/chat` logprob backend with `think=False`."""
+
+    name = "ollama"
+
+    def request_top_logprobs(
+        self,
+        *,
+        session: requests.Session,
+        base_url: str,
+        model: str,
+        system_prompt: str,
+        user_prompt: str,
+        top_logprobs: int,
+        num_ctx: int,
+        timeout_s: float,
+    ) -> list[dict[str, Any]]:
+        url = f"{base_url}/api/chat"
+        body: dict[str, Any] = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "stream": False,
+            "think": False,
+            "logprobs": True,
+            "top_logprobs": top_logprobs,
+            "options": {
+                "num_predict": 1,
+                "temperature": 0.0,
+                "num_ctx": num_ctx,
+                "seed": 42,
+            },
+        }
+        resp = session.post(url, json=body, timeout=timeout_s)
+        resp.raise_for_status()
+        return _parse_ollama_top_logprobs(resp.json())
+
+
+class OpenAICompatibleBackend:
+    """OpenAI-compatible `/v1/chat/completions` logprob backend."""
+
+    name = "openai"
+
+    def request_top_logprobs(
+        self,
+        *,
+        session: requests.Session,
+        base_url: str,
+        model: str,
+        system_prompt: str,
+        user_prompt: str,
+        top_logprobs: int,
+        num_ctx: int,
+        timeout_s: float,
+    ) -> list[dict[str, Any]]:
+        del num_ctx  # Server-managed context window on OpenAI-compatible endpoints
+        url = f"{base_url}/v1/chat/completions"
+        body: dict[str, Any] = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "max_tokens": 1,
+            "temperature": 0.0,
+            "logprobs": True,
+            "top_logprobs": top_logprobs,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        resp = session.post(url, json=body, timeout=timeout_s)
+        resp.raise_for_status()
+        return _parse_openai_top_logprobs(resp.json())
+
+
+BACKEND_REGISTRY: dict[str, type[LLMBackend]] = {
+    "ollama": OllamaBackend,
+    "openai": OpenAICompatibleBackend,
+}
+
+
+def resolve_llm_backend(backend: str | LLMBackend) -> LLMBackend:
+    """Resolve a backend identifier or pass through a custom `LLMBackend` instance."""
+    if not isinstance(backend, str):
+        return backend
+    cls = BACKEND_REGISTRY.get(backend)
+    if cls is None:
+        raise ValueError(f"Unsupported backend {backend!r}; expected {tuple(BACKEND_REGISTRY)}.")
+    return cls()
+
+
 class QwenYesNoScorer:
     """Client for scoring (drug, disease) prompts via log P('Yes') - log P('No')."""
 
     def __init__(
         self,
         model: str = "qwen3:8b",
-        backend: str = "ollama",
+        backend: str | LLMBackend = "ollama",
         base_url: str = "http://127.0.0.1:11434",
         top_logprobs: int = 20,
         num_ctx: int = 512,
         timeout_s: float = 120.0,
         session: requests.Session | None = None,
     ) -> None:
-        if backend not in ("ollama", "openai"):
-            raise ValueError(f"Unsupported backend {backend!r}; expected 'ollama' or 'openai'.")
+        self._backend_impl = resolve_llm_backend(backend)
         self.model = model
-        self.backend = backend
+        self.backend = self._backend_impl.name
         self.base_url = base_url.rstrip("/")
         self.top_logprobs = top_logprobs
         self.num_ctx = num_ctx
@@ -172,45 +283,16 @@ class QwenYesNoScorer:
     ) -> YesNoScore:
         """Score an arbitrary prompt ending in a Yes/No question."""
         t0 = time.perf_counter()
-        if self.backend == "ollama":
-            url = f"{self.base_url}/api/chat"
-            body: dict[str, Any] = {
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": prompt},
-                ],
-                "stream": False,
-                "think": False,
-                "logprobs": True,
-                "top_logprobs": self.top_logprobs,
-                "options": {
-                    "num_predict": 1,
-                    "temperature": 0.0,
-                    "num_ctx": self.num_ctx,
-                    "seed": 42,
-                },
-            }
-            resp = self.session.post(url, json=body, timeout=self.timeout_s)
-            resp.raise_for_status()
-            top_candidates = _parse_ollama_top_logprobs(resp.json())
-        else:
-            url = f"{self.base_url}/v1/chat/completions"
-            body = {
-                "model": self.model,
-                "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": prompt},
-                ],
-                "max_tokens": 1,
-                "temperature": 0.0,
-                "logprobs": True,
-                "top_logprobs": self.top_logprobs,
-                "chat_template_kwargs": {"enable_thinking": False},
-            }
-            resp = self.session.post(url, json=body, timeout=self.timeout_s)
-            resp.raise_for_status()
-            top_candidates = _parse_openai_top_logprobs(resp.json())
+        top_candidates = self._backend_impl.request_top_logprobs(
+            session=self.session,
+            base_url=self.base_url,
+            model=self.model,
+            system_prompt=SYSTEM_PROMPT,
+            user_prompt=prompt,
+            top_logprobs=self.top_logprobs,
+            num_ctx=self.num_ctx,
+            timeout_s=self.timeout_s,
+        )
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         lp_yes, lp_no, yes_ok, no_ok, top_tok = extract_yes_no_logprobs(top_candidates)
@@ -355,36 +437,42 @@ def run_benchmark_50(scorer: QwenYesNoScorer, out_json: Path | None = None) -> d
     return summary
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
+    llm_cfg = get_config().models.llm
     parser = argparse.ArgumentParser(description="Score (drug, disease) pairs with 4-bit Qwen3-8B Yes/No logprobs.")
+    add_config_arg(parser)
     parser.add_argument("--drug", type=str, help="Drug name for single-pair scoring.")
     parser.add_argument("--disease", type=str, help="Disease name for single-pair scoring.")
     parser.add_argument("--benchmark-50", action="store_true", help="Run the 50-pair M2b throughput benchmark.")
-    parser.add_argument("--model", type=str, default="qwen3:8b", help="Model tag/name (default: qwen3:8b).")
-    parser.add_argument("--backend", choices=["ollama", "openai"], default="ollama")
-    parser.add_argument("--base-url", type=str, default="http://127.0.0.1:11434")
-    parser.add_argument("--num-ctx", type=int, default=512)
+    parser.add_argument("--model", type=str, default=None, help=f"Model tag/name (default: {llm_cfg.zeroshot_model}).")
+    parser.add_argument("--backend", choices=list(BACKEND_REGISTRY), default=None)
+    parser.add_argument("--base-url", type=str, default=None)
+    parser.add_argument("--num-ctx", type=int, default=None)
     parser.add_argument("--out-json", type=Path, default=None, help="Optional JSON path for benchmark output.")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
+    cfg = load_config(args.config).models.llm if args.config else llm_cfg
     scorer = QwenYesNoScorer(
-        model=args.model,
-        backend=args.backend,
-        base_url=args.base_url,
-        num_ctx=args.num_ctx,
+        model=args.model or cfg.zeroshot_model,
+        backend=args.backend or cfg.backend,
+        base_url=args.base_url or cfg.base_url,
+        top_logprobs=cfg.top_logprobs,
+        num_ctx=args.num_ctx if args.num_ctx is not None else cfg.zeroshot_num_ctx,
+        timeout_s=cfg.timeout_s,
     )
 
     if args.benchmark_50:
         summary = run_benchmark_50(scorer, out_json=args.out_json)
         print(json.dumps(summary, indent=2))
-        return
+        return 0
 
     if not args.drug or not args.disease:
         parser.error("Provide either --benchmark-50 or both --drug and --disease.")
 
     res = scorer.score_pair(args.drug, args.disease)
     print(json.dumps(asdict(res), indent=2))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

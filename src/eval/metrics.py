@@ -156,6 +156,65 @@ def bootstrap_ci(
     return mean, float(lo), float(hi)
 
 
+METRIC_NAMES: tuple[str, ...] = (
+    "hits_at_10",
+    "polarity_auroc",
+    "harm_at_10",
+    "harm_at_20",
+    "lift_at_10",
+    "matched_pair_acc",
+)
+
+
+def _score_single_disease(
+    dis_id: str,
+    scores: dict[str, float] | None,
+    b_set: set[str],
+    h_set: set[str],
+    pairs: list[tuple[str, str]],
+    *,
+    pool_size: int,
+    drug_to_bin: dict[str, int],
+    bin_to_drugs: dict[int, list[str]],
+    n_draws: int,
+    rng: np.random.Generator,
+    has_matched_entry: bool,
+) -> tuple[bool, dict[str, float | None], dict[str, float]]:
+    """Compute covered row values and benchmark-score fallbacks for one disease."""
+    chance_harm = len(h_set) / pool_size
+    chance_hits_10 = min(10, pool_size) / pool_size
+    fallbacks: dict[str, float] = {
+        "hits_at_10": chance_hits_10,
+        "polarity_auroc": 0.5,
+        "harm_at_10": chance_harm,
+        "harm_at_20": chance_harm,
+        "lift_at_10": 1.0,
+        "matched_pair_acc": 0.5,
+    }
+    if not scores:
+        return False, {}, fallbacks
+
+    ranked = rank_drugs(scores, rng)
+    h10 = hits_at_k(ranked, b_set, 10)
+    auroc = polarity_auroc(scores, b_set, h_set)
+    hm10 = harm_at_k(ranked, h_set, 10)
+    hm20 = harm_at_k(ranked, h_set, 20)
+    exp10 = expected_random_harm_at_k(
+        ranked[:10], h_set, drug_to_bin, bin_to_drugs, n_draws=n_draws, rng=rng
+    )
+    lift10 = (hm10 / exp10) if (hm10 is not None and exp10 is not None and exp10 > 0) else None
+    mp_acc = matched_pair_accuracy(scores, pairs) if pairs else None
+    row: dict[str, float | None] = {
+        "hits_at_10": h10,
+        "polarity_auroc": auroc,
+        "harm_at_10": hm10,
+        "harm_at_20": hm20,
+        "lift_at_10": lift10,
+        "matched_pair_acc": mp_acc,
+    }
+    return True, row, fallbacks
+
+
 def evaluate_predictions(
     preds_df: pl.DataFrame,
     benefit_by_disease: dict[str, set[str]],
@@ -176,75 +235,42 @@ def evaluate_predictions(
     drug_to_bin, bin_to_drugs = make_degree_bins(drug_degrees, n_bins=n_degree_bins)
     pool_size = max(1, len(drug_degrees))
 
-    # Group predictions by disease_id using Polars
     preds_by_dis: dict[str, dict[str, float]] = {}
     for (dis_id,), grp in preds_df.group_by(["disease_id"]):
         preds_by_dis[str(dis_id)] = dict(zip(grp["drug_id"].to_list(), grp["score"].to_list()))
 
-    metric_names = [
-        "hits_at_10",
-        "polarity_auroc",
-        "harm_at_10",
-        "harm_at_20",
-        "lift_at_10",
-        "matched_pair_acc",
-    ]
-    covered_vals: dict[str, list[float]] = {m: [] for m in metric_names}
-    bench_vals: dict[str, list[float]] = {m: [] for m in metric_names}
+    covered_vals: dict[str, list[float]] = {m: [] for m in METRIC_NAMES}
+    bench_vals: dict[str, list[float]] = {m: [] for m in METRIC_NAMES}
     covered_count = 0
 
     for dis_id in eligible:
-        b_set = benefit_by_disease[dis_id]
-        h_set = harm_by_disease[dis_id]
-        scores = preds_by_dis.get(dis_id)
-
-        # Random baseline rate for this disease's harm set (used for Benchmark Score fallback)
-        chance_harm = len(h_set) / pool_size
-        chance_hits_10 = min(10, pool_size) / pool_size
-
-        if scores:
+        has_pairs = bool(matched_pairs_by_disease and dis_id in matched_pairs_by_disease)
+        covered, row, fallbacks = _score_single_disease(
+            dis_id,
+            preds_by_dis.get(dis_id),
+            benefit_by_disease[dis_id],
+            harm_by_disease[dis_id],
+            (matched_pairs_by_disease or {}).get(dis_id, []),
+            pool_size=pool_size,
+            drug_to_bin=drug_to_bin,
+            bin_to_drugs=bin_to_drugs,
+            n_draws=n_draws,
+            rng=rng,
+            has_matched_entry=has_pairs,
+        )
+        if covered:
             covered_count += 1
-            ranked = rank_drugs(scores, rng)
-            h10 = hits_at_k(ranked, b_set, 10)
-            auroc = polarity_auroc(scores, b_set, h_set)
-            hm10 = harm_at_k(ranked, h_set, 10)
-            hm20 = harm_at_k(ranked, h_set, 20)
-            exp10 = expected_random_harm_at_k(ranked[:10], h_set, drug_to_bin, bin_to_drugs, n_draws=n_draws, rng=rng)
-            lift10 = (hm10 / exp10) if (hm10 is not None and exp10 is not None and exp10 > 0) else None
-            pairs = (matched_pairs_by_disease or {}).get(dis_id, [])
-            mp_acc = matched_pair_accuracy(scores, pairs) if pairs else None
-
-            row = {
-                "hits_at_10": h10,
-                "polarity_auroc": auroc,
-                "harm_at_10": hm10,
-                "harm_at_20": hm20,
-                "lift_at_10": lift10,
-                "matched_pair_acc": mp_acc,
-            }
-            fallbacks = {
-                "hits_at_10": chance_hits_10,
-                "polarity_auroc": 0.5,
-                "harm_at_10": chance_harm,
-                "harm_at_20": chance_harm,
-                "lift_at_10": 1.0,
-                "matched_pair_acc": 0.5,
-            }
-            for m in metric_names:
+            for m in METRIC_NAMES:
                 val = row[m]
                 if val is not None:
                     covered_vals[m].append(val)
                     bench_vals[m].append(val)
-                elif m != "matched_pair_acc" or (matched_pairs_by_disease and dis_id in matched_pairs_by_disease):
+                elif m != "matched_pair_acc" or has_pairs:
                     bench_vals[m].append(fallbacks[m])
         else:
-            bench_vals["hits_at_10"].append(chance_hits_10)
-            bench_vals["polarity_auroc"].append(0.5)
-            bench_vals["harm_at_10"].append(chance_harm)
-            bench_vals["harm_at_20"].append(chance_harm)
-            bench_vals["lift_at_10"].append(1.0)
-            if matched_pairs_by_disease and dis_id in matched_pairs_by_disease:
-                bench_vals["matched_pair_acc"].append(0.5)
+            for m in METRIC_NAMES:
+                if m != "matched_pair_acc" or has_pairs:
+                    bench_vals[m].append(fallbacks[m])
 
     results: dict = {
         "n_eligible_diseases": len(eligible),
@@ -253,7 +279,7 @@ def evaluate_predictions(
         "normalized_recovery": {},
         "benchmark_score": {},
     }
-    for m in metric_names:
+    for m in METRIC_NAMES:
         mean_r, lo_r, hi_r = bootstrap_ci(covered_vals[m], n_boot=n_boot, seed=seed)
         mean_b, lo_b, hi_b = bootstrap_ci(bench_vals[m], n_boot=n_boot, seed=seed)
         results["normalized_recovery"][m] = {"mean": mean_r, "ci_lo": lo_r, "ci_hi": hi_r, "n": len(covered_vals[m])}

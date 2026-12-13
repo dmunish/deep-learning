@@ -38,6 +38,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
 from src.data.io import (
     add_data_dir_arg,
     extract_disease_areas,
@@ -398,37 +399,49 @@ def print_summary(rows: Sequence[Mapping[str, Any]]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Evaluate prediction JSONL files (M5).")
+    add_config_arg(p)
     add_data_dir_arg(p)
     p.add_argument("--predictions", nargs="+", type=Path, required=True, help="Prediction JSONL file(s) (M3 schema).")
     p.add_argument("--sets", type=Path, default=None, help="data/harm_benefit_sets.parquet")
     p.add_argument("--splits", type=Path, default=None, help="data/splits_v1.parquet (drug_id, split)")
-    p.add_argument("--split", choices=["train", "cal", "test"], default="test")
+    p.add_argument("--split", choices=["train", "cal", "test"], default=None)
     p.add_argument("--train-edges", type=Path, default=None, help="train_subgraph/edges.parquet (drug and disease degrees)")
     p.add_argument("--nodes", type=Path, default=None, help="train_subgraph/nodes.parquet (needed for --breakdown area)")
     p.add_argument("--matched-pairs", type=Path, default=None, help="data/matched_pairs_v1.parquet")
-    p.add_argument("--harm-tiers", type=int, nargs="+", default=[1], help="Harm tiers to evaluate separately (default: 1).")
+    p.add_argument("--harm-tiers", type=int, nargs="+", default=None, help="Harm tiers to evaluate separately (default: 1).")
     p.add_argument("--breakdown", nargs="*", choices=["area", "degree"], default=[], help="Extra breakdowns.")
-    p.add_argument("--min-group-diseases", type=int, default=5, help="Skip breakdown groups smaller than this.")
-    p.add_argument("--n-draws", type=int, default=100)
-    p.add_argument("--n-boot", type=int, default=1000)
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--min-group-diseases", type=int, default=None, help="Skip breakdown groups smaller than this.")
+    p.add_argument("--n-draws", type=int, default=None)
+    p.add_argument("--n-boot", type=int, default=None)
+    p.add_argument("--seed", type=int, default=None)
     p.add_argument(
         "--exclude-flagged",
         type=Path,
         default=None,
         help="data/phenotype_path_flags_v1.parquet: drop the flagged (disease, drug) pairs (DEC-015 part 2).",
     )
-    p.add_argument("--flag-column", default="path_after_mask", help="Boolean column of the flags table to exclude on.")
-    p.add_argument("--out-csv", type=Path, default=Path("results/eval.csv"))
+    p.add_argument("--flag-column", default=None, help="Boolean column of the flags table to exclude on.")
+    p.add_argument("--out-csv", type=Path, default=None)
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    ec = app_cfg.eval
+    split_name = args.split or ec.split
+    harm_tiers = args.harm_tiers if args.harm_tiers is not None else list(ec.harm_tiers)
+    min_group_diseases = args.min_group_diseases if args.min_group_diseases is not None else ec.min_group_diseases
+    n_draws = args.n_draws if args.n_draws is not None else ec.n_draws
+    n_boot = args.n_boot if args.n_boot is not None else ec.n_boot
+    seed = args.seed if args.seed is not None else ec.seed
+    flag_column = args.flag_column or ec.flag_column
+    out_csv = args.out_csv or (app_cfg.paths.results_dir / "eval.csv")
+
     try:
         paths = resolve_data_paths(args.data_dir)
         exclude = (
-            flagged_pairs(pl.read_parquet(args.exclude_flagged), args.flag_column) if args.exclude_flagged else None
+            flagged_pairs(pl.read_parquet(args.exclude_flagged), flag_column) if args.exclude_flagged else None
         )
         nodes_path = args.nodes
         if nodes_path is None and "area" in args.breakdown and paths.train_nodes.is_file():
@@ -441,15 +454,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_sets(args.sets, data_dir=args.data_dir),
             load_splits(args.splits, data_dir=args.data_dir),
             load_edges(args.train_edges, data_dir=args.data_dir, train=True, columns=("from", "to", "label")),
-            split_name=args.split,
+            split_name=split_name,
             nodes_df=load_nodes(nodes_path, data_dir=args.data_dir, train=True) if nodes_path else None,
             matched_pairs_df=load_matched_pairs(matched_path, data_dir=args.data_dir) if matched_path else None,
-            harm_tiers=args.harm_tiers,
+            harm_tiers=harm_tiers,
             breakdowns=args.breakdown,
-            min_group_diseases=args.min_group_diseases,
-            n_draws=args.n_draws,
-            n_boot=args.n_boot,
-            seed=args.seed,
+            min_group_diseases=min_group_diseases,
+            n_draws=n_draws,
+            n_boot=n_boot,
+            seed=seed,
             exclude_pairs=exclude,
         )
     except (FileNotFoundError, ValueError) as exc:
@@ -461,9 +474,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not rows:
         print("[FAIL] nothing was evaluated (no eligible diseases for the chosen split/tiers).", file=sys.stderr)
         return 1
-    write_csv(rows, args.out_csv)
+    write_csv(rows, out_csv)
     print_summary(rows)
-    print(f"\nWrote {len(rows)} rows to {args.out_csv}")
+    print(f"\nWrote {len(rows)} rows to {out_csv}")
     return 0
 
 

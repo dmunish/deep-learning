@@ -39,7 +39,7 @@ flowchart TD
 
 ### 2.1 Existing Modules (Verified from Code on `develop`)
 
-#### `M1a` & `M4a` — Audit & Subgraph (`src/data/audit_kg.py`, `src/data/build_subgraph.py`; legacy notebooks `B/01`, `B/02`)
+#### `M1a` & `M4a` — Audit & Subgraph (`src/data/audit_kg.py`, `src/data/build_subgraph.py`; legacy notebooks `notebooks/01`, `notebooks/02`)
 * **Inputs:** OptimusKG v3.2 LCC (and optional full-graph) Parquets.
 * **Outputs:** `results/kg_stats.json`, `docs/schema_notes.md`, `results/subgraph_stats.json`, plus `data/drug_centric_subgraph/{nodes,edges}.parquet`.
 
@@ -53,7 +53,7 @@ flowchart TD
 * **Checks:** `python -m src.data.audit_tier2_targets` (Tier 2 pairs without a pharmacological shared gene: 4,107 before `DEC-014`, 0 after; the audit tool reads `shared_targets=` from `source_fields`); `python -m src.data.check_phenotype_path_leak` (`DEC-015`: drug-phenotype-disease paths that restate the label, before and after the mask); `python -m src.models.llm.check_mask_consistency` (serializer and leak checker agree); `python -m src.data.gate2_manifest` (hashes of the frozen files, `--verify` for copies).
 * **Stats output:** `results/set_stats.csv` (counts, conflicts, Tier 2 shared-target histogram, parquet sha256, parameters).
 * **Rules enforced:** Tier 2/3 only for diseases with ≥ 1 clean benefit drug; conflicted pairs never re-enter as Tier 2/3; edge-direction sanity check raises `ValueError`.
-* **Notebook status:** `B/03` now clones/pulls the repo and imports `src.data.build_sets` directly rather than embedding a stale `%%writefile` copy.
+* **Notebook status:** `notebooks/03_m4b_benefit_harm_sets.ipynb` now clones/pulls the repo and imports `src.data.build_sets` directly rather than embedding a stale `%%writefile` copy.
 
 #### `M3` — Prediction Schema & Validator (`docs/prediction_schema.md`, `src/eval/validate_predictions.py`)
 * **Contract (JSONL):** `disease_id`, `drug_id`, `score` (finite number, not `bool`), `model_name`, `split_id`. Higher = more likely to treat. Unsupported pairs are **omitted**, never scored `0`. No duplicate `(disease_id, drug_id, model_name, split_id)`.
@@ -118,6 +118,6 @@ Label-independent safety score; finite-sample CRC on `cal`, applied to the best 
 
 ## 3. Codebase Improvements Needed
 
-1. **Test directory:** `src/test/` is canonical (`python -m pytest src/test/`); remove remaining `tests/` references.
-2. **Notebook-to-module migration:** `B/01`, `B/02` hardcode Colab paths; `B/03` embeds a copy of `src/data/*.py` (drift risk).
+1. **Test directory:** `tests/` is canonical (Cookiecutter Data Science layout; `python -m pytest tests/`).
+2. **Configuration:** All tunable thresholds, paths, and model hyperparameters live in `config.yaml` (`src/config.py`).
 3. **`DEC-010` `PARENT` leak:** `M7` must merge clusters joined by `DRG-DRG` `PARENT` edges and `check_leakage.py` must report zero bridging `PARENT` edges; `M10` should not render `SYNERGISTIC_INTERACTION` as if it were synergy.

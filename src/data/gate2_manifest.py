@@ -28,6 +28,8 @@ from typing import Any, Sequence
 
 import polars as pl
 
+from src.config import add_config_arg, get_config, load_config
+
 FROZEN_FILES: tuple[str, ...] = (
     "harm_benefit_sets.parquet",
     "splits_v1.parquet",
@@ -87,24 +89,29 @@ def verify(data_dir: Path, manifest: dict[str, Any]) -> list[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--data-dir", type=Path, default=Path("data"))
-    p.add_argument("--out", type=Path, default=Path("results/gate2_manifest.json"))
+    add_config_arg(p)
+    p.add_argument("--data-dir", type=Path, default=None)
+    p.add_argument("--out", type=Path, default=None)
     p.add_argument("--verify", type=Path, default=None, help="manifest to check --data-dir against")
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    app_cfg = load_config(args.config) if args.config else get_config()
+    data_dir = args.data_dir or app_cfg.paths.data_dir
+    out_path = args.out or (app_cfg.paths.results_dir / "gate2_manifest.json")
+
     if args.verify is not None:
         manifest = json.loads(args.verify.read_text(encoding="utf-8"))
-        problems = verify(args.data_dir, manifest)
+        problems = verify(data_dir, manifest)
         for line in problems:
             print(line)
         print("OK: local copy matches the frozen v1 manifest" if not problems else f"{len(problems)} file(s) differ from the frozen v1 manifest")
         return 1 if problems else 0
-    manifest = build_manifest(args.data_dir)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    manifest = build_manifest(data_dir)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     for rel, d in manifest["files"].items():
         print(f"{rel:40s} {d['rows']:>10,} rows  {d['sha256'][:16]}")
     return 0

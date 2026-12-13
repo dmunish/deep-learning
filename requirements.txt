@@ -1,4 +1,4 @@
-# Core Data, Evaluation & Plotting (Stage 1 - Stage 4)
+# Core Data, Config, Evaluation & Plotting (Stage 1 - Stage 4)
 polars>=1.0.0
 numpy>=1.26.0
 pytest>=8.0.0
@@ -6,6 +6,7 @@ requests>=2.31.0
 pandas>=2.1.0
 scikit-learn>=1.4.0
 tqdm>=4.66.0
+pyyaml>=6.0
 
 # Optional: Figures (M16) & Paper/Slides Build (paper/)
 matplotlib>=3.8

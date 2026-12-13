@@ -1,0 +1,188 @@
+# Central configuration for Cure or Cause? (Cookiecutter Data Science layout)
+# Overrides: pass --config <path> or set $CURE_CONFIG; --data-dir / $CURE_DATA_DIR override paths.data_dir.
+
+paths:
+  data_dir: data
+  raw_dir: data/raw
+  interim_dir: data/interim
+  processed_dir: data/processed
+  external_dir: data/external
+  results_dir: results
+  figures_dir: results/figures
+  reports_dir: reports
+  models_dir: models
+  docs_dir: docs
+  kge_ckpt_dir: data/ckpt/kge
+  llm_ckpt_dir: data/ckpt/qwen3-8b
+  llm_raw_dir: results/llm_raw
+  preds_dir: results/preds
+
+data:
+  dataset_version: "3.2"
+  subgraph:
+    dis_gen_cutoff: 0.30
+    base_labels:
+      - DRG-DRG
+      - DRG-DIS
+      - DRG-GEN
+      - DRG-PHE
+      - DRG-BPO
+      - DIS-PHE
+      - DIS-DIS
+      - PHE-PHE
+      - GEN-GEN
+      - PWY-GEN
+  sets:
+    min_shared_phenotypes: 3
+    min_disease_overlap: 0.30
+    min_shared_targets: 2
+    tier2_pharmacological_only: true
+    include_phe_contra: true
+    include_off_label_min_phase: 3.0
+    pk_relations:
+      - ENZYME
+      - TRANSPORTER
+      - CARRIER
+    generic_phenotypes:
+      - nausea
+      - vomiting
+      - diarrhea
+      - diarrhoea
+      - constipation
+      - abdominal pain
+      - dyspepsia
+      - dry mouth
+      - decreased appetite
+      - anorexia
+      - flatulence
+      - fatigue
+      - asthenia
+      - malaise
+      - pyrexia
+      - fever
+      - chills
+      - pain
+      - edema
+      - oedema
+      - peripheral edema
+      - weight increased
+      - weight decreased
+      - weakness
+      - headache
+      - dizziness
+      - vertigo
+      - insomnia
+      - somnolence
+      - lethargy
+      - sedation
+      - rash
+      - pruritus
+      - erythema
+      - urticaria
+      - hyperhidrosis
+      - sweating
+      - cough
+      - dyspnea
+      - dyspnoea
+      - nasopharyngitis
+      - back pain
+      - arthralgia
+      - myalgia
+      - injection site reaction
+  splits:
+    threshold: 0.60
+    fractions: [0.6, 0.2, 0.2]
+    seed: 42
+    fp_radius: 2
+    fp_bits: 2048
+    no_smiles_policy: train_only
+    stripped_heldout_relations:
+      - [DRG-PHE, INDICATION]
+      - [DRG-PHE, OFF_LABEL_USE]
+      - [DRG-BPO, INDICATION]
+  matched_pairs:
+    max_log2_gap: 1.0
+    seed: 42
+    review_sample_size: 30
+  phenotype_leak:
+    relation: CONTRAINDICATION
+
+models:
+  baselines:
+    max_gene_hops: 4
+    split_id: test_v1
+  kge:
+    model: RotatE
+    ablation_mode: typed
+    embedding_dim: 200
+    num_epochs: 100
+    batch_size: 2048
+    seeds: [42, 43, 44]
+    split_id: test_v1
+    hard_negative_fraction: 0.5
+    val_fraction: 0.05
+    early_stop_frequency: 10
+    early_stop_patience: 3
+    early_stop_delta: 0.002
+  txgnn:
+    split_id: test_v1
+    model_name: txgnn_explorer_full_graph
+    review_n_samples: 50
+    review_seed: 42
+  llm:
+    model: qwen3-8b-hf
+    zeroshot_model: qwen3:8b
+    backend: ollama
+    base_url: http://127.0.0.1:11434
+    num_ctx: 2048
+    zeroshot_num_ctx: 512
+    top_logprobs: 20
+    timeout_s: 120.0
+    seed: 42
+    max_paths: 20
+    max_chars: 3000
+    mask_exact_name_phenotype: true
+    include_drg_phe_contra: true
+    include_drg_drg: true
+    split_id: test_v1
+    regimes:
+      - zeroshot
+      - undirected
+      - signed
+      - shuffled
+      - randomtext
+    hf_repo: Qwen/Qwen3-8B-GGUF
+    hf_file: Qwen3-8B-Q4_K_M.gguf
+    download_workers: 4
+
+eval:
+  split: test
+  harm_tiers: [1]
+  min_group_diseases: 5
+  n_degree_bins: 5
+  n_draws: 100
+  n_boot: 1000
+  seed: 42
+  flag_column: path_after_mask
+  common_support_n_boot: 2000
+  common_support_reference: qwen3_8b_zeroshot
+  failure_max_rank: 20
+  failure_max_rows_per_model: 100
+
+safety:
+  crc:
+    tier: 1
+    alphas: [0.20, 0.10, 0.05]
+    group_alpha: 0.10
+    k: 10
+    loss_bound: 1.0
+    n_lambdas: 21
+    seed: 42
+
+figures:
+  dpi: 200
+  kge_modes:
+    - blind
+    - undirected
+    - typed
+    - harm_aware
