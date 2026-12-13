@@ -8,6 +8,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+plt.rcParams.update({"font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11})
 import polars as pl
 
 R = Path("results")
@@ -16,6 +18,7 @@ LABEL = {
     "kge_blind_s42": "KGE blind", "kge_undirected_s42": "KGE undirected", "kge_typed_s42": "KGE typed",
     "kge_harm_aware_s42": "KGE harm-aware", "txgnn_explorer_full_graph": "TxGNN (contaminated)",
 }
+OFFS = {"kge_blind_s42": (8, 12), "kge_typed_s42": (-62, -22), "kge_undirected_s42": (8, -20), "degree_prior": (8, -14)}
 COL = {"Degree prior": "#888", "Network proximity": "#888", "Path count": "#888", "TxGNN (contaminated)": "#c0392b"}
 
 
@@ -33,12 +36,13 @@ def main() -> None:
         return [[v - lo], [hi - v]]
 
     # Fig 1: Hits@10 vs polarity AUROC
-    fig, ax = plt.subplots(figsize=(6.5, 4.8))
+    fig, ax = plt.subplots(figsize=(7.2, 5.0))
     for m in models:
         x, y = t[(m, "hits_at_10")][0], t[(m, "polarity_auroc")][0]
         c = COL.get(LABEL[m], "#2471a3")
         ax.errorbar(x, y, xerr=err(m, "hits_at_10"), yerr=err(m, "polarity_auroc"), fmt="o", color=c, alpha=.85, capsize=2)
-        ax.annotate(LABEL[m], (x, y), textcoords="offset points", xytext=(5, 4), fontsize=8)
+        dx, dy = OFFS.get(m, (6, 5))
+        ax.annotate(LABEL[m], (x, y), textcoords="offset points", xytext=(dx, dy), fontsize=10)
     ax.axhline(.5, ls="--", c="k", lw=.8)
     ax.set_xlabel("Hits@10 (benefit recovery)")
     ax.set_ylabel("Polarity AUROC (benefit vs Tier 1 harm)")
@@ -46,7 +50,7 @@ def main() -> None:
     fig.tight_layout(); fig.savefig(R / "figures/fig_hits_vs_polarity.png", dpi=200); plt.close(fig)
 
     # Fig 2: Harm@10 and matched-pair accuracy
-    fig, axs = plt.subplots(1, 2, figsize=(10, 4.2))
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4.6))
     for ax, k, ttl in [(axs[0], "harm_at_10", "Harm@10 (lower is better)"), (axs[1], "matched_pair_acc", "Matched-pair accuracy (chance 0.5)")]:
         order = sorted(models, key=lambda m: t[(m, k)][0])
         ax.barh([LABEL[m] for m in order], [t[(m, k)][0] for m in order],
@@ -58,7 +62,7 @@ def main() -> None:
     fig.tight_layout(); fig.savefig(R / "figures/fig_harm_and_matched_acc.png", dpi=200); plt.close(fig)
 
     # Fig 3: KGE loss curves
-    fig, ax = plt.subplots(figsize=(6, 4))
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
     for mode in ["blind", "undirected", "typed", "harm_aware"]:
         f = R / f"kge/kge_curves_{mode}.json"
         if f.exists():
