@@ -1,0 +1,37 @@
+{
+  "by_stratum": {
+    "2": {
+      "frac_zero_pharmacological_both_sides": 0.0,
+      "n_pairs": 16037,
+      "n_zero_pharmacological_both_sides": 0
+    },
+    "3-4": {
+      "frac_zero_pharmacological_both_sides": 0.0,
+      "n_pairs": 7285,
+      "n_zero_pharmacological_both_sides": 0
+    },
+    "5+": {
+      "frac_zero_pharmacological_both_sides": 0.0,
+      "n_pairs": 11961,
+      "n_zero_pharmacological_both_sides": 0
+    }
+  },
+  "frac_zero_pharmacological_both_sides": 0.0,
+  "n_tier2_pairs": 35283,
+  "n_zero_pharmacological_both_sides": 0,
+  "n_zero_pharmacological_drug_side": 0,
+  "size_current_rule_all_genes": {
+    "k>=1": 35283,
+    "k>=2": 35283,
+    "k>=3": 19246,
+    "k>=5": 11961
+  },
+  "size_if_pharmacological_cutoff": {
+    "k>=1": 35283,
+    "k>=2": 35283,
+    "k>=3": 19246,
+    "k>=5": 11961
+  },
+  "stored_count_matches_recomputed_fraction": 0.9124507553212595,
+  "stored_matches_pharmacological_fraction": 1.0
+}

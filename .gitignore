@@ -1,4 +1,23 @@
 scratch/
 .venv/
 .pytest_cache/
-__pycache__
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+.env.*
+
+# Raw downloads, derived Parquets, and model checkpoints (never commit)
+data/raw/
+data/ckpt/
+data/**/*.parquet
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.gguf
+*.zip
+
+drive/

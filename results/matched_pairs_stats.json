@@ -1,0 +1,28 @@
+{
+  "coverage": 0.8521358159912377,
+  "degree_only_accuracy": 0.5003213367609255,
+  "matched_pairs_content_sha256": "461c51306e71ee63cb738960f0d2d6263842cfd8753362fcdd103d29cabe7b84",
+  "max_log2_degree_gap": 1.0,
+  "max_log2_gap": 1.0,
+  "median_degree_benefit_all": 696.0,
+  "median_degree_benefit_matched": 1113.0,
+  "median_degree_harm_all": 1078.0,
+  "median_degree_harm_matched": 1105.0,
+  "median_degree_harm_unmatched": 453.5,
+  "median_log2_degree_gap": 0.22252676299256624,
+  "n_diseases_eligible": 187,
+  "n_diseases_with_pairs": 164,
+  "n_harm_pairs_total": 1826,
+  "n_pairs": 1556,
+  "n_pairs_benefit_reused": 849,
+  "n_pairs_degree_level": 1198,
+  "n_pairs_target_level": 358,
+  "n_unique_benefit_drugs": 274,
+  "n_unique_harm_drugs": 220,
+  "n_unmatched_harm_pairs": 270,
+  "seed": 42,
+  "split": "test",
+  "tiers": [
+    1
+  ]
+}

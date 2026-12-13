@@ -1,0 +1,54 @@
+{
+  "by_label_group": {
+    "benefit": {
+      "frac_exact_name": 0.0,
+      "frac_path_after_mask": 0.009534186870062654,
+      "frac_with_path": 0.009534186870062654,
+      "n_pairs": 11013,
+      "with_exact_name_path": 0,
+      "with_path": 105,
+      "with_path_after_mask": 105
+    },
+    "tier_1": {
+      "frac_exact_name": 0.08256513026052104,
+      "frac_path_after_mask": 0.04609218436873747,
+      "frac_with_path": 0.1154308617234469,
+      "n_pairs": 2495,
+      "with_exact_name_path": 206,
+      "with_path": 288,
+      "with_path_after_mask": 115
+    },
+    "tier_2": {
+      "frac_exact_name": 0.0,
+      "frac_path_after_mask": 0.00879086983343615,
+      "frac_with_path": 0.00879086983343615,
+      "n_pairs": 6484,
+      "with_exact_name_path": 0,
+      "with_path": 57,
+      "with_path_after_mask": 57
+    },
+    "tier_3": {
+      "frac_exact_name": 0.0,
+      "frac_path_after_mask": 0.018867924528301886,
+      "frac_with_path": 0.018867924528301886,
+      "n_pairs": 212,
+      "with_exact_name_path": 0,
+      "with_path": 4,
+      "with_path_after_mask": 4
+    }
+  },
+  "matched_pairs": {
+    "benefit_side_with_exact_name_path": 0,
+    "benefit_side_with_path": 14,
+    "benefit_side_with_path_after_mask": 14,
+    "harm_side_with_exact_name_path": 187,
+    "harm_side_with_path": 254,
+    "harm_side_with_path_after_mask": 87,
+    "n_pairs": 1556,
+    "pairs_with_any_path_on_either_side": 254
+  },
+  "relation": "CONTRAINDICATION",
+  "split": "test",
+  "tier1_vs_benefit_path_ratio": 12.107048382479244,
+  "tier1_vs_benefit_path_ratio_after_mask": 4.834411680503864
+}

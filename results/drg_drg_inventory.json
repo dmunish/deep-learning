@@ -1,0 +1,32 @@
+{
+  "total_edges_scanned": 2881436,
+  "total_drg_drg_edges": 1344922,
+  "drg_drg_share_of_graph_pct": 46.68,
+  "n_distinct_relations": 2,
+  "flagged_indication_like_relations": [],
+  "relations": {
+    "SYNERGISTIC_INTERACTION": {
+      "count": 1341086,
+      "share_pct": 99.71,
+      "sample_sources": [
+        "DRUG_BANK",
+        "OPEN_TARGETS"
+      ],
+      "sample_descriptions": [
+        "Cetirizine may decrease the excretion rate of Levosalbutamol which could result in a higher serum level.",
+        "Doxylamine may increase the central nervous system depressant (CNS depressant) activities of Cetirizine.",
+        "The risk or severity of adverse effects can be increased when Cetirizine is combined with Remifentanil."
+      ],
+      "flagged_indication_like": false
+    },
+    "PARENT": {
+      "count": 3836,
+      "share_pct": 0.29,
+      "sample_sources": [
+        "OPEN_TARGETS"
+      ],
+      "sample_descriptions": [],
+      "flagged_indication_like": false
+    }
+  }
+}
