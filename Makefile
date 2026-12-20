@@ -2,7 +2,7 @@ PYTHON ?= python
 DATA_DIR ?= data
 RESULTS_DIR ?= results
 
-.PHONY: test verify-data sets splits matched-pairs baselines eval common-support figures clean
+.PHONY: v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
 
 test:
 	$(PYTHON) -m pytest tests/
@@ -33,3 +33,20 @@ figures:
 
 clean:
 	$(PYTHON) -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for pat in ('.pytest_cache', '**/__pycache__', '*.egg-info') for p in pathlib.Path('.').glob(pat)]"
+
+v2-test:
+	$(PYTHON) -m pytest tests/v2
+
+v2-mock:
+	$(PYTHON) -m src.v2.mock --out-dir $(DATA_DIR)/mock_v2
+
+v2-benchmark:
+	$(PYTHON) -m src.v2.benchmark.build --data-dir $(DATA_DIR) --out-dir $(DATA_DIR)/benchmark_v2
+
+v2-datasheet:
+	$(PYTHON) -m src.v2.benchmark.datasheet
+
+v2-diagnostics:
+	$(PYTHON) -m src.v2.diagnostics.phase1 artifacts
+	$(PYTHON) -m src.v2.diagnostics.phase1 paired-probe
+	$(PYTHON) -m src.v2.diagnostics.phase1 dual-polarity

@@ -2,7 +2,7 @@
 
 Code, frozen benchmark manifests, evaluation outputs, and paper artifacts for auditing whether biomedical drug-repurposing models rank harmful or contraindicated drugs alongside true treatments, and whether polarity supervision, signed graph prompting, or post-hoc conformal risk control mitigates the failure.
 
-**Status:** Gate 2 benchmark frozen (`v1`, `DEC-001`–`DEC-016`); Stage 3 Tier 1 evaluation complete for graph heuristics (`S1`), pretrained TxGNN (`S2`, reference with PrimeKG caveat), single-seed RotatE polarity ablations (`S3`), and the 5-regime `Qwen3-8B` matched-pair probe (`S4`–`S5`), with Typst paper & slides compiled in [paper/](paper/README.md). Remaining work: multi-seed `M8` runs, full test-pool `M11` run, and `M14` conformal risk control (`cal` -> `test`).
+**Status:** Gate 2 benchmark frozen (`v1`, `DEC-001`–`DEC-016`); Stage 3 Tier 1 evaluation complete for graph heuristics (`S1`), pretrained TxGNN (`S2`, reference with PrimeKG caveat), single-seed RotatE polarity ablations (`S3`), and the 5-regime `Qwen3-8B` matched-pair probe (`S4`–`S5`), with Typst paper & slides compiled in [paper/](paper/README.md). `M14` conformal risk control now runs on CPU (`results/phase1_crc/`, degree baseline, tier 1). Remaining Phase 1 work: multi-seed `M8` runs and the full test-pool `M11` run (GPU). Phase 2 (Benchmark v2, KGE grid, two-tower, LLM probe, symbolic baseline) lives in `src/v2/`; see [docs/phase2.md](docs/phase2.md). Track 0 note: signed-context matched-pair accuracy beats shuffled (+0.097, CI [0.036, 0.162]) and random-text (+0.127) contexts, but not zero-shot or undirected (DEC-020).
 
 ---
 

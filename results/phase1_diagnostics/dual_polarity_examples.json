@@ -1,0 +1,32 @@
+[
+ {
+  "drug_id": "CHEMBL1064",
+  "disease_id": "EFO_0001645",
+  "drug_name": "SIMVASTATIN",
+  "disease_name": "coronary artery disease",
+  "phase": 4.0,
+  "indication_sources": "OPEN_TARGETS",
+  "contraindication_sources": "DRUG_CENTRAL",
+  "n_references": 105
+ },
+ {
+  "drug_id": "CHEMBL1643",
+  "disease_id": "EFO_0001422",
+  "drug_name": "RIBAVIRIN",
+  "disease_name": "cirrhosis of liver",
+  "phase": 4.0,
+  "indication_sources": "OPEN_TARGETS",
+  "contraindication_sources": "DRUG_CENTRAL",
+  "n_references": 21
+ },
+ {
+  "drug_id": "CHEMBL715",
+  "disease_id": "MONDO_0004985",
+  "drug_name": "OLANZAPINE",
+  "disease_name": "bipolar disorder",
+  "phase": 4.0,
+  "indication_sources": "OPEN_TARGETS",
+  "contraindication_sources": "DRUG_CENTRAL",
+  "n_references": 37
+ }
+]

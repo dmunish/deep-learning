@@ -1,0 +1,27 @@
+{
+ "kge_checkpoints": {
+  "rotate_harm_aware_seed42": {
+   "has_trained_model": false,
+   "n_files": 0
+  },
+  "rotate_harm_aware_seed43": {
+   "has_trained_model": false,
+   "n_files": 0
+  },
+  "rotate_typed_seed42": {
+   "has_trained_model": false,
+   "n_files": 0
+  }
+ },
+ "llm_probe_raw_scores": {
+  "zeroshot": true,
+  "undirected": true,
+  "signed": true,
+  "shuffled": true,
+  "randomtext": true
+ },
+ "kge_prediction_files": [],
+ "M0.1_possible_locally": false,
+ "M0.1_note": "run on the machine holding the Phase 1 Colab/Drive checkpoints: `python -m src.v2.diagnostics.phase1 sign-gap --ckpt <dir>`",
+ "M0.3_possible_locally": true
+}

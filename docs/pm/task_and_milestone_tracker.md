@@ -49,11 +49,11 @@ Use this document to see **who owns what**, **what is already done**, **what blo
 | **M11** | LLM inference (S4–S5, 5 regimes) | D | B | M2b, M10, Gate 2 | `CODE_READY` (`run_inference.py` w/ stratified sampler, `--data-dir`, `validate_file()`, CLI tests, `results/llm_run_log.md`) | Runs on GPU after Gate 2 + user OK (optional `d1-2B` / `Nanbeige` bonus deferred) |
 | **M12** | Master audit table + RQ summary | B | All | Gate 3, `M5` CLI | `PARTIAL` (`results/master_table.md`, `results/eval_all_tier1.csv` for S1/S2/S3; LLM rows wait for D's `M11`) | Add `M11` rows and Tier 2/3 breakdowns |
 | **M13** | Failure diagnostics + case studies | A (B supports) | D | M12 | `TOOL_READY` (`src/eval/failure_analysis.py` Tier 1 extractor + tests ready; clinical `case_studies.md` waits on `M12` + A) | BLOCKED (`M12` predictions) |
-| **M14** | Conformal safety filter | D | C | Gate 2 (`cal`), M12 | `CODE_READY` (`crc.py` w/ `DEFAULT_GENERIC_PHENOTYPES`, multi-file/split CLI, `--data-dir`, `run_mondrian_crc()` + `conformal_groups.csv`, CPU tests passing) | Runs on `cal` -> `test` outputs after `M12` |
+| **M14** | Conformal safety filter | D | C | Gate 2 (`cal`), M12 | `RUN_DONE` on CPU 2026-12-20, degree baseline tier 1 in `results/phase1_crc/` (`CODE_READY`: `crc.py` w/ `DEFAULT_GENERIC_PHENOTYPES`, multi-file/split CLI, `--data-dir`, `run_mondrian_crc()` + `conformal_groups.csv`, CPU tests passing) | Runs on `cal` -> `test` outputs after `M12` |
 | **M15** | CellGemma probe | — | — | — | **`DROPPED`** (scope cohesion) | — |
 | **M16** | Figures + tables | B, A | All | Gate 4 | `PARTIAL` (`src/eval/make_figures.py`: `results/figures/fig_hits_vs_polarity.png`, `fig_harm_and_matched_acc.png`, `fig_kge_loss.png`; `results/dec015_with_without.md`) | Add LLM points when `M11` lands; final styling |
-| **M17** | Paper drafting | All (D edits) | All | M16 for results; M1/M4 for methods | `NOT_STARTED` | **PARTIAL** (Sec 1–4 methods can start after Gate 2) |
-| **M18** | Verification, clean-clone repro, `v1.0` | B (all) | All | M17 | `NOT_STARTED` | BLOCKED |
+| **M17** | Paper drafting | All (D edits) | All | M16 for results; M1/M4 for methods | `RUN_DONE` (Typst paper and slides exist in `paper/`; Track 0 note DEC-020 to be added) | Done pending Phase 2 results |
+| **M18** | Verification, clean-clone repro, `v1.0` | B (all) | All | M17 | `PARTIAL` (CPU suite green: 370 tests incl. `tests/v2`; clean-clone repro pending GPU runs) | See `docs/phase2.md` |
 
 ---
 

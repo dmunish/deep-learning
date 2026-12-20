@@ -69,7 +69,7 @@
 | **LLM sampler & logging (`M11`)** | Done: `sample_stratified_diseases`, `results/llm_run_log.md`, `validate_file()`, `--data-dir`, and CLI tests added | Execute after Gate 2 + GPU confirmation | D |
 | **CRC CLI (`M14`)** | Done: `main()`, multi-file `--cal-preds`/`--test-preds`, `--data-dir`, `DEFAULT_GENERIC_PHENOTYPES`, and Mondrian `run_mondrian_crc()` implemented & tested | Execute after `M12` + `cal` predictions | D |
 | **Property-parser duplication** | Resolved: `serialize.py` and `crc.py` now use `parse_properties` from `taxonomy.py` / `io.py` | Complete | D / A |
-| **Test folder convention** | Docs mention `tests/` | **Decision:** `src/test/` is canonical (`python -m pytest src/test/`); update remaining references | B |
+| **Test folder convention** | Docs mention `tests/` | **Decision:** `tests/` is canonical (`python -m pytest tests/`; Phase 2 tests in `tests/v2/`); update remaining references | B |
 | **Branch hygiene** | PRs #2 and #3 are open against `main` and duplicate content already on `develop`; `taimoor`/`Taimoor` branches differ only in case | Close/retarget the PRs; delete merged branches; merge `develop` → `main` at the Gate 2 sign-off | B |
 
 ---

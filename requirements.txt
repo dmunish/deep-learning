@@ -24,3 +24,10 @@ matplotlib>=3.8
 # Optional: LLM Inference (M2b / M11)
 # Local 4-bit Qwen3-8B served via Ollama >= 0.32.0 (native CUDA + logprobs API)
 # or HuggingFace transformers + bitsandbytes / llama-cpp-python
+
+# Phase 2 (src/v2). All optional; CPU tests need only torch + rdkit + scipy + matplotlib.
+# umap-learn>=0.5        # true UMAP cold-drug split (otherwise SVD+KMeans stand-in)
+# scipy>=1.11
+# modal>=0.64            # GPU LLM probe (pin after Day-1 smoke test)
+# vllm                   # runs inside the Modal image, not locally
+# huggingface_hub>=0.24  # gated-model preflight
