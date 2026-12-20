@@ -31,13 +31,13 @@ Phase 1 (`M0`-`M18`, OptimusKG v3.2 audit) is finished and archived: see git his
 ### Track 1: Benchmark v2 (T2)
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| M1.1 | Safety tiers from SIDEKICK, DrugCentral, WITHDRAWN | `CPU_DONE` (partial) | DrugCentral, SIDER, KEGG, Open Targets ingested. Fetchers for SIDEKICK (Zenodo TTL) and WITHDRAWN (ChEMBL `drug_warning`) now exist (`make v2-external-extra`) but have not run on real data; ATC comes from the DrugCentral step. Until they run, state the gap in the datasheet. |
+| M1.1 | Safety tiers from SIDEKICK, DrugCentral, WITHDRAWN | `CPU_DONE` (partial) | DrugCentral, SIDER, KEGG, Open Targets ingested. Fetchers for SIDEKICK (Zenodo TTL) and WITHDRAWN (ChEMBL `drug_warning`) exist (`make v2-external-extra`) but are **v2.1 only** (DEC-028, `make v2-benchmark-v21`, optional); ATC comes from the DrugCentral step. Until they run, state the gap in the datasheet. |
 | M1.2 | Decoupled split columns | `CPU_DONE` | Five splits built. UMAP split needs `umap-learn` and ATC split needs `atc.csv` for the true versions (see `docs/phase2.md`). |
 | M1.3 | Leakage pytest suite | `DONE` | `src/v2/benchmark/leakage.py`, `tests/v2/test_benchmark.py`. |
 | M1.4 | Caliper-matched pairs | `CPU_DONE` | `matching.py`. |
 | M1.5 | Node/drug/disease feature tables | `CPU_DONE` | `features.py`. |
 | M1.6 | External/temporal check | `CPU_DONE` | Open Targets `drug_warning` 25.03 -> 26.06: 151 newly flagged drugs (92 withdrawn, 59 boxed), 6,908 delta pairs (`results/prospective_cpu/summary.json`). |
-| M1.7 | Freeze `v2.0` + manifest + upload to Modal Volume and Drive | **`NOT_STARTED`** | **Critical path:** every GPU task reads this. Not present on this checkout. |
+| M1.7 | Freeze `v2.0` + manifest + upload to Modal Volume and Drive | **`DECIDED`, copy pending** | DEC-028: the build the GPU results used is v2.0. Its `data/benchmark_v2/` and `manifest.json` still have to be copied from the machine that ran the GPU jobs, verified with `--verify`, and uploaded; the LLM probe needs it. |
 | (added) | Label audit | `CPU_DONE` | `results/label_audit/label_audit.json`. DrugCentral agreement 0.9865 is **circular** (all 19,657 contraindication edges originate in DrugCentral). Clinician sample `expert_review_sample.csv` (240 pairs) has no verdicts: `EXTERNAL`. |
 
 ### Track 2: deep learning core (T1)
@@ -77,7 +77,7 @@ The earlier KGE estimates were wrong: the grid finished at 15 epochs and about 6
 | Work | Hands-on | Compute | Where |
 |---|---|---|---|
 | Rebuild or copy `data/benchmark_v2` (still absent here; needed by the LLM probe and prospective scoring) | 0.5 h | up to 0.5 h | T2 |
-| Run `make v2-external-extra` (SIDEKICK `--inspect` first, then ChEMBL withdrawn), rebuild, rerun anything the new tiers change | 1-2 h | CPU, 3-4 GB RAM for SIDEKICK | T2 |
+| Optional v2.1: `make v2-external-extra`, `make v2-benchmark-v21`, CPU baselines only (no GPU rerun) as a sensitivity row | 1-2 h | CPU, 3-4 GB RAM for SIDEKICK | T2 |
 | LLM probe (preflight, dry run, run, analyze) | 2-3 h | 0.5-1 h, likely under $5 | T3, Modal |
 | M2.6 diagnostics plots (from `history.csv`; checkpoints if kept) | 1 h | CPU | any |
 | Prospective scoring of deep models (KGE, two-tower) | 0.5-1 h | under 1 h | Colab / laptop |

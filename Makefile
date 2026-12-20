@@ -2,7 +2,7 @@ PYTHON ?= python
 DATA_DIR ?= data
 RESULTS_DIR ?= results
 
-.PHONY: v2-external v2-external-extra v2-audit v2-symbolic v2-prospective v2-figures v2-mechanism v2-cpu-baselines v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
+.PHONY: v2-benchmark-v21 v2-external v2-external-extra v2-audit v2-symbolic v2-prospective v2-figures v2-mechanism v2-cpu-baselines v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
 
 test:
 	$(PYTHON) -m pytest tests/
@@ -42,6 +42,10 @@ v2-mock:
 
 v2-benchmark:
 	$(PYTHON) -m src.v2.benchmark.build --data-dir $(DATA_DIR) --out-dir $(DATA_DIR)/benchmark_v2
+
+# v2.1 sensitivity build (DEC-028): run `make v2-external v2-external-extra` first; never writes over benchmark_v2 (v2.0)
+v2-benchmark-v21:
+	$(PYTHON) -m src.v2.benchmark.build --data-dir $(DATA_DIR) --out-dir $(DATA_DIR)/benchmark_v2_1
 
 v2-datasheet:
 	$(PYTHON) -m src.v2.benchmark.datasheet

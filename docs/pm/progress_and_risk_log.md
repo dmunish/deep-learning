@@ -6,7 +6,7 @@
 
 | Blocker | Impact | Owner | Resolution |
 |---|---|---|---|
-| **`data/benchmark_v2/` is still not on this checkout** (GPU results were produced elsewhere and merged) (gitignored; built earlier on CPU) | Every GPU task (M2.x, M3.5), prospective scoring | T2 | Locate the earlier build, or `python -m src.v2.benchmark.build --data-dir data --out-dir data/benchmark_v2` (about 2 min once `data/external/` is populated; `data/external/` is empty here, so the fetch step `python -m src.v2.benchmark.external_fetch all` may be needed, DrugCentral dump is 1.4 GB). Verify with `--verify`, then upload to Drive and the Modal Volume (M1.7). |
+| **`data/benchmark_v2/` (frozen v2.0, DEC-028) is still not on this checkout** (GPU results were produced elsewhere and merged) (gitignored; built earlier on CPU) | Every GPU task (M2.x, M3.5), prospective scoring | T2 | Locate the earlier build, or `python -m src.v2.benchmark.build --data-dir data --out-dir data/benchmark_v2` (about 2 min once `data/external/` is populated; `data/external/` is empty here, so the fetch step `python -m src.v2.benchmark.external_fetch all` may be needed, DrugCentral dump is 1.4 GB). Verify with `--verify`, then upload to Drive and the Modal Volume (M1.7). |
 | **Modal prices and vLLM throughput are placeholders** (`GPU_USD_PER_HOUR`, `DEFAULT_THROUGHPUT`) | LLM budget estimate unreliable | T3 | Run `modal_probe preflight`; replace values with measured ones. |
 | **HF gated access unverified** (Llama-3.1-8B-Instruct, TxGemma-27B) | M3.5 | T3 | Accept terms on the HF account; fallback `Qwen/Qwen3-32B` fp8 on L40S (noted in `modal_probe.py`). |
 | **Phase 1 KGE checkpoints absent locally** | M0.1 | T3 | Pull from Drive; else mark deferred to M2.2 (allowed by plan). |
@@ -19,8 +19,8 @@
 - [x] Seven-file schema, mock fixture, builder, five splits, caliper matching, leakage suite (`src/v2/benchmark/`, `tests/v2/`)
 - [x] CPU baselines on the real build (`results/v2_cpu_baselines/`)
 - [x] External temporal check built (`results/prospective_cpu/`)
-- [ ] `v2.0` frozen with SHA-256 manifest, uploaded to Drive and Modal Volume (M1.7)
-- [ ] SIDEKICK and WITHDRAWN tiers, or documented gap
+- [ ] `v2.0` = the build the GPU results used (DEC-028); copy it here, `--verify` its manifest, upload to Drive and Modal Volume (M1.7)
+- [x] SIDEKICK and WITHDRAWN: documented gap in v2.0; optional v2.1 sensitivity build
 - [ ] Trainers and harness smoke-tested on the real `v2.0` (they pass on mock)
 
 ### Gate 2 (experiments)

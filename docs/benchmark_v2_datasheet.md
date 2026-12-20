@@ -56,7 +56,7 @@ Largest connected-component / group fraction of drugs (must be < 0.25):
 ## Known gaps and cautions
 - Unlabelled (drug, disease) pairs are `unknown`, never verified-safe; absence of a harm label is not evidence of safety.
 - `withdrawn` and `warning_boxed` are drug-level facts. They become (drug, disease) pairs only through target overlap with the disease's benefit drugs (`flag_propagation=target_overlap`, DEC-017), so they mark 'plausible but unsafe' candidates, not documented disease-specific contraindications. Report headline results with and without them.
-- The planned SIDEKICK and WITHDRAWN tables were not obtained. DrugCentral contraindications are flattened (no severity or sub-population context), so a conditional contraindication is stored as a plain one.
+- The frozen v2.0 release (DEC-028) has no SIDEKICK tier and no separate WITHDRAWN list: withdrawn and boxed-warning labels come from OptimusKG's own drug flags. Fetchers for both now exist (`make v2-external-extra`) and feed a separate v2.1 sensitivity build; v2.0 results are not comparable to v2.1 without rerunning. DrugCentral contraindications are flattened (no severity or sub-population context), so a conditional contraindication is stored as a plain one.
 - 339 OptimusKG pairs carry both an INDICATION and a CONTRAINDICATION assertion (DEC-005); these and any pair that is an indication plus a headline harm tier are `dual_polarity_overlap` and excluded from every evaluation denominator.
 - Clinical validation of the labels by an expert has not been done (DEC-016); labels are database assertions.
 - Structure-less drugs (biologics, mixtures) cannot be fingerprinted: they are forced into `train` for the Tanimoto and UMAP splits and never appear as held-out cold-start drugs there.
