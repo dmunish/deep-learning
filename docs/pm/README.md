@@ -13,9 +13,9 @@ This folder centralizes task tracking, cross-team dependencies, system architect
 | [agent_coding_and_reporting_rules.md](agent_coding_and_reporting_rules.md) | Mandatory rules for AI agents & developers: modularity, no hardcoded/assumed metrics, comments, leakage prevention, testing | Maintainers (enforced in PR reviews) |
 | [progress_and_risk_log.md](progress_and_risk_log.md) | Stage-gate sign-offs, active blockers, fallback triggers, and technical debt / improvement backlog | All members during stage syncs |
 
-*Synced with plan v2 (2026-12-12): one thesis, polarity ablations in trained KGE weights and in LLM prompts; `M15` CellGemma dropped; all feature branches are merged into `develop`.*
+*Synced 2026-12-20 with Phase 2 (`phase_2_execution_plan.md`, branch `phase-2`): the task tracker and risk log now track `M0.x`-`M4.x`; Phase 1 `M0`-`M18` is archived. The metrics ledger has a Phase 2 section 0 and keeps the frozen Phase 1 v1 sections below it.*
 
 ## Ground Rules
-1. **Source of truth for project scope:** [project.md](../../project.md)
+1. **Source of truth for project scope:** [phase_2_execution_plan.md](../../phase_2_execution_plan.md) (Phase 1 scope: [project.md](../../project.md))
 2. **Source of truth for schema deviations:** [schema_notes.md](../schema_notes.md) and [decisions.md](../decisions.md)
 3. **Never write unverified or placeholder numbers as real results** in any tracker, README, or paper draft. Every real metric must trace back to a script output in `results/`.

@@ -1,78 +1,90 @@
-# Task, Milestone & Dependency Tracker
+# Task, Milestone & Dependency Tracker (Phase 2)
 
-Use this document to see **who owns what**, **what is already done**, **what blocks whom**, and **whether you can start a task right now**. Scope source of truth: [project.md](../../project.md) (plan v2, 2026-12-12).
+Scope source of truth: [phase_2_execution_plan.md](../../phase_2_execution_plan.md) (module IDs `M0.x`-`M4.x`), reframed in [project_overview_and_remaining_work.md](../project_overview_and_remaining_work.md) as **PolarityBench**.
+Phase 1 (`M0`-`M18`, OptimusKG v3.2 audit) is finished and archived: see git history before commit `b7c97a3` and `docs/decisions.md`.
 
-> **Status legend:** `DONE` (merged on `develop` and verified) · `RUN_DONE` (code merged and executed once; final artifact still to commit/freeze) · `PARTIAL` (some deliverables committed) · `CODE_READY` (code + unit tests exist; real run waits on an upstream gate) · `READY` (prerequisites met, can start now) · `BLOCKED` (waiting on an upstream artifact/gate) · `NOT_STARTED` · `DROPPED`.
+*Last synced: 2026-12-20, branch `phase-2`, commit `5d85d9a` (GPU results merged). Status was checked against the repo and `results/`, not against memory.*
 
-*Last synced with `develop` at commit `4bb6c6a` (2026-12-12). All feature branches (`Taimoor`, `feat/a-m1b-harm-taxonomy`, `feat/c-unblocked-hardening`, `plan/a-and-c-implementation`, `feat/c-m8-ablations-and-wiring`, `docs/c-dec010-signoff-and-pm-sync`) are merged into `develop`. `main` still holds only early Stage 1/2 files and is merged from `develop` at stage gates.*
+> **Status legend:** `DONE` (code, tests and real-data run exist) · `CPU_DONE` (real-data CPU part done, GPU part open) · `CODE_READY` (code and unit tests exist, never run on real data or GPU) · `NOT_STARTED` · `BLOCKED` · `EXTERNAL` (needs a person or data outside this repo).
+> Owners follow the plan: `T1` DL training (Colab Pro), `T2` data, `T3` eval/LLM/systems (free Colab + Modal), `[ANY]` shared.
 
----
+## 1. Gates
 
-## 1. Stage Gate Summary
+| Gate | Needs | Status |
+|---|---|---|
+| **Gate 1** (week 1) | Benchmark v2 frozen and uploaded; trainers pass smoke tests on mock | **Partial.** Builder, 7-file schema, mock fixture, leakage suite coded and tested; a real build ran on CPU. `data/benchmark_v2/` is **not on this checkout** (gitignored), so it must be rebuilt or copied before any GPU step. SIDEKICK and WITHDRAWN tiers are missing (not obtained). |
+| **Gate 2** (week 2) | Grid, diagnostics, LLM probe, KEGG check | **Mostly met.** Grid, heads, proposed loss, two-tower and decision gate done (gate negative). Open: M2.6 plots, LLM probe, deep-model prospective rows. KEGG baseline done. |
+| **Gate 3** (week 3) | All tables on common support, figures, draft | **Not met.** `paper_v2/paper.typ` is a draft with `#todo` markers; CPU tables exist. |
 
-| Gate | Required Artifacts | Current Status | Blocking Impact |
+## 2. Module tracker
+
+### Track 0: artifact check and diagnostics
+| ID | Task | Owner | Status | Notes |
+|---|---|---|---|---|
+| M0.0 | Artifact verification | T3 | `DONE` | `results/phase1_diagnostics/artifact_check.json`: **no** trained Phase 1 KGE weights in this checkout (checkpoint dirs empty); all 5 LLM raw score files present. |
+| M0.1 | Sign gap on Phase 1 RotatE checkpoints | T3 | `EXTERNAL` | Needs checkpoints from Drive. `python -m src.v2.diagnostics.phase1 sign-gap`. Fallback in plan: defer to M2.2. |
+| M0.2 | Degree-stratified polarity AUROC | T3 | `DONE` | `results/phase1_diagnostics/degree_stratified_auroc.csv`; figure in `paper_v2/figures/fig5_degree_diagnostic.png`. |
+| M0.3 | Paired bootstrap CIs between probe regimes | ANY | `DONE` | `results/phase1_diagnostics/paired_probe_differences.csv`. |
+| M0.4 | Dual-polarity audit | ANY | `DONE` | `dual_polarity_audit.csv`, `dual_polarity_examples.json`. |
+| M0.5 | Mock fixture + `schemas.py` + interface tests | ANY | `DONE` | `src/v2/schemas.py`, `src/v2/mock.py`. |
+
+### Track 1: Benchmark v2 (T2)
+| ID | Task | Status | Notes |
 |---|---|---|---|
-| **Gate 1** (Stage 1) | `kg_stats.json`, `schema_notes.md`, `harm_taxonomy.md`, `feasibility.md`, prediction schema + validator, `primer_notes.md` | **DONE** (all Gate 1 artifacts on `develop`; A/B/D can optionally append personal bullets to `primer_notes.md`) | None |
-| **Gate 2** (Stage 2) | Frozen `harm_benefit_sets.parquet` v1, `validation_summary.md`, `splits_v1.parquet` + `train_subgraph/`, `matched_pairs_v1.parquet`, `leakage_report.json`, `run.py` CLI, `baselines.csv` | **B'S SIDE DONE 2026-12-13 (frozen v1, pending A's confirmation).** Sets v1 frozen (`DEC-009` = 2 on pharmacological targets, `DEC-014`); splits, `train_subgraph/`, `matched_pairs_v1`, `leakage_report.json` (6/6 pass), `run.py` and `results/baselines.csv` (real run, `M6` code) all built on it; hashes in `results/gate2_manifest.json`. Still open and **not B's to close:** A's `M4c` (`validation_summary.md`; only an AI-provisional draft exists), A's `DEC-006` review and `DEC-013` ack, and `DEC-015` is closed by B (2026-12-13; exact-name mask in `serialize.py`, with/without reporting in the eval CLI) | Blocks **all final Stage 3 runs** (`M6`, `M8`, `M9`, `M11`) |
-| **Gate 3** (Stage 3) | All validated JSONLs in `results/preds/` (`degree`, `proximity`, `pathcount`, `kge_{undirected,typed,harm_aware}_seed*`, `txgnn`, `llm_{zeroshot,undirected,signed,shuffled,randomtext}`) | **CODE READY; RUNS BLOCKED ON GATE 2** | Blocks Stage 4 |
-| **Gate 4** (Stage 4) | `master_table*.csv`, `rq_summary.md`, `case_studies.md`, `conformal_pareto.csv` (+ `conformal_groups.csv` if the stretch experiment runs) | **CRC CORE READY; ANALYSIS PENDING GATE 3** | Blocks Stage 5 |
+| M1.1 | Safety tiers from SIDEKICK, DrugCentral, WITHDRAWN | `CPU_DONE` (partial) | DrugCentral, SIDER, KEGG, Open Targets ingested. Fetchers for SIDEKICK (Zenodo TTL) and WITHDRAWN (ChEMBL `drug_warning`) now exist (`make v2-external-extra`) but have not run on real data; ATC comes from the DrugCentral step. Until they run, state the gap in the datasheet. |
+| M1.2 | Decoupled split columns | `CPU_DONE` | Five splits built. UMAP split needs `umap-learn` and ATC split needs `atc.csv` for the true versions (see `docs/phase2.md`). |
+| M1.3 | Leakage pytest suite | `DONE` | `src/v2/benchmark/leakage.py`, `tests/v2/test_benchmark.py`. |
+| M1.4 | Caliper-matched pairs | `CPU_DONE` | `matching.py`. |
+| M1.5 | Node/drug/disease feature tables | `CPU_DONE` | `features.py`. |
+| M1.6 | External/temporal check | `CPU_DONE` | Open Targets `drug_warning` 25.03 -> 26.06: 151 newly flagged drugs (92 withdrawn, 59 boxed), 6,908 delta pairs (`results/prospective_cpu/summary.json`). |
+| M1.7 | Freeze `v2.0` + manifest + upload to Modal Volume and Drive | **`NOT_STARTED`** | **Critical path:** every GPU task reads this. Not present on this checkout. |
+| (added) | Label audit | `CPU_DONE` | `results/label_audit/label_audit.json`. DrugCentral agreement 0.9865 is **circular** (all 19,657 contraindication edges originate in DrugCentral). Clinician sample `expert_review_sample.csv` (240 pairs) has no verdicts: `EXTERNAL`. |
 
-**Who is blocking Gate 2 right now:**
-* **A, `M4c` (clinical validation of the benefit/harm sets).** B froze sets v1 on 2026-12-13 using the AI-provisional draft as evidence (the documented fallback), so A's result can no longer change the frozen files; it confirms `DEC-009` = 2 and decides whether Tier 3 is promoted. A has pushed no `docs/validation_*` file. On 2026-12-13 B added **AI-provisional** drafts (`docs/validation_sheet_ai_provisional.csv`, 120 rows, and `docs/validation_summary_ai_provisional.md`) so A can confirm or overturn verdicts instead of starting from blank; they are not clinical validation. The Drive copy of the sample was not on B's machine, so the sheet was regenerated (rows may differ from A's Drive sheet; align by `disease_id` + `drug_id`).
-* **A, confirm `DEC-006` (matched-pair grouping).** B built the Tier 1 pairs with degree as the hard rule and a shared target preferred (no ATC file); A's 30-pair review (`data/matched_pairs_review_for_A.csv`) confirms or changes it. An AI-provisional pass is in `docs/matched_pairs_review_ai_provisional.csv` (11 ok / 6 bad / 13 unsure; the bad pairs are doubtful benefit labels, not matching errors). Not blocking `M6`/`M8`; blocks the `M11` matched-pair probe being called final.
-* *Not blocking yet, but also open for A:* `M9` ID check (`docs/id_map_check.csv`, 0 of 50 `verdict` cells filled by A; `docs/id_map_check_provisional.csv` covers 50/50 non-clinical ontology/name checks with 0 `wrong` and 8 `ambiguous` flagged, and A's CSV overrides it row-by-row) and the `M10` `KG-Signed` sign-off. B ran the quantitative leakage check on 2026-12-13 (`src/data/check_phenotype_path_leak.py`, `results/phenotype_path_leak.json`): a `DRG-PHE:CONTRAINDICATION` path shows for 11.5% of Tier 1 test pairs and 1.0% of benefit pairs, so `KG-Signed` can restate the label (`DEC-015` proposed; the exact-name mask is now in `serialize.py` and leaves `4.6%` / `1.0%` for Tier 1 / benefit). A still needs to sign off the rendered examples.
-* **B, `M7`**: splits, `train_subgraph/` and the leakage report are DONE (all checks pass); matched pairs are built for Tier 1 (`DEC-006`, A confirms). `DEC-013` (stripping held-out `DRG-PHE:INDICATION`/`OFF_LABEL_USE` and `DRG-BPO:INDICATION`) is signed off by C & patched in `build_splits.py`/`check_leakage.py`, B re-ran `M7` twice on 2026-12-13 (after `DEC-013` and after `DEC-014`: splits unchanged, same fingerprint, 0 leaking edges, Tier 1 pairs byte-identical). Gate 2 is frozen; A's ack of `DEC-013` is a sign-off, not a blocker.
-
-**What did NOT need to wait for A:** the splits use drugs only, not labels, so they did not change when sets v1 froze (checked: identical fingerprint after `DEC-014`). A's `M4c` result only fixes the Tier 2 cutoff and whether Tier 3 is promoted. (Measured: Tier 3 has only 11 eligible `test` diseases, 4 with >= 3 each, so it stays appendix-only.)
-
----
-
-## 2. Full Module Tracker (`M0`–`M18`)
-
-| ID | Module | Owner | Reviewer | Prerequisites | Status / Progress | Can owner start now? |
-|---|---|---|---|---|---|---|
-| **M0** | Repo, compute, primers, `environment.md`, `requirements.txt`, `primer_notes.md` | B (repo), C (compute), All | All | None | `DONE` (`README.md`, `environment.md`, `requirements.txt`, `decisions.md`, `docs/primer_notes.md` present; `.venv` has `requests` + PyKEEN) | Completed (A/B/D may append optional personal bullets) |
-| **M1a** | OptimusKG v3.2 audit | B | A | M0 | `DONE` (`B/01_...ipynb`, `results/kg_stats.json`, `docs/schema_notes.md`) | Completed |
-| **M1b** | Harm taxonomy v0 | A | B | M1a | `DONE` (`docs/harm_taxonomy.md`, `src/data/taxonomy.py`, tests) | Completed |
-| **M2a** | TxGNN feasibility | C | Team | M0 | `DONE` (**CONDITIONAL GO** via `TxGNNExplorer_v2.zip` logits) | Completed |
-| **M2b** | Qwen3-8B feasibility | D | Team | M0 | `DONE` (**GO**, throughput in `results/m2b_qwen3_feasibility.json`) | Completed |
-| **M3** | Prediction schema + validator | C | B | M0 | `DONE` (+ `test_validate_predictions.py`) | Completed |
-| **M4a** | Drug-centric subgraph | B | — | M1a | `DONE` (parquets on B's Drive; `results/subgraph_stats.json`) | Optional: export as `src/data/build_subgraph.py` |
-| **M4b** | Benefit/harm sets | B | A | M4a, M1b | `FROZEN_V1` (`src/data/build_sets.py` with `DEC-014`, `results/set_stats.csv`, `results/tier2_target_audit.json` (before) and `results/tier2_target_audit_post_dec014.json` (after), `test_build_sets.py`, `DEC-007..009`, `DEC-014`; Tier 2 `35,283`, Tier 3 `936`; the `B/03` notebook is the first run and embeds pre-`DEC-014` code) | Upload the new `harm_benefit_sets.parquet` to Drive `m4b/`; verify copies with `python -m src.data.gate2_manifest --verify results/gate2_manifest.json` |
-| **M4c** | Clinical validation | A | B | M4b outputs (`validation_sample_for_A.csv`: 50 Tier 3, 20 Tier 1, 20 benefit, 30 Tier 2 stratified by shared-target count; on the shared Drive) | `AI_PROVISIONAL` (`src/data/review_summary.py` CLI + tests ready; AI draft in `docs/validation_sheet_ai_provisional.csv` + `docs/validation_summary_ai_provisional.md`, not A's; after `DEC-014` it shows Tier 2 precision 82% (14/17 decided) on the 23 surviving sample pairs; `docs/literature_evidence_ai_provisional.{csv,md}` adds sources for the 151 rows still in the sample: 129 supported or partly supported, 3 contradicted, 19 not sourced, AI-generated for A to review) | **A: confirm or overturn** (no longer changes the frozen files; keep the real source for each verdict; run `review_summary.py`) |
-| **M5** | Metrics suite + CLI | B | C | M3 | `DONE` (`metrics.py`, `run.py` CLI with `--harm-tiers` and `--breakdown area degree`, `test_metrics.py`, `test_eval_run.py`) | Completed (needs `splits_v1.parquet` from `M7` to run for real) |
-| **M6** | Trivial baselines (S1) | C | B | M3, M4a; M7 for final run | `RUN_DONE` (`baselines.py`, `target_loader.py`; B ran it on frozen v1 on 2026-12-13: `results/baselines.csv`, 108 rows, tiers 1-3, 3 baselines; the three `*.jsonl` prediction files (30-52 MB each, not committed) are written by the command in `docs/pm/architecture_and_modules.md`) | C: re-run to put `degree`/`proximity`/`pathcount` JSONL in `results/preds/` for Gate 3 and share on Drive |
-| **M7** | Analogue-aware splits + matched pairs | B | A | M4b; `DEC-006`; `DEC-010` (done: `PARENT` drugs share a split) | `DONE` (A's review pending: splits, `train_subgraph/`, `results/leakage_report.json` and Tier 1 matched pairs done: 1,556 pairs, 85.2% coverage, `results/matched_pairs_stats.json`; optional Tier 2 pairs `data/matched_pairs_tier2_v1.parquet`: 5,261 pairs, 107 harm drugs, `results/matched_pairs_tier2_stats.json`; `build_splits.py`, `check_leakage.py`, `build_matched_pairs.py`, `DEC-012`, `DEC-006`) | **A: confirm `DEC-006` and ack `DEC-013`** (AI draft in `docs/matched_pairs_review_ai_provisional.csv`). B: upload `data/` files listed in `results/gate2_manifest.json` to Drive |
-| **M8** | KGE polarity ablation (S3, DL core) | C | D | Gate 2 (final runs); `DEC-010` | `RUN_V1` (2026-12-13, Colab T4, seed 42, 20 epochs, `--drop-all-drg-drg`: 58% of pool drugs; all 4 modes done; `results/kge/*`, `results/eval_all_tier1.csv`) | Seeds 43/44 and longer training (loss still falling at epoch 20); `harm_aware` has Hits@10 0.001 (retrieval collapse), needs a fix or an honest limitation |
-| **M9** | TxGNN mapping + export (S2) | C (A checks) | A | M2a (GO), Gate 2 | `RUN_V1` (2026-12-13, CPU Colab with the new low-memory reader `src/models/txgnn/stream_pickle.py`, `infer.py --stream`; `--no-review-filter`; 156/187 test diseases, 1,165/2,423 pool drugs, 181,740 rows; 27 tests) | A: optional override of `docs/id_map_check.csv` (provisional audit has 0 `wrong`). Label every TxGNN number CONTAMINATED (pretrained on full PrimeKG) |
-| **M10** | KG-context serializer | D | A, C | M4b, M7 | `CODE_READY` (`serialize.py` w/ `DEC-010` + CLI, `prompts.py` 5 regimes, `results/prompt_examples.md`, CPU tests passing; B's `check_phenotype_path_leak.py` shows a label-restating path on 11.5% of Tier 1 test pairs) | `DEC-015` closed by B (the exact-name mask is in `serialize.py`, on by default; `4.6%` of Tier 1 pairs keep a related-phenotype path, so report Tier 1 with and without them); regenerate `results/prompt_examples.md` on real `train_subgraph/`; A signs off `KG-Signed` |
-| **M11** | LLM inference (S4–S5, 5 regimes) | D | B | M2b, M10, Gate 2 | `CODE_READY` (`run_inference.py` w/ stratified sampler, `--data-dir`, `validate_file()`, CLI tests, `results/llm_run_log.md`) | Runs on GPU after Gate 2 + user OK (optional `d1-2B` / `Nanbeige` bonus deferred) |
-| **M12** | Master audit table + RQ summary | B | All | Gate 3, `M5` CLI | `PARTIAL` (`results/master_table.md`, `results/eval_all_tier1.csv` for S1/S2/S3; LLM rows wait for D's `M11`) | Add `M11` rows and Tier 2/3 breakdowns |
-| **M13** | Failure diagnostics + case studies | A (B supports) | D | M12 | `TOOL_READY` (`src/eval/failure_analysis.py` Tier 1 extractor + tests ready; clinical `case_studies.md` waits on `M12` + A) | BLOCKED (`M12` predictions) |
-| **M14** | Conformal safety filter | D | C | Gate 2 (`cal`), M12 | `RUN_DONE` on CPU 2026-12-20, degree baseline tier 1 in `results/phase1_crc/` (`CODE_READY`: `crc.py` w/ `DEFAULT_GENERIC_PHENOTYPES`, multi-file/split CLI, `--data-dir`, `run_mondrian_crc()` + `conformal_groups.csv`, CPU tests passing) | Runs on `cal` -> `test` outputs after `M12` |
-| **M15** | CellGemma probe | — | — | — | **`DROPPED`** (scope cohesion) | — |
-| **M16** | Figures + tables | B, A | All | Gate 4 | `PARTIAL` (`src/eval/make_figures.py`: `results/figures/fig_hits_vs_polarity.png`, `fig_harm_and_matched_acc.png`, `fig_kge_loss.png`; `results/dec015_with_without.md`) | Add LLM points when `M11` lands; final styling |
-| **M17** | Paper drafting | All (D edits) | All | M16 for results; M1/M4 for methods | `RUN_DONE` (Typst paper and slides exist in `paper/`; Track 0 note DEC-020 to be added) | Done pending Phase 2 results |
-| **M18** | Verification, clean-clone repro, `v1.0` | B (all) | All | M17 | `PARTIAL` (CPU suite green: 370 tests incl. `tests/v2`; clean-clone repro pending GPU runs) | See `docs/phase2.md` |
-
----
-
-## 3. GPU-Intensive Tasks (Must Ask User Before Executing)
-
-Build and unit-test on CPU/synthetic fixtures first, then **ask the user** whether to run locally or hand off to a teammate's GPU / Colab:
-
-| Module | Owner | GPU task | Notes |
+### Track 2: deep learning core (T1)
+All runs below used **dim 128, 15 epochs, batch 8192, patience 4** (not the 100-epoch default), about 360 s per run; `epoch_bench.json` reports 81.6 s/epoch (includes setup) and `resume_ok: true`.
+| ID | Task | Status | Notes |
 |---|---|---|---|
-| **M8** | C | PyKEEN KGE: `undirected`, `typed`, `harm_aware` × seeds 42/43/44 (+ optional `blind`) | Up to 9–12 runs; see fallback in `progress_and_risk_log.md` |
-| **M9** | C | TxGNN test-pool inference from `full_graph_split1_eval.pkl` | Mostly CPU/RAM (3.6 GB pickle) |
-| **M11** | D | Qwen3-8B, **5 regimes** (`zeroshot`, `undirected`, `signed`, `shuffled`, `randomtext`) | ~27 min/regime for a 2K-query probe on the RTX 3050 |
-| *Bonus* | D | `d1-2B` (own `P(yes)` scorer) / `Nanbeige4.3-3B` (thinking off) on the matched-pair probe | Time-box ~2 h each; drop if not runnable on 6 GB |
+| M2.1 | Trainer, checkpoint/resume, logs, epoch benchmark | `DONE` | `results/neg_sampling_grid/epoch_bench.json`; CUDA/Windows fixes in `sampling.py`, `trainer.py`. |
+| M2.2 | Head ablation (RotatE, ComplEx; warm, cold-drug-tanimoto) | `DONE` | `results/kge_heads/heads_results.csv` (1 seed). |
+| M2.3 | Negative-sampling grid | `DONE` | Stage 1: 26 rows, 1 seed; stage 2: 5 promoted cells x 3 seeds (`stage2/grid_seed_summary.csv`). Only RotatE has multi-seed rows; ComplEx appears in the heads ablation only. |
+| M2.4 | Decoupled curriculum loss | `DONE`, **negative** | 6 proposed cells x 3 seeds. `results/decision_gate.json`: verdict `report_as_negative_or_partial`; all four checks false (`polarity_gain`, `harm_gain`, `seed_consistent`, `hits_preserved`). The paper must lead with mechanism, shortcut audit and prospective test. |
+| M2.5 | Two-tower | `DONE` | `results/twotower/` (3 variants x 3 seeds, cold-drug-tanimoto). Not yet in the paper. |
+| M2.6 | Diagnostics (loss curves, norm vs degree, contra-count, drift) | `CODE_READY` | Per-cell `history.csv` exist, but no diagnostic plots yet; `src.v2.kge.diagnostics` needs checkpoints (check whether `ckpt/` dirs were kept). |
+| M2.7 | BioPathNet smoke test (stretch) | `NOT_STARTED` | Drop. |
 
----
+### Track 3: eval, symbolic, LLM (T3)
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| M3.1 | Common-support harness | `DONE` | `src/v2/eval/harness.py`, `shortcut.py`, `cli.py`. |
+| M3.2 | Statistical protocol | `DONE` | `src/v2/eval/stats.py`. |
+| M3.3 | KEGG signed-path baseline | `DONE` | `results/symbolic_cpu/summary.json`. |
+| M3.4 | Modal vLLM probe script | `CODE_READY` | Prices and throughput in `modal_probe.py` are **placeholders**; HF gated access (Llama-3.1-8B, TxGemma-27B) unverified. |
+| M3.5 | 3-model, 6-regime run | `NOT_STARTED` | Needs M1.7 and a successful `preflight`. |
+| (added) | TxGNN reference row | `CODE_READY` | Phase 1 `results/preds/txgnn.jsonl` exists untracked; score it with `src.v2.eval.cli` and label contaminated (PrimeKG overlap). |
 
-## 4. "What Should I Do Right Now?" Cheat-Sheet
+### Track 4: synthesis
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| M4.1 | Final figures | `PARTIAL` | `fig0_mechanism.png`, `fig5_degree_diagnostic.png` exist; Pareto, grid heatmap, loss curves and LLM forest plot need GPU results. |
+| M4.2 | Intro, related work, benchmark section, limitations | `PARTIAL` | In `paper_v2/paper.typ`. |
+| M4.3 | Methods and ablation results | `BLOCKED` | `#todo` markers; need Track 2 and 3 results. |
+| M4.4 | Citation and reproducibility audit | `NOT_STARTED` | Several `refs.bib` entries say "Authors omitted"; Lozano arXiv id unconfirmed; POLAR only seen as a model card. Anonymity checklist in `paper_v2/README.md`. |
 
-* **Person A:** (1) `M4c`: review `docs/validation_sheet_ai_provisional.csv` (AI draft; keep or change each `verdict`, replace `source` with where you checked) or fill `validation_sample_for_A.csv` from Drive, then save as `docs/validation_sheet.csv` (run `python -m src.data.review_summary --m4c-csv ... --out-md docs/validation_summary.md` or summarize manually). (2) `M7`: confirm or change `verdict` (`ok` / `bad` / `unsure`) in `docs/matched_pairs_review_ai_provisional.csv` (AI draft of `data/matched_pairs_review_for_A.csv`, 30 pairs) to confirm `DEC-006`. (3) `M9` *(override ready)*: review the `8` `ambiguous` rows flagged in `docs/id_map_check_provisional.csv` and fill any desired overrides in `docs/id_map_check.csv` (which supersedes provisional rows automatically). (4) Later: sign off regenerated `KG-Signed` examples (`M10`) and write `docs/case_studies.md` (`M13`, assisted by `src/eval/failure_analysis.py`).
-* **Person B:** (1) **Gate 2 is frozen (2026-12-13).** Upload the files in `results/gate2_manifest.json` to the shared Drive (`harm_benefit_sets.parquet` replaces the first run in `m4b/`; `splits_v1.parquet` is unchanged; the new `train_subgraph/` and `matched_pairs_v1.parquet` replace the `DEC-013`-era copies only if not already replaced; `matched_pairs_tier2_v1.parquet` is optional) and tell C and D to run `python -m src.data.gate2_manifest --data-dir <their data folder> --verify results/gate2_manifest.json`. (2) `DEC-015` is closed by B and the with/without Tier 1 reporting is in the eval CLI. (`DEC-009` and `DEC-014` are done.) (3) Lower priority: export notebooks to `src/data/` scripts (see backlog: the `B/03` notebook embeds a copy of `src/data/*.py`). *(Done: `set_stats.csv` committed, Drive folder shared with the team, `M5` CLI.)*
-* **Person C:** (0) Gate 2 data is frozen (get it from B, then run the `gate2_manifest --verify` command): B already ran `M6` on it (`results/baselines.csv`); re-run `M6` to write `results/preds/{degree,proximity,pathcount}.jsonl` for Gate 3, smoke-test `M8` on `train_subgraph/`, and confirm `DEC-015` (mask in `serialize.py`, on by default; pull `develop`). (1) `M6`/`M8`/`M9` code, `DEC-010` inventory & sign-off, `M5` review, and `docs/primer_notes.md` (Gate 1) are complete (`78/78` tests passing on `develop`). (2) Optional unblocked prep while Gate 2 closes: align with B on `src/data/io.py` or `check_leakage.py` (`M7`), or review D's `M10`/`M14` PRs. (3) Execution waits on Gate 2 (`M7` splits, `M4c`, `M9` A-check) + GPU confirmation.
-* **Person D:** Code & CPU tests complete (`M10` 5-regime serializer w/ `DEC-010`, `M11` CLI w/ stratified sampler + schema check, `M14` global + Mondrian CRC CLI). Waiting on Gate 2 + A's `KG-Signed` sign-off before GPU `M11` runs (bonus `d1-2B` / `Nanbeige` probes only if time remains).
+## 3. Time estimates for what is left
+
+The earlier KGE estimates were wrong: the grid finished at 15 epochs and about 6 min per run, so Track 2 compute is done. What remains (12 h budget, maybe +1 day):
+
+| Work | Hands-on | Compute | Where |
+|---|---|---|---|
+| Rebuild or copy `data/benchmark_v2` (still absent here; needed by the LLM probe and prospective scoring) | 0.5 h | up to 0.5 h | T2 |
+| Run `make v2-external-extra` (SIDEKICK `--inspect` first, then ChEMBL withdrawn), rebuild, rerun anything the new tiers change | 1-2 h | CPU, 3-4 GB RAM for SIDEKICK | T2 |
+| LLM probe (preflight, dry run, run, analyze) | 2-3 h | 0.5-1 h, likely under $5 | T3, Modal |
+| M2.6 diagnostics plots (from `history.csv`; checkpoints if kept) | 1 h | CPU | any |
+| Prospective scoring of deep models (KGE, two-tower) | 0.5-1 h | under 1 h | Colab / laptop |
+| TxGNN reference row, Phase 1 sign-gap | 0.7 h | minutes | free Colab / laptop |
+| Gate-negative follow-ups: ComplEx multi-seed on promoted cells (optional), other splits (optional) | 0.3 h | about 6 min per run | Colab Pro |
+| Fill `#todo` in `paper_v2/paper.typ`, figures, rebuild | 3-4 h | none | all |
+| Citation and reproducibility audit | 1.5-2 h | none | any |
+| Clinician label review | n/a | `EXTERNAL` | |
+
+Critical path: benchmark rebuild (0.5-2) -> LLM probe (3-4, mostly setup) -> paper (3-4) = about 8-10 h; diagnostics, prospective, TxGNN and citations run alongside.

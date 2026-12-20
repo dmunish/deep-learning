@@ -7,6 +7,34 @@
 
 ---
 
+## 0. Phase 2 verified metrics (CPU, real data; all other Phase 2 numbers are `PENDING`)
+
+*Synced 2026-12-20. Every value below is copied from the cited file.*
+
+| Artifact | Metric | Value | Source |
+|---|---|---|---|
+| Warm split, 1,258 diseases | Polarity AUROC: `degree_prior` / `ind_count_prior` | `0.333` / `0.944` | `results/v2_cpu_baselines/table.md` |
+| Warm split | `ind_count_prior` polarity after matching on indication count (`sc_matched_n_ind`) | `0.522` | same |
+| `cold_drug_tanimoto`, GBDT, 150-disease subsample, 3 seeds | Polarity AUROC: `gbdt_ind_only` / `gbdt_contra_neg` | `0.445±0.012` / `0.548±0.006` | same |
+| `cold_drug_tanimoto`, GBDT | Harm@10: `gbdt_ind_only` / `gbdt_contra_neg` | `0.099±0.004` / `0.075±0.005` | same |
+| Warm, GBDT | Within-drug polarity: `ind_only` / `contra_neg` | `0.677±0.015` / `0.649±0.030` | same |
+| KEGG signed-path baseline (35,751 edges) | Polarity AUROC: warm / `cold_drug_tanimoto` | `0.494` / `0.570` | `results/symbolic_cpu/summary.json` |
+| Synthetic mechanism, rho 2.0, 8 seeds | `joint_contra` polarity / degree-matched / oracle-matched | `0.710±0.021` / `0.600±0.021` / `0.507±0.042` | `results/mechanism/synthetic_sweep_v2.md` |
+| Prospective (Open Targets 25.03 -> 26.06) | Newly flagged drugs (withdrawn / boxed) / delta pairs | `92` / `59` / `6,908` | `results/prospective_cpu/summary.json` |
+| Prospective, warm | Harm AUROC `gbdt_ind_only` / `gbdt_contra_neg` (cluster-bootstrap 95% CI) | `0.502` (0.487-0.522) / `0.501` (0.486-0.520) | same |
+| Prospective, warm | Harm AUROC `degree_prior` (CI) | `0.477` (0.449-0.492) | same |
+| Label audit | DrugCentral agreement with contraindication labels (circular, not validation) | `0.9865` (0.9841-0.9885) | `results/label_audit/label_audit.json` |
+| Phase 1 artifact check | Trained Phase 1 KGE checkpoints present / raw LLM score files present | `no` / `all 5 regimes` | `results/phase1_diagnostics/artifact_check.json` |
+| Decision gate (baseline `contra_global_static_a0.50` vs `proposed_a0.50_lc0.5`, 3 seeds) | Mean paired diff: Hits@10 / polarity AUROC / within-drug / harm@10; verdict | `-0.0211` / `-0.0487` / `-0.1749` / `+0.0114`; `report_as_negative_or_partial` (all 4 checks false) | `results/decision_gate.json` |
+| KGE epoch benchmark | seconds per epoch / training bg triples | `81.6` / `1,464,843` | `results/neg_sampling_grid/epoch_bench.json` |
+| Grid run config | dim / epochs / batch / patience | `128` / `15` / `8192` / `4` | `results/neg_sampling_grid/stage2/*/result.json` |
+| Stage 2 / proposed per-cell means, heads, two-tower | see the CSVs; not yet transcribed here | `PENDING transcription` | `results/neg_sampling_grid/*/grid_seed_summary.csv`, `results/kge_heads/heads_results.csv`, `results/twotower/*/result.json` |
+| LLM probe, deep-model prospective rows | all metrics | `PENDING (results/llm_probe, results/prospective_*)` | not run |
+
+*Sections 1-2 below describe the frozen Phase 1 benchmark (v1) and stay valid for it.*
+
+---
+
 ## 1. Verified Dataset & Subgraph Metrics (Observed in `results/`)
 
 Source files verified in repo: [kg_stats.json](../../results/kg_stats.json), [subgraph_stats.json](../../results/subgraph_stats.json).

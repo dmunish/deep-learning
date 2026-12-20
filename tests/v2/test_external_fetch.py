@@ -84,3 +84,87 @@ def test_ot_delta_excludes_known_and_old():
     new = mk([(["C1"], "Withdrawn"), (["C2"], "Black Box Warning"), (["C3"], "Withdrawn"), (["C4", "C5"], "Black Box Warning"), (["C6"], "Other")])
     d = X.ot_delta(old, new, exclude_drugs={"C4"})
     assert d == {"withdrawn": {"C3"}, "warning_boxed": {"C5"}}
+
+
+# ----------------------------------------------------------------------------- ChEMBL withdrawn / SIDEKICK
+
+import json
+
+import pytest
+
+
+def _page(items, nxt=None):
+    return {"page_meta": {"next": nxt}, "drug_warnings": items}
+
+
+def test_withdrawn_rows_filter_type_and_emit_molecule_and_parent():
+    page = _page([
+        {"warning_type": "Withdrawn", "molecule_chembl_id": "CHEMBL1", "parent_molecule_chembl_id": "CHEMBL9",
+         "warning_country": "France", "warning_year": 1999, "warning_class": "hepatotoxicity"},
+        {"warning_type": "Black Box Warning", "molecule_chembl_id": "CHEMBL2", "parent_molecule_chembl_id": "CHEMBL2"},
+        {"warning_type": "Withdrawn", "molecule_chembl_id": "CHEMBL3", "parent_molecule_chembl_id": None},
+    ])
+    ids = {r[0] for r in X.withdrawn_rows([page])}
+    assert ids == {"CHEMBL1", "CHEMBL9", "CHEMBL3"}
+
+
+def test_fetch_chembl_withdrawn_paginates(tmp_path):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if "offset=0" in url:
+            return json.dumps(_page([{"warning_type": "Withdrawn", "molecule_chembl_id": "CHEMBL1"}], nxt="more")).encode()
+        return json.dumps(_page([{"warning_type": "Withdrawn", "molecule_chembl_id": "CHEMBL2"}])).encode()
+
+    rep = X.fetch_chembl_withdrawn(tmp_path / "withdrawn.csv", fetch, page_size=1)
+    assert rep == {"rows": 2, "distinct_ids": 2, "pages": 2} and len(calls) == 2
+    assert pl.read_csv(tmp_path / "withdrawn.csv")["drug_chembl"].to_list() == ["CHEMBL1", "CHEMBL2"]
+
+
+def test_drug_flags_loaded_and_propagated_with_own_source(tmp_path):
+    from src.v2 import mock
+    from src.v2.benchmark import inputs
+    from src.data.build_sets import classify_drg_dis
+
+    raw = mock.make_mock_raw(0)
+    (tmp_path / "withdrawn.csv").write_text("drug_chembl\nCHEMBL1000\nNOT_IN_GRAPH\n", encoding="utf-8")
+    flags, rep = inputs.load_external_drug_flags(tmp_path, raw.nodes)
+    assert flags == {"withdrawn": {"CHEMBL1000"}} and rep == {"input_ids": 2, "in_graph": 1}
+
+    benefit, _t1, _c = classify_drg_dis(raw.edges)
+    (disease, benefit_drug) = next(iter(benefit))
+    flagged = "CHEMBL1000" if benefit_drug != "CHEMBL1000" else "CHEMBL1001"
+    targets = {flagged: {"G1": 1}, benefit_drug: {"G1": 1}}
+    rows = inputs.kg_label_rows(raw.nodes, raw.edges, drug_targets=targets, extra_drug_flags={"withdrawn": [flagged]})
+    got = rows.filter((pl.col("source") == "EXTERNAL_DRUG_FLAG") & (pl.col("drug_id") == flagged))
+    assert got.height >= 1 and set(got["tier"]) == {"withdrawn"} and disease in set(got["disease_id"])
+    with pytest.raises(ValueError):
+        inputs.kg_label_rows(raw.nodes, raw.edges, drug_targets=targets, extra_drug_flags={"indication": [flagged]})
+
+
+TTL = """@prefix sk: <http://sidekick.bio2vec.net/> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
+@prefix rx: <http://purl.bioontology.org/ontology/RXNORM/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+sk:coll1 rdfs:label "aspirin" ; sk:hasIngredient rx:1191 .
+rx:1191 rdfs:label "aspirin" .
+sk:coll2 rdfs:label "a + b" ; sk:hasIngredient rx:1 , rx:2 .
+obo:MONDO_0005002 rdfs:label "COPD" .
+sk:a1 a sk:DiseaseContraindication ; sk:refersToDrug sk:coll1 ; sk:isContraindicatedInDisease obo:MONDO_0005002 .
+sk:a2 a sk:DiseaseContraindication ; sk:refersToDrug sk:coll1 ; sk:isContraindicatedInDisease obo:MONDO_0000001 .
+sk:a3 a sk:DiseaseContraindication ; sk:refersToDrug sk:coll2 ; sk:isContraindicatedInDisease obo:MONDO_0005002 .
+sk:a4 a sk:PhenotypeContraindication ; sk:refersToDrug sk:coll1 ; sk:isContraindicatedInPhenotype obo:HP_0000001 .
+sk:a5 a sk:DiseaseIndication ; sk:refersToDrug sk:coll1 ; sk:isIndicatedForDisease obo:MONDO_0005002 .
+"""
+
+
+def test_sidekick_extracts_only_disease_contraindications(tmp_path):
+    rdflib = pytest.importorskip("rdflib")
+    g = rdflib.Graph()
+    g.parse(data=TTL, format="turtle")
+    df, st = X.sidekick_contraindications(g)
+    assert df.to_dicts() == [{"drug_name": "aspirin", "drug_rxcui": "1191", "disease_xref": "MONDO_0005002", "disease_name": "COPD"}]
+    assert st["associations"] == 3 and st["unmapped_disease_root"] == 1 and st["skipped_multi_ingredient"] == 2
+    insp = X.sidekick_inspect(g)
+    assert ("DiseaseContraindication", 3) in insp["classes"]

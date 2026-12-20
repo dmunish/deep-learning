@@ -31,3 +31,4 @@ matplotlib>=3.8
 # modal>=0.64            # GPU LLM probe (pin after Day-1 smoke test)
 # vllm                   # runs inside the Modal image, not locally
 # huggingface_hub>=0.24  # gated-model preflight
+rdflib>=7.0  # SIDEKICK Turtle parsing (src/v2/benchmark/external_fetch.py)

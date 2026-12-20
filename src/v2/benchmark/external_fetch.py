@@ -5,6 +5,10 @@ Sources and what they become:
 * SIDER 4.1 ``meddra_all_se`` + ``drug_names``  -> ``sider_adr.csv``           (tier ``adr_signal``)
 * DrugCentral SQL dump, table ``omop_relationship`` (``contraindication``) -> ``drugcentral_contraindications.csv``
   (tier ``contraindication_rel``) and ``atc.csv`` from ``struct2atc``/``atc``
+* SIDEKICK v1 Turtle (Zenodo 10.5281/zenodo.17779317, CC BY 4.0) -> ``sidekick.csv`` (disease contraindications, tier
+  ``contraindication_rel``; needs ``rdflib``)
+* ChEMBL ``drug_warning`` with ``warning_type=Withdrawn`` -> ``withdrawn.csv`` (a *drug-level* list, tier ``withdrawn``;
+  the WITHDRAWN 2.0 site at Charite was unreachable when this was written, so ChEMBL is the source)
 * KEGG human pathways (KGML)                    -> ``kegg_signed_edges.csv`` for the symbolic baseline
 * Open Targets ``drug_warning`` snapshots        -> drug-level withdrawn / boxed-warning sets and their delta
 
@@ -232,13 +236,183 @@ def fetch_ot_warning(version: str, out: Path, fetch: Fetch = http_get) -> Path:
     return out
 
 
+# ----------------------------------------------------------------------------- ChEMBL withdrawn (drug-level)
+
+CHEMBL_WARN = "https://www.ebi.ac.uk/chembl/api/data/drug_warning.json"
+WITHDRAWN_COLUMNS = ("drug_chembl", "warning_country", "warning_year", "warning_class")
+
+
+def withdrawn_rows(pages: Iterable[Mapping]) -> list[tuple[str, str, str, str]]:
+    """Flatten ChEMBL ``drug_warning`` pages into rows; one row per distinct molecule *and* parent id.
+
+    Only ``warning_type == "Withdrawn"`` is kept even if the server filter is ignored. OptimusKG drug ids may
+    be either the salt/child or the parent molecule, so both ids are emitted (the loader keeps the ones in the graph).
+    """
+    seen: set[tuple[str, str, str, str]] = set()
+    for page in pages:
+        for w in page.get("drug_warnings", []):
+            if w.get("warning_type") != "Withdrawn":
+                continue
+            meta = (str(w.get("warning_country") or ""), str(w.get("warning_year") or ""), str(w.get("warning_class") or ""))
+            for key in ("molecule_chembl_id", "parent_molecule_chembl_id"):
+                cid = w.get(key)
+                if cid:
+                    seen.add((str(cid), *meta))
+    return sorted(seen)
+
+
+def fetch_chembl_withdrawn(out_csv: Path, fetch: Fetch = http_get, *, page_size: int = 1000) -> dict[str, int]:
+    import json
+
+    pages, offset = [], 0
+    while True:
+        url = f"{CHEMBL_WARN}?warning_type=Withdrawn&limit={page_size}&offset={offset}"
+        page = json.loads(fetch(url).decode("utf-8"))
+        pages.append(page)
+        if not (page.get("page_meta") or {}).get("next"):
+            break
+        offset += page_size
+    rows = withdrawn_rows(pages)
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(WITHDRAWN_COLUMNS)
+        w.writerows(rows)
+    return {"rows": len(rows), "distinct_ids": len({r[0] for r in rows}), "pages": len(pages)}
+
+
+# ----------------------------------------------------------------------------- SIDEKICK (Turtle)
+
+SIDEKICK_URL = "https://zenodo.org/records/17779317/files/Sidekick_v1.ttl?download=1"
+SIDEKICK_MD5 = "83c9d39be33028052f12883f84c63ed5"
+SIDEKICK_COLUMNS = ("drug_name", "drug_rxcui", "disease_xref", "disease_name")
+# Local names are taken from the paper (arXiv:2602.19183), not from the file; ``sidekick_inspect`` prints what the
+# file really contains so a mismatch is visible instead of silently producing an empty table.
+SK_CONTRA_CLASS = "DiseaseContraindication"
+SK_DRUG_PRED = "refersToDrug"
+SK_CONTRA_PRED = "isContraindicatedInDisease"
+MONDO_ROOT = "MONDO_0000001"  # SIDEKICK's default for unmapped terms
+
+
+def _local(iri) -> str:
+    s = str(iri)
+    return s.rsplit("#", 1)[-1].rsplit("/", 1)[-1]
+
+
+def _load_ttl(path: Path | str):
+    try:
+        import rdflib
+    except ImportError as e:  # pragma: no cover - environment dependent
+        raise SystemExit("SIDEKICK parsing needs rdflib: pip install rdflib (about 3-4 GB RAM for the 3.1M-triple file)") from e
+    g = rdflib.Graph()
+    g.parse(str(path), format="turtle")
+    return g
+
+
+def sidekick_inspect(g, top: int = 25) -> dict[str, object]:
+    """Class and predicate histograms by local name, to confirm the assumed vocabulary."""
+    from collections import Counter
+
+    import rdflib
+
+    classes = Counter(_local(o) for o in g.objects(None, rdflib.RDF.type))
+    preds = Counter(_local(p) for p in g.predicates())
+    return {"triples": len(g), "classes": classes.most_common(top), "predicates": preds.most_common(top)}
+
+
+def sidekick_contraindications(g) -> tuple[pl.DataFrame, dict[str, int]]:
+    """Disease contraindication associations -> ``drug_name, drug_rxcui, disease_xref, disease_name`` rows.
+
+    One row per (ingredient, disease). The ingredient is any RxNorm IRI linked from the drug collection; its
+    ``rdfs:label`` is the name, or the collection label when the collection has a single/no ingredient. Collections
+    with several ingredients and no ingredient labels are skipped (counted), never guessed.
+    """
+    import rdflib
+
+    RDF_TYPE, LABEL = rdflib.RDF.type, rdflib.RDFS.label
+    stats = {"associations": 0, "no_drug": 0, "no_disease": 0, "unmapped_disease_root": 0, "skipped_multi_ingredient": 0, "rows": 0}
+    rows: set[tuple[str, str, str, str]] = set()
+
+    def label(node) -> str:
+        v = next(iter(g.objects(node, LABEL)), None)
+        return str(v) if v is not None else ""
+
+    assocs = [s for s, o in g.subject_objects(RDF_TYPE) if _local(o) == SK_CONTRA_CLASS]
+    for a in assocs:
+        stats["associations"] += 1
+        colls = [o for p, o in g.predicate_objects(a) if _local(p) == SK_DRUG_PRED]
+        diseases = [o for p, o in g.predicate_objects(a) if _local(p) == SK_CONTRA_PRED]
+        if not colls:
+            stats["no_drug"] += 1
+            continue
+        if not diseases:
+            stats["no_disease"] += 1
+            continue
+        drugs: list[tuple[str, str]] = []
+        for c in colls:
+            ings = {o for _p, o in g.predicate_objects(c) if "rxnorm" in str(o).lower()}
+            if not ings:
+                ings = {c} if "rxnorm" in str(c).lower() else set()
+            if not ings:
+                drugs.append((label(c), ""))
+            for i in ings:
+                nm = label(i) or (label(c) if len(ings) <= 1 else "")
+                if not nm:
+                    stats["skipped_multi_ingredient"] += 1
+                    continue
+                drugs.append((nm, _local(i)))
+        for d in diseases:
+            xref = _local(d)
+            if xref == MONDO_ROOT or not xref.startswith("MONDO_"):
+                stats["unmapped_disease_root"] += 1
+                continue
+            for nm, rx in drugs:
+                if nm:
+                    rows.add((nm, rx, xref, label(d)))
+    df = pl.DataFrame(sorted(rows), schema={c: pl.Utf8 for c in SIDEKICK_COLUMNS}, orient="row") if rows else pl.DataFrame(schema={c: pl.Utf8 for c in SIDEKICK_COLUMNS})
+    stats["rows"] = df.height
+    return df, stats
+
+
+def md5_file(path: Path | str) -> str:
+    import hashlib
+
+    h = hashlib.md5()  # noqa: S324 - integrity check against the Zenodo-published checksum, not security
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fetch_sidekick(ext_dir: Path, *, ttl: Path | None = None, inspect_only: bool = False) -> dict[str, object]:
+    import subprocess
+
+    ttl = ttl or ext_dir / "raw" / "Sidekick_v1.ttl"
+    ttl.parent.mkdir(parents=True, exist_ok=True)
+    if not ttl.exists():
+        subprocess.run(["curl", "-sL", "-C", "-", "-o", str(ttl), SIDEKICK_URL], check=True)
+    digest = md5_file(ttl)
+    if digest != SIDEKICK_MD5:
+        raise SystemExit(f"{ttl} md5 {digest} != published {SIDEKICK_MD5}: partial or changed download")
+    g = _load_ttl(ttl)
+    if inspect_only:
+        return sidekick_inspect(g)
+    df, stats = sidekick_contraindications(g)
+    if df.height == 0:
+        raise SystemExit(f"no contraindication rows extracted; vocabulary mismatch? {sidekick_inspect(g)}")
+    df.write_csv(ext_dir / "sidekick.csv")
+    return stats
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     import argparse
     import json
     import subprocess
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["sider", "kegg", "drugcentral", "ot", "all"])
+    ap.add_argument("what", choices=["sider", "kegg", "drugcentral", "ot", "withdrawn", "sidekick", "all"])
+    ap.add_argument("--inspect", action="store_true", help="sidekick: print class/predicate histograms instead of writing the CSV")
+    ap.add_argument("--sidekick-ttl", type=Path, default=None, help="use an already downloaded Sidekick_v1.ttl")
     ap.add_argument("--ext-dir", type=Path, default=Path("data/external"))
     ap.add_argument("--ot-old", default="25.03")
     ap.add_argument("--ot-new", default="26.06")
@@ -252,6 +426,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         for v in (a.ot_old, a.ot_new):
             fetch_ot_warning(v, ext / "ot" / f"warn_{v}.parquet")
         rep["ot"] = {"old": a.ot_old, "new": a.ot_new}
+    if a.what in ("withdrawn", "all"):
+        rep["withdrawn"] = fetch_chembl_withdrawn(ext / "withdrawn.csv")
+    if a.what in ("sidekick", "all"):
+        rep["sidekick"] = fetch_sidekick(ext, ttl=a.sidekick_ttl, inspect_only=a.inspect)
     if a.what in ("drugcentral", "all"):
         dump = ext / "raw" / "drugcentral.sql.gz"
         if not dump.exists():

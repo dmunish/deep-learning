@@ -57,6 +57,7 @@ def build_labels(
     rows = inputs.kg_label_rows(
         raw.nodes, raw.edges, contra_tier=cfg.contra_tier, flag_propagation=cfg.flag_propagation,
         drug_targets=drug_targets if drug_targets is not None else features.pharmacological_target_actions(raw.edges),
+        extra_drug_flags=raw.drug_flags or None,
     )
     if raw.external_labels is not None and raw.external_labels.height:
         rows = pl.concat([rows, raw.external_labels.select(rows.columns)])

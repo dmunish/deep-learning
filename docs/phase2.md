@@ -48,7 +48,7 @@ make v2-cpu-baselines  # priors + GBDT on data/benchmark_v2, ~10 min
 2. `run --dry-run`, then `run` (about 600 pairs, $10 cap), then `analyze`
 
 ### Data / manual (no GPU)
-1. Put `sidekick.csv`, `drugcentral_contraindications.csv`, `withdrawn.csv`, `sider_adr.csv`, `atc.csv` in `data/external/`, then rebuild (fills `contraindication_rel`, true ATC split)
+1. `make v2-external` (DrugCentral -> `drugcentral_contraindications.csv` and `atc.csv`, SIDER, KEGG, Open Targets) then `make v2-external-extra` (ChEMBL withdrawn -> `withdrawn.csv`; SIDEKICK -> `sidekick.csv`, 160 MB download, needs `rdflib` and about 3-4 GB RAM). Run `python -m src.v2.benchmark.external_fetch sidekick --inspect` first to confirm the vocabulary. Then rebuild (fills `contraindication_rel`, `withdrawn`, true ATC split)
 2. `pip install umap-learn`, rebuild (true UMAP split)
 3. KEGG KGML plus entrez-to-symbol map -> pathway edges CSV for `symbolic.py`
 4. Two Open Targets snapshots (or a PharMeBINet slice) for `external_check`

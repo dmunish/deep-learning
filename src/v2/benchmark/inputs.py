@@ -29,11 +29,11 @@ from src.v2.schemas import HARM_TIERS, TIERS, resolve_tier
 
 LABEL_ROW_COLUMNS = ("drug_id", "disease_id", "tier", "source")
 
-# Expected file names under ``data/external/`` and the normalized tier each one contributes.
+# Expected (drug, disease) file names under ``data/external/`` and the normalized tier each one contributes.
+# ``withdrawn.csv`` is a drug-level list (no disease column) and is loaded by ``load_external_drug_flags``.
 EXTERNAL_SOURCES: Mapping[str, str] = {
     "sidekick.csv": "contraindication_rel",
     "drugcentral_contraindications.csv": "contraindication_rel",
-    "withdrawn.csv": "withdrawn",
     "sider_adr.csv": "adr_signal",
 }
 
@@ -45,6 +45,7 @@ class RawInputs:
     nodes: pl.DataFrame  # id, label, properties (OptimusKG layout)
     edges: pl.DataFrame  # from, to, label, relation, properties
     external_labels: pl.DataFrame | None = None  # LABEL_ROW_COLUMNS
+    drug_flags: dict[str, set[str]] = field(default_factory=dict)  # tier -> external drug ids (withdrawn.csv)
     atc: dict[str, str] = field(default_factory=dict)  # drug_id -> ATC code
     fingerprints: dict[str, "object"] | None = None  # drug_id -> uint8[1024] (mock/tests only)
     notes: dict[str, object] = field(default_factory=dict)
@@ -198,8 +199,12 @@ def kg_label_rows(
     contra_tier: str = "contraindication_abs",
     flag_propagation: str = "target_overlap",
     drug_targets: Mapping[str, Mapping[str, int]] | None = None,
+    extra_drug_flags: Mapping[str, Sequence[str]] | None = None,
 ) -> pl.DataFrame:
     """Rows ``(drug_id, disease_id, tier, source)`` derived from OptimusKG itself.
+
+    ``extra_drug_flags`` (``tier -> drug ids``, e.g. ChEMBL withdrawn) are treated exactly like the OptimusKG
+    drug-level flags and propagated with the same ``flag_propagation`` rule, under their own source name.
 
     ``flag_propagation`` controls how the two *drug-level* flags (withdrawn, boxed warning) become
     (drug, disease) labels: ``none`` (never), ``target_overlap`` (default: only for diseases whose
@@ -222,28 +227,43 @@ def kg_label_rows(
 
     if flag_propagation != "none":
         eval_diseases = sorted({d for (d, _drug) in benefit})
-        flagged: list[tuple[str, str]] = []
+        flagged: list[tuple[str, str, str]] = []
         for nid, props in nodes.filter(pl.col("label") == "DRG").select("id", "properties").iter_rows():
             p = parse_properties(props)
             if p.get("has_been_withdrawn") is True:
-                flagged.append((str(nid), "withdrawn"))
+                flagged.append((str(nid), "withdrawn", "OPTIMUSKG_DRUG_FLAG"))
             if p.get("black_box_warning") is True:
-                flagged.append((str(nid), "warning_boxed"))
+                flagged.append((str(nid), "warning_boxed", "OPTIMUSKG_DRUG_FLAG"))
+        known = {(d, tr) for d, tr, _s in flagged}
+        for tier, ids in (extra_drug_flags or {}).items():
+            if tier not in HARM_TIERS:
+                raise ValueError(f"extra_drug_flags tier {tier!r} is not a harm tier")
+            flagged.extend((str(d), tier, "EXTERNAL_DRUG_FLAG") for d in sorted(set(ids)) if (str(d), tier) not in known)
         if flag_propagation == "all":
-            for drug, tier in flagged:
-                rows.extend((drug, disease, tier, "OPTIMUSKG_DRUG_FLAG") for disease in eval_diseases)
+            for drug, tier, src in flagged:
+                rows.extend((drug, disease, tier, src) for disease in eval_diseases)
         else:
             targets = drug_targets or {}
             by_gene: dict[str, set[str]] = {}
             for (disease, drug) in benefit:
                 for g in targets.get(drug, ()):
                     by_gene.setdefault(g, set()).add(disease)
-            for drug, tier in flagged:
+            for drug, tier, src in flagged:
                 diseases: set[str] = set()
                 for g in targets.get(drug, ()):
                     diseases |= by_gene.get(g, set())
-                rows.extend((drug, disease, tier, "OPTIMUSKG_DRUG_FLAG") for disease in sorted(diseases))
+                rows.extend((drug, disease, tier, src) for disease in sorted(diseases))
     return pl.DataFrame(rows, schema={c: pl.Utf8 for c in LABEL_ROW_COLUMNS}, orient="row")
+
+
+def load_external_drug_flags(external_dir: Path | str, nodes: pl.DataFrame) -> tuple[dict[str, set[str]], dict[str, int]]:
+    """Drug-level ``withdrawn.csv`` (column ``drug_chembl``) -> ``{"withdrawn": ids present in the graph}``."""
+    f = Path(external_dir) / "withdrawn.csv"
+    if not f.exists():
+        return {}, {}
+    ids = {str(x) for x in _read_table(f)["drug_chembl"].drop_nulls().to_list()}
+    in_graph = ids & set(nodes.filter(pl.col("label") == "DRG")["id"].to_list())
+    return {"withdrawn": in_graph}, {"input_ids": len(ids), "in_graph": len(in_graph)}
 
 
 def resolve_label_rows(rows: pl.DataFrame) -> pl.DataFrame:
@@ -271,13 +291,16 @@ def load_phase1_inputs(data_dir: Path | str, external_dir: Path | str | None = N
     edges = pl.read_parquet(sub / "edges.parquet")
     ext_dir = Path(external_dir) if external_dir else data_dir / "external"
     external, report = load_external_labels(ext_dir, nodes) if ext_dir.exists() else (None, {})
+    flags, flag_report = load_external_drug_flags(ext_dir, nodes) if ext_dir.exists() else ({}, {})
+    if flag_report:
+        report["withdrawn.csv"] = flag_report
     atc: dict[str, str] = {}
     atc_file = ext_dir / "atc.csv"
     if atc_file.exists():
         t = _read_table(atc_file)
         col = "drug_id" if "drug_id" in t.columns else "drug_chembl"
         atc = {str(a): str(b) for a, b in t.select(col, "atc_code").iter_rows() if a and b}
-    return RawInputs(nodes=nodes, edges=edges, external_labels=external, atc=atc, notes={"external": report})
+    return RawInputs(nodes=nodes, edges=edges, external_labels=external, drug_flags=flags, atc=atc, notes={"external": report})
 
 
 def dump_notes(notes: Mapping[str, object]) -> str:
