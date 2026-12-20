@@ -86,8 +86,8 @@ class NegativeSampler:
         return {"gen": self.gen.get_state(), "static_idx": self.static_idx}
 
     def load_state(self, s: dict[str, Any]) -> None:
-        self.gen.set_state(s["gen"])
-        self.static_idx = s["static_idx"]
+        self.gen.set_state(s["gen"].cpu())
+        self.static_idx = s["static_idx"].cpu() if s["static_idx"] is not None else None
 
     # ------------------------------------------------------------------ helpers
     def _pick(self, pool: torch.Tensor, shape: tuple[int, ...]) -> torch.Tensor:
@@ -140,7 +140,9 @@ class NegativeSampler:
             cand = self._uniform(pos, self.drugs, self.diseases, m)
             if model is not None:
                 with torch.no_grad():
-                    s = model.score_triples(cand)  # (B, m)
+                    params = list(model.parameters()) if hasattr(model, "parameters") else []
+                    dev = params[0].device if params else cand.device
+                    s = model.score_triples(cand.to(dev)).cpu()  # (B, m)
                 keep = max(k, int(round(m * (1.0 - self.cfg.pu_discard))))
                 order = torch.argsort(s, dim=1)[:, :keep]  # drop the most plausible candidates
                 pool = torch.gather(cand, 1, order[..., None].expand(-1, -1, 3))

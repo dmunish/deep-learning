@@ -1,0 +1,9 @@
+{
+ "seconds_per_epoch": 81.61244463920593,
+ "steps_per_epoch": 358,
+ "n_entities": 95896,
+ "bg_triples": 1464843,
+ "ind": 22034,
+ "contra": 5144,
+ "resume_ok": true
+}

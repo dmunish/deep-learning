@@ -292,7 +292,15 @@ class Trainer:
         self.ckpt_dir.mkdir(parents=True, exist_ok=True)
         tmp = self.ckpt_dir / "last.pt.tmp"
         torch.save(self._state(), tmp)
-        tmp.replace(self.ckpt_dir / "last.pt")  # atomic: an interrupted save never corrupts last.pt
+        target = self.ckpt_dir / "last.pt"
+        for attempt in range(10):
+            try:
+                tmp.replace(target)  # atomic: an interrupted save never corrupts last.pt
+                break
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.5)
 
     def load_checkpoint(self) -> bool:
         if not self.ckpt_dir or not (self.ckpt_dir / "last.pt").exists():

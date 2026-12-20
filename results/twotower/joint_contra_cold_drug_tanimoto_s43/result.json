@@ -1,0 +1,578 @@
+{
+ "config": {
+  "hidden": 256,
+  "out_dim": 128,
+  "lr": 0.001,
+  "weight_decay": 1e-05,
+  "epochs": 40,
+  "batch": 1024,
+  "neg_per_pos": 4,
+  "contra_as_ind_negative": 1.0,
+  "dropout": 0.1,
+  "seed": 43,
+  "patience": 6,
+  "eval_every": 1,
+  "device": "cuda",
+  "head": "ind",
+  "max_steps_per_epoch": null
+ },
+ "history": [
+  {
+   "loss": 0.5101272030310198,
+   "L_IND": 0.37243951992555097,
+   "L_CONTRA": 0.13768768920139832,
+   "epoch": 1,
+   "val_hits_at_10": 0.0040501979925959865,
+   "val_polarity_auroc": 0.4823369782021409,
+   "val_matched_pair_acc": 0.5447301196643588
+  },
+  {
+   "loss": 0.4010087834163146,
+   "L_IND": 0.3101594570008191,
+   "L_CONTRA": 0.09084932980212299,
+   "epoch": 2,
+   "val_hits_at_10": 0.012200739629417048,
+   "val_polarity_auroc": 0.4811600412684147,
+   "val_matched_pair_acc": 0.544079269232893
+  },
+  {
+   "loss": 0.3513969440351833,
+   "L_IND": 0.279159200462428,
+   "L_CONTRA": 0.0722377442500808,
+   "epoch": 3,
+   "val_hits_at_10": 0.02495990875944468,
+   "val_polarity_auroc": 0.5021921524443422,
+   "val_matched_pair_acc": 0.570127342398651
+  },
+  {
+   "loss": 0.32019513032653113,
+   "L_IND": 0.25775667889551684,
+   "L_CONTRA": 0.06243844990703193,
+   "epoch": 4,
+   "val_hits_at_10": 0.026920275249241343,
+   "val_polarity_auroc": 0.5095743991151804,
+   "val_matched_pair_acc": 0.5812520038455657
+  },
+  {
+   "loss": 0.30258965356783435,
+   "L_IND": 0.24555863710966977,
+   "L_CONTRA": 0.05703101849014109,
+   "epoch": 5,
+   "val_hits_at_10": 0.029295319299378973,
+   "val_polarity_auroc": 0.5273254328690474,
+   "val_matched_pair_acc": 0.5726254439168492
+  },
+  {
+   "loss": 0.29118048467419366,
+   "L_IND": 0.23621003194288773,
+   "L_CONTRA": 0.05497045222331177,
+   "epoch": 6,
+   "val_hits_at_10": 0.02811938551593373,
+   "val_polarity_auroc": 0.5250478996173404,
+   "val_matched_pair_acc": 0.5692396029086401
+  },
+  {
+   "loss": 0.2815518948164853,
+   "L_IND": 0.22832965444434772,
+   "L_CONTRA": 0.0532222388481552,
+   "epoch": 7,
+   "val_hits_at_10": 0.03172671422813704,
+   "val_polarity_auroc": 0.5007205176757042,
+   "val_matched_pair_acc": 0.53816563753273
+  },
+  {
+   "loss": 0.2736591656099666,
+   "L_IND": 0.22242498059164395,
+   "L_CONTRA": 0.05123418467965993,
+   "epoch": 8,
+   "val_hits_at_10": 0.029184237315189057,
+   "val_polarity_auroc": 0.536911451727761,
+   "val_matched_pair_acc": 0.5809503108276783
+  },
+  {
+   "loss": 0.26790739460424945,
+   "L_IND": 0.2178448337045583,
+   "L_CONTRA": 0.05006255988370289,
+   "epoch": 9,
+   "val_hits_at_10": 0.03214818115992063,
+   "val_polarity_auroc": 0.5240499319988666,
+   "val_matched_pair_acc": 0.563709441986873
+  },
+  {
+   "loss": 0.2628739584576,
+   "L_IND": 0.2137048291889104,
+   "L_CONTRA": 0.049169129099358215,
+   "epoch": 10,
+   "val_hits_at_10": 0.03134367162751656,
+   "val_polarity_auroc": 0.5329584372635537,
+   "val_matched_pair_acc": 0.5554917783190506
+  },
+  {
+   "loss": 0.25818186795169656,
+   "L_IND": 0.21001241220669312,
+   "L_CONTRA": 0.048169456591660324,
+   "epoch": 11,
+   "val_hits_at_10": 0.03553830752461031,
+   "val_polarity_auroc": 0.5251273349536839,
+   "val_matched_pair_acc": 0.5562162792407945
+  },
+  {
+   "loss": 0.25307962095195596,
+   "L_IND": 0.20531206848946484,
+   "L_CONTRA": 0.04776755449446765,
+   "epoch": 12,
+   "val_hits_at_10": 0.037995613468088205,
+   "val_polarity_auroc": 0.5232433657739988,
+   "val_matched_pair_acc": 0.5427662923821801
+  },
+  {
+   "loss": 0.2509822588075291,
+   "L_IND": 0.20366179672154514,
+   "L_CONTRA": 0.047320464117960495,
+   "epoch": 13,
+   "val_hits_at_10": 0.04032126060192529,
+   "val_polarity_auroc": 0.5444134483418163,
+   "val_matched_pair_acc": 0.5774071706194636
+  },
+  {
+   "loss": 0.24793667820366946,
+   "L_IND": 0.20108688893643292,
+   "L_CONTRA": 0.04684978757392277,
+   "epoch": 14,
+   "val_hits_at_10": 0.040062983564335984,
+   "val_polarity_auroc": 0.554076078005156,
+   "val_matched_pair_acc": 0.5697355627013875
+  },
+  {
+   "loss": 0.24602452394637195,
+   "L_IND": 0.19991270385005258,
+   "L_CONTRA": 0.04611181908033111,
+   "epoch": 15,
+   "val_hits_at_10": 0.03983362248609475,
+   "val_polarity_auroc": 0.5632541912727873,
+   "val_matched_pair_acc": 0.5991735629240751
+  },
+  {
+   "loss": 0.2410318119959398,
+   "L_IND": 0.19613573158329184,
+   "L_CONTRA": 0.04489607973532243,
+   "epoch": 16,
+   "val_hits_at_10": 0.038623909838875425,
+   "val_polarity_auroc": 0.5519292132840932,
+   "val_matched_pair_acc": 0.5816049777716217
+  },
+  {
+   "loss": 0.2391050092198632,
+   "L_IND": 0.19460690156979996,
+   "L_CONTRA": 0.04449810815805739,
+   "epoch": 17,
+   "val_hits_at_10": 0.04047893479970857,
+   "val_polarity_auroc": 0.5540000122352808,
+   "val_matched_pair_acc": 0.5727652493029647
+  },
+  {
+   "loss": 0.23645031587644058,
+   "L_IND": 0.19187492606314746,
+   "L_CONTRA": 0.0445753891359676,
+   "epoch": 18,
+   "val_hits_at_10": 0.041256398432887725,
+   "val_polarity_auroc": 0.5734477284015929,
+   "val_matched_pair_acc": 0.5933026041992315
+  },
+  {
+   "loss": 0.23586436428806998,
+   "L_IND": 0.19119457426396283,
+   "L_CONTRA": 0.044669790024107155,
+   "epoch": 19,
+   "val_hits_at_10": 0.041973719631167604,
+   "val_polarity_auroc": 0.5549364619319438,
+   "val_matched_pair_acc": 0.5675407969405163
+  },
+  {
+   "loss": 0.23484395308928055,
+   "L_IND": 0.1908129324967211,
+   "L_CONTRA": 0.0440310211005536,
+   "epoch": 20,
+   "val_hits_at_10": 0.04296753567586146,
+   "val_polarity_auroc": 0.568482590142534,
+   "val_matched_pair_acc": 0.5818713531278266
+  },
+  {
+   "loss": 0.231573494320566,
+   "L_IND": 0.18801253695379605,
+   "L_CONTRA": 0.04356095973740925,
+   "epoch": 21,
+   "val_hits_at_10": 0.04242256729774463,
+   "val_polarity_auroc": 0.5708697013315772,
+   "val_matched_pair_acc": 0.5684311189073598
+  },
+  {
+   "loss": 0.23007008026946674,
+   "L_IND": 0.18702871216969055,
+   "L_CONTRA": 0.04304136826910756,
+   "epoch": 22,
+   "val_hits_at_10": 0.046118971145429066,
+   "val_polarity_auroc": 0.5722881620882573,
+   "val_matched_pair_acc": 0.5932555891001183
+  },
+  {
+   "loss": 0.22802379727363586,
+   "L_IND": 0.1849829608743841,
+   "L_CONTRA": 0.04304083555259488,
+   "epoch": 23,
+   "val_hits_at_10": 0.043945561780534395,
+   "val_polarity_auroc": 0.5534621884083469,
+   "val_matched_pair_acc": 0.572462174968813
+  },
+  {
+   "loss": 0.22631668434901672,
+   "L_IND": 0.18382687189362265,
+   "L_CONTRA": 0.042489812286062675,
+   "epoch": 24,
+   "val_hits_at_10": 0.04871517704966865,
+   "val_polarity_auroc": 0.562423273942897,
+   "val_matched_pair_acc": 0.594228409242624
+  },
+  {
+   "loss": 0.22499617527831683,
+   "L_IND": 0.1828123920343139,
+   "L_CONTRA": 0.04218378188935193,
+   "epoch": 25,
+   "val_hits_at_10": 0.04800909374873779,
+   "val_polarity_auroc": 0.5680467377207649,
+   "val_matched_pair_acc": 0.5817167355713998
+  },
+  {
+   "loss": 0.22497299855405634,
+   "L_IND": 0.18315792151472784,
+   "L_CONTRA": 0.04181507636200298,
+   "epoch": 26,
+   "val_hits_at_10": 0.04652994487461832,
+   "val_polarity_auroc": 0.5633153485517004,
+   "val_matched_pair_acc": 0.5836503970822275
+  },
+  {
+   "loss": 0.2236955172636292,
+   "L_IND": 0.18194237554615195,
+   "L_CONTRA": 0.04175313985483213,
+   "epoch": 27,
+   "val_hits_at_10": 0.04488439685224326,
+   "val_polarity_auroc": 0.5751094514955204,
+   "val_matched_pair_acc": 0.6036082080295022
+  },
+  {
+   "loss": 0.22160602699626575,
+   "L_IND": 0.17981749773025513,
+   "L_CONTRA": 0.0417885287580165,
+   "epoch": 28,
+   "val_hits_at_10": 0.04721922325885875,
+   "val_polarity_auroc": 0.5615197264496096,
+   "val_matched_pair_acc": 0.5906835413348677
+  },
+  {
+   "loss": 0.22019323232499036,
+   "L_IND": 0.17902535132386468,
+   "L_CONTRA": 0.041167880831794304,
+   "epoch": 29,
+   "val_hits_at_10": 0.04706788557840459,
+   "val_polarity_auroc": 0.5656427487798301,
+   "val_matched_pair_acc": 0.5839236302717957
+  },
+  {
+   "loss": 0.21931146627122705,
+   "L_IND": 0.1786743707277558,
+   "L_CONTRA": 0.04063709469681436,
+   "epoch": 30,
+   "val_hits_at_10": 0.04615133866172551,
+   "val_polarity_auroc": 0.5617480276676808,
+   "val_matched_pair_acc": 0.5882539996100885
+  },
+  {
+   "loss": 0.21925882317803122,
+   "L_IND": 0.17919069799509915,
+   "L_CONTRA": 0.040068124336275185,
+   "epoch": 31,
+   "val_hits_at_10": 0.045756874144690166,
+   "val_polarity_auroc": 0.5811797849523852,
+   "val_matched_pair_acc": 0.5850485738745248
+  },
+  {
+   "loss": 0.21627296846021304,
+   "L_IND": 0.1766111512075771,
+   "L_CONTRA": 0.03966181809929284,
+   "epoch": 32,
+   "val_hits_at_10": 0.04763128490075633,
+   "val_polarity_auroc": 0.5639236319147036,
+   "val_matched_pair_acc": 0.5874693101554211
+  },
+  {
+   "loss": 0.215426082638177,
+   "L_IND": 0.17570887776938351,
+   "L_CONTRA": 0.03971720588478175,
+   "epoch": 33,
+   "val_hits_at_10": 0.045322059508924796,
+   "val_polarity_auroc": 0.5572192474081241,
+   "val_matched_pair_acc": 0.5868238873870053
+  },
+  {
+   "loss": 0.2143399011005055,
+   "L_IND": 0.17475032941861587,
+   "L_CONTRA": 0.039589572697877884,
+   "epoch": 34,
+   "val_hits_at_10": 0.04691851598119145,
+   "val_polarity_auroc": 0.5699370002125743,
+   "val_matched_pair_acc": 0.5847812664177316
+  },
+  {
+   "loss": 0.214236357672648,
+   "L_IND": 0.17464876174926758,
+   "L_CONTRA": 0.03958759693936868,
+   "epoch": 35,
+   "val_hits_at_10": 0.044321367611455345,
+   "val_polarity_auroc": 0.5845532845489899,
+   "val_matched_pair_acc": 0.5816396702827239
+  },
+  {
+   "loss": 0.212930213321339,
+   "L_IND": 0.1742712902751836,
+   "L_CONTRA": 0.038658922030167145,
+   "epoch": 36,
+   "val_hits_at_10": 0.043147100834390044,
+   "val_polarity_auroc": 0.5671747201141403,
+   "val_matched_pair_acc": 0.5902095252744577
+  },
+  {
+   "loss": 0.21174304593693127,
+   "L_IND": 0.17332164672288028,
+   "L_CONTRA": 0.03842140039937063,
+   "epoch": 37,
+   "val_hits_at_10": 0.04724137019253208,
+   "val_polarity_auroc": 0.5647962834557368,
+   "val_matched_pair_acc": 0.5843048266613226
+  },
+  {
+   "loss": 0.21059732613238422,
+   "L_IND": 0.17180428857153113,
+   "L_CONTRA": 0.03879303688352758,
+   "epoch": 38,
+   "val_hits_at_10": 0.04601544977623699,
+   "val_polarity_auroc": 0.5808369128901265,
+   "val_matched_pair_acc": 0.5897793443007426
+  },
+  {
+   "loss": 0.21030245382677426,
+   "L_IND": 0.17213013835928656,
+   "L_CONTRA": 0.03817231512882493,
+   "epoch": 39,
+   "val_hits_at_10": 0.0473275427363163,
+   "val_polarity_auroc": 0.56550080970642,
+   "val_matched_pair_acc": 0.5870116505776685
+  },
+  {
+   "loss": 0.20860763977874408,
+   "L_IND": 0.1709333827549761,
+   "L_CONTRA": 0.037674256854436615,
+   "epoch": 40,
+   "val_hits_at_10": 0.04770346951425015,
+   "val_polarity_auroc": 0.5870322895958271,
+   "val_matched_pair_acc": 0.6069546764869689
+  }
+ ],
+ "best": {
+  "score": 0.6347357591100773,
+  "epoch": 40
+ },
+ "metrics": {
+  "val": {
+   "polarity_auroc": 0.5870322895958271,
+   "hits_at_10": 0.04746784274704939,
+   "mrr": 0.02348960106296939,
+   "harm_at_10": 0.015174363807728559,
+   "ordinal_harm_penalty_at_10": 0.013509267986176564,
+   "matched_pair_acc": 0.6069546764869689,
+   "disease_coverage": 1.0,
+   "drug_coverage": 1.0,
+   "n_diseases": 1061,
+   "n_pairs": 4590,
+   "tiers": {
+    "per_tier": {
+     "contraindication_abs": {
+      "auprc": 0.9202809314584951,
+      "n_benefit": 7669,
+      "n_harm": 1332,
+      "confusion": {
+       "tp": 7669,
+       "fp": 1332,
+       "fn": 0,
+       "tn": 0
+      },
+      "f1": 0.9200959808038393
+     },
+     "withdrawn": {
+      "auprc": 0.7605406679048211,
+      "n_benefit": 7669,
+      "n_harm": 4906,
+      "confusion": {
+       "tp": 7669,
+       "fp": 4906,
+       "fn": 0,
+       "tn": 0
+      },
+      "f1": 0.757656589606797
+     },
+     "warning_boxed": {
+      "auprc": 0.6177556572439012,
+      "n_benefit": 7669,
+      "n_harm": 11174,
+      "confusion": {
+       "tp": 5543,
+       "fp": 5319,
+       "fn": 2126,
+       "tn": 5855
+      },
+      "f1": 0.5982407857104312
+     }
+    },
+    "macro_f1": 0.7586644520403558,
+    "macro_auprc": 0.7661924188690725
+   },
+   "sc_polarity": 0.5870322895958271,
+   "sc_matched_degree": 0.6071330366846127,
+   "sc_gap_degree": -0.02010074708878562,
+   "sc_matched_n_contra": null,
+   "sc_gap_n_contra": null,
+   "sc_matched_n_ind": null,
+   "sc_gap_n_ind": null,
+   "sc_within_drug": 0.6791508702691642,
+   "sc_n_within_drug": 169
+  },
+  "cal": {
+   "polarity_auroc": 0.5747997089591816,
+   "hits_at_10": 0.050693030478656,
+   "mrr": 0.02895603638985673,
+   "harm_at_10": 0.012463199214916586,
+   "ordinal_harm_penalty_at_10": 0.009944389924762839,
+   "matched_pair_acc": 0.6214219280485527,
+   "disease_coverage": 1.0,
+   "drug_coverage": 1.0,
+   "n_diseases": 1019,
+   "n_pairs": 3991,
+   "tiers": {
+    "per_tier": {
+     "contraindication_abs": {
+      "auprc": 0.914806420824957,
+      "n_benefit": 6906,
+      "n_harm": 1222,
+      "confusion": {
+       "tp": 6906,
+       "fp": 1222,
+       "fn": 0,
+       "tn": 0
+      },
+      "f1": 0.9187175735000666
+     },
+     "withdrawn": {
+      "auprc": 0.7960962317707707,
+      "n_benefit": 6906,
+      "n_harm": 4683,
+      "confusion": {
+       "tp": 6906,
+       "fp": 4681,
+       "fn": 0,
+       "tn": 2
+      },
+      "f1": 0.7468771967771589
+     },
+     "warning_boxed": {
+      "auprc": 0.6047290070388632,
+      "n_benefit": 6906,
+      "n_harm": 11552,
+      "confusion": {
+       "tp": 5044,
+       "fp": 5868,
+       "fn": 1862,
+       "tn": 5684
+      },
+      "f1": 0.5661690425412504
+     }
+    },
+    "macro_f1": 0.743921270939492,
+    "macro_auprc": 0.7718772198781969
+   },
+   "sc_polarity": 0.5747997089591816,
+   "sc_matched_degree": 0.619561831630942,
+   "sc_gap_degree": -0.044762122671760385,
+   "sc_matched_n_contra": null,
+   "sc_gap_n_contra": null,
+   "sc_matched_n_ind": null,
+   "sc_gap_n_ind": null,
+   "sc_within_drug": 0.6695816504035608,
+   "sc_n_within_drug": 155
+  },
+  "test": {
+   "polarity_auroc": 0.6260050703490695,
+   "hits_at_10": 0.052172804508180994,
+   "mrr": 0.02711132138470821,
+   "harm_at_10": 0.04679144385026738,
+   "ordinal_harm_penalty_at_10": 0.035145573380867504,
+   "matched_pair_acc": 0.6673553059808461,
+   "disease_coverage": 1.0,
+   "drug_coverage": 1.0,
+   "n_diseases": 1122,
+   "n_pairs": 5778,
+   "tiers": {
+    "per_tier": {
+     "contraindication_abs": {
+      "auprc": 0.9186760215770354,
+      "n_benefit": 8018,
+      "n_harm": 1788,
+      "confusion": {
+       "tp": 8018,
+       "fp": 1788,
+       "fn": 0,
+       "tn": 0
+      },
+      "f1": 0.899685816876122
+     },
+     "withdrawn": {
+      "auprc": 0.6913738186315768,
+      "n_benefit": 8018,
+      "n_harm": 10926,
+      "confusion": {
+       "tp": 8018,
+       "fp": 10925,
+       "fn": 0,
+       "tn": 1
+      },
+      "f1": 0.594785059901339
+     },
+     "warning_boxed": {
+      "auprc": 0.4671699152556365,
+      "n_benefit": 8018,
+      "n_harm": 27891,
+      "confusion": {
+       "tp": 5936,
+       "fp": 13266,
+       "fn": 2082,
+       "tn": 14625
+      },
+      "f1": 0.4361498897869214
+     }
+    },
+    "macro_f1": 0.6435402555214608,
+    "macro_auprc": 0.6924065851547495
+   },
+   "sc_polarity": 0.6260050703490695,
+   "sc_matched_degree": 0.6582019385273028,
+   "sc_gap_degree": -0.03219686817823331,
+   "sc_matched_n_contra": null,
+   "sc_gap_n_contra": null,
+   "sc_matched_n_ind": null,
+   "sc_gap_n_ind": null,
+   "sc_within_drug": 0.6825535465258861,
+   "sc_n_within_drug": 177
+  }
+ },
+ "seconds": 236.56700563430786,
+ "epochs_run": 40
+}

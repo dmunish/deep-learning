@@ -1,0 +1,37 @@
+{
+ "baseline_cell": "contra_global_static_a0.50",
+ "candidate_cell": "proposed_a0.50_lc0.5",
+ "rule": {
+  "margin": 0.01,
+  "hits_tol": 0.02,
+  "min_seeds": 3
+ },
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "mean_paired_diff": {
+  "hits_at_10": -0.021075814941530772,
+  "harm_at_10": 0.011366421568627438,
+  "sc_within_drug": -0.1749413908082387,
+  "sc_matched_degree": -0.048171328149420344,
+  "sc_matched_n_ind": null,
+  "polarity_auroc": -0.0487230195644637
+ },
+ "n_seeds_with_metric": {
+  "hits_at_10": 3,
+  "harm_at_10": 3,
+  "sc_within_drug": 3,
+  "sc_matched_degree": 3,
+  "sc_matched_n_ind": 0,
+  "polarity_auroc": 3
+ },
+ "checks": {
+  "polarity_gain": false,
+  "harm_gain": false,
+  "seed_consistent": false,
+  "hits_preserved": false
+ },
+ "verdict": "report_as_negative_or_partial"
+}

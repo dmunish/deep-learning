@@ -28,6 +28,7 @@ models/*
 *.safetensors
 *.gguf
 *.zip
+preds_*.jsonl
 
 drive/
 
