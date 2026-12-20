@@ -37,7 +37,7 @@ Phase 1 (`M0`-`M18`, OptimusKG v3.2 audit) is finished and archived: see git his
 | M1.4 | Caliper-matched pairs | `CPU_DONE` | `matching.py`. |
 | M1.5 | Node/drug/disease feature tables | `CPU_DONE` | `features.py`. |
 | M1.6 | External/temporal check | `CPU_DONE` | Open Targets `drug_warning` 25.03 -> 26.06: 151 newly flagged drugs (92 withdrawn, 59 boxed), 6,908 delta pairs (`results/prospective_cpu/summary.json`). |
-| M1.7 | Freeze `v2.0` + manifest + upload to Modal Volume and Drive | **`DECIDED`, copy pending** | DEC-028: the build the GPU results used is v2.0. Its `data/benchmark_v2/` and `manifest.json` still have to be copied from the machine that ran the GPU jobs, verified with `--verify`, and uploaded; the LLM probe needs it. |
+| M1.7 | Freeze `v2.0` + manifest + upload to Modal Volume and Drive | **`DONE` locally; upload pending** | DEC-028: `data/benchmark_v2/` is on this checkout and all 7 hashes verify (`build --verify data/benchmark_v2`); leakage checks all pass. Still to upload to Drive and the Modal Volume (the LLM probe needs it). Manifest shows OptimusKG-only labels: no external tiers, no ATC. |
 | (added) | Label audit | `CPU_DONE` | `results/label_audit/label_audit.json`. DrugCentral agreement 0.9865 is **circular** (all 19,657 contraindication edges originate in DrugCentral). Clinician sample `expert_review_sample.csv` (240 pairs) has no verdicts: `EXTERNAL`. |
 
 ### Track 2: deep learning core (T1)

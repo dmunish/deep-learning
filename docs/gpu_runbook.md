@@ -9,7 +9,7 @@ External data (DrugCentral, SIDER, KEGG, Open Targets warnings) is fetched by `p
 copy `data/benchmark_v2/` plus `data/external/ot/` to Drive.
 1. `python -m src.v2.benchmark.build --data-dir data --out-dir data/benchmark_v2` (about 2 min). Already built locally; rebuild after adding `data/external/*.csv`.
 2. Copy `data/benchmark_v2/` to Drive. Do not commit it (parquet is gitignored). `manifest.json` carries sha256 for every file:
-   `python -m src.v2.benchmark.build --verify --out-dir data/benchmark_v2`.
+   `python -m src.v2.benchmark.build --verify data/benchmark_v2`.
 
 ## 1. Cost gate (about 10 min)
 `python -m src.v2.kge.cli epoch-bench --bench data/benchmark_v2 --device cuda --cu-per-hour <your CU/hr>`
