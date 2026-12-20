@@ -305,17 +305,27 @@ class TwoTowerTrainer:
 # ----------------------------------------------------------------------------- non-DL tabular check
 
 
-def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, contra_as_negative: bool = False,
-                   parts: tuple[str, ...] = ("val", "cal", "test"), max_diseases: int | None = None,
-                   max_pool: int | None = None) -> dict[str, Any]:
-    """Gradient-boosted trees on pair-structure features. **Non-DL** sanity check, never a headline row.
+class GbdtModel:
+    """Fitted tabular model with a ``predict(pairs)`` over arbitrary (drug, disease) pairs."""
 
-    Features per (drug, disease): drug #targets, disease #genes, #shared genes, #shared inhibited /
-    activated genes, drug training degree proxy (#targets), and the drug's training
-    contraindication count. Trained on ``indication`` vs sampled ``unknown`` train pairs; with
-    ``contra_as_negative`` the known train contraindications are added as explicit negatives (the
-    tabular analogue of harm-aware training). Without them a model never sees an opposing sign, which
-    is the polarity-blindness mechanism the benchmark audits.
+    def __init__(self, feat, clf) -> None:
+        self.feat, self.clf = feat, clf
+
+    def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
+        if not pairs:
+            return []
+        X = np.array([self.feat(d, s) for d, s in pairs], dtype=np.float32)
+        return self.clf.predict_proba(X)[:, 1].tolist()
+
+
+def fit_gbdt(bench_dir: Path | str, split_name: str, seed: int = 42, *, contra_as_negative: bool = False,
+             include_ncon: bool = False) -> GbdtModel:
+    """Train the tabular check on the train partition of ``split_name``.
+
+    Features per (drug, disease): #targets, #disease genes, #shared genes, #shared inhibited / activated genes and,
+    **only if** ``include_ncon``, the drug's training contraindication count. That count is a drug-level label-derived
+    shortcut (and with ``contra_as_negative`` every explicit negative has count >= 1 by construction), so it is off by
+    default and reported as a separate, explicitly leaky variant.
     """
     from sklearn.ensemble import HistGradientBoostingClassifier
 
@@ -323,18 +333,16 @@ def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, con
     drugs = pl.read_parquet(bench / "drug_features.parquet")
     dis = pl.read_parquet(bench / "disease_features.parquet")
     labels = pl.read_parquet(bench / "labels_safety.parquet")
-    matched = pl.read_parquet(bench / "matched_pairs.parquet")
-    col = f"split_{split_name}"
+    train = labels.filter(pl.col(f"split_{split_name}") == "train")
     tgt = {d: dict(zip(i, v)) for d, i, v in drugs.select("drug_id", "target_action_indices", "target_action_vals").iter_rows()}
     genes = {d: set(i) for d, i in dis.select("disease_id", "gene_indices").iter_rows()}
-    train = labels.filter(pl.col(col) == "train")
     ncon = dict(train.filter(pl.col("tier").is_in(DEFAULT_CONTRA_TIERS)).group_by("drug_id").len().iter_rows())
 
     def feat(drug: str, disease: str) -> list[float]:
         t, g = tgt.get(drug, {}), genes.get(disease, set())
         shared = [k for k in t if k in g]
-        return [len(t), len(g), len(shared), sum(1 for k in shared if t[k] < 0), sum(1 for k in shared if t[k] > 0),
-                float(ncon.get(drug, 0))]
+        row = [len(t), len(g), len(shared), sum(1 for k in shared if t[k] < 0), sum(1 for k in shared if t[k] > 0)]
+        return row + [float(ncon.get(drug, 0))] if include_ncon else row
 
     rng = np.random.default_rng(seed)
     pos = list(train.filter(pl.col("tier") == "indication").select("drug_id", "disease_id").iter_rows())
@@ -350,13 +358,30 @@ def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, con
                 if contra_as_negative else [])
     X = np.array([feat(d, s) for d, s in pos + neg + explicit], dtype=np.float32)
     y = np.array([1] * len(pos) + [0] * (len(neg) + len(explicit)))
-    clf = HistGradientBoostingClassifier(max_iter=100, random_state=seed).fit(X, y)
+    return GbdtModel(feat, HistGradientBoostingClassifier(max_iter=100, random_state=seed).fit(X, y))
+
+
+def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, contra_as_negative: bool = False,
+                   include_ncon: bool = False, parts: tuple[str, ...] = ("val", "cal", "test"),
+                   max_diseases: int | None = None, max_pool: int | None = None) -> dict[str, Any]:
+    """Gradient-boosted trees on pair-structure features. **Non-DL** sanity check, never a headline row.
+
+    Trained on ``indication`` vs sampled ``unknown`` train pairs; with ``contra_as_negative`` the known train
+    contraindications are added as explicit negatives (the tabular analogue of harm-aware training). Without them a
+    model never sees an opposing sign, which is the polarity-blindness mechanism the benchmark audits.
+    """
+    bench = Path(bench_dir)
+    labels = pl.read_parquet(bench / "labels_safety.parquet")
+    matched = pl.read_parquet(bench / "matched_pairs.parquet")
+    model = fit_gbdt(bench, split_name, seed, contra_as_negative=contra_as_negative, include_ncon=include_ncon)
+    rng = np.random.default_rng(seed)
 
     from src.v2.eval.shortcut import covariates_from_bench
 
     cov = covariates_from_bench(bench, split_name)
-    out: dict[str, Any] = {"model": "gbdt_non_dl_sanity_check", "split": split_name, "contra_as_negative": contra_as_negative}
-    out["subsample"] = {"max_diseases": max_diseases, "max_pool": max_pool}
+    out: dict[str, Any] = {"model": "gbdt_non_dl_sanity_check", "split": split_name, "seed": seed,
+                           "contra_as_negative": contra_as_negative, "include_ncon": include_ncon,
+                           "subsample": {"max_diseases": max_diseases, "max_pool": max_pool}}
     for part in parts:
         ev = H.make_eval_set(labels, matched, split_name, part)
         pool = sorted(ev.pool)
@@ -368,10 +393,7 @@ def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, con
             keep = rng.choice(rest, size=max(0, max_pool - len(must)), replace=False).tolist() if rest else []
             pool = sorted(must | set(keep))
             ev.pool = set(pool)
-        scores = {}
-        for s in ev.diseases:
-            Xp = np.array([feat(d, s) for d in pool], dtype=np.float32)
-            scores[s] = dict(zip(pool, clf.predict_proba(Xp)[:, 1].tolist()))
+        scores = {s: dict(zip(pool, model.predict([(d, s) for d in pool]))) for s in ev.diseases}
         out[part] = {k: v for k, v in H.evaluate(scores, ev, covariates=cov).items() if k != "per_disease"}
     return out
 
@@ -403,7 +425,7 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     if a.cmd == "gbdt":
         for flag in (False, True):
-            res = gbdt_baseline(a.bench, a.split, contra_as_negative=flag)
+            res = gbdt_baseline(a.bench, a.split, contra_as_negative=flag, include_ncon=False)
             name = f"gbdt_{'contra_neg' if flag else 'ind_only'}_{a.split}"
             (out / f"{name}.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
             print(name, {k: res["test"].get(k) for k in ("hits_at_10", "polarity_auroc", "sc_matched_degree", "sc_within_drug")})

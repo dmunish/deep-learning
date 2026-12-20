@@ -20,8 +20,8 @@ def known_gaps(m: dict[str, Any]) -> list[str]:
         "`withdrawn` and `warning_boxed` are drug-level facts. They become (drug, disease) pairs only through target overlap "
         "with the disease's benefit drugs (`flag_propagation=target_overlap`, DEC-017), so they mark 'plausible but unsafe' "
         "candidates, not documented disease-specific contraindications. Report headline results with and without them.",
-        "SIDEKICK carries no adverse-event frequencies; MeDIC v1.0 flattens conditional / severity context, so a contraindication "
-        "that applies only to a sub-population is stored as a plain contraindication.",
+        "The planned SIDEKICK and WITHDRAWN tables were not obtained. DrugCentral contraindications are flattened (no severity or "
+        "sub-population context), so a conditional contraindication is stored as a plain one.",
         "339 OptimusKG pairs carry both an INDICATION and a CONTRAINDICATION assertion (DEC-005); these and any pair that is an "
         "indication plus a headline harm tier are `dual_polarity_overlap` and excluded from every evaluation denominator.",
         "Clinical validation of the labels by an expert has not been done (DEC-016); labels are database assertions.",
@@ -33,6 +33,9 @@ def known_gaps(m: dict[str, Any]) -> list[str]:
     if not ext:
         gaps.append("No external safety table (SIDEKICK / DrugCentral / WITHDRAWN / SIDER 4) was supplied for this build: "
                     "labels come from OptimusKG alone, and `contraindication_rel` is empty.")
+    if any("drugcentral" in str(f).lower() for f in ext):
+        gaps.append("Every OptimusKG `CONTRAINDICATION` edge is itself sourced from DrugCentral (DEC-024), so DrugCentral-derived "
+                    "`contraindication_rel` rows are same-source additions (pairs OptimusKG's mapping missed), not independent evidence.")
     if not m.get("label_sources", {}).get("atc_available"):
         gaps.append("No ATC table was supplied: `split_cold_drug_target_atc` groups drugs by *primary pharmacological target* "
                     "instead of ATC level 2 (reported as `grouping_source` in the manifest).")

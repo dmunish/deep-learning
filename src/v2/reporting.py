@@ -182,10 +182,46 @@ def plot_degree_diagnostic(rows: Sequence[Mapping[str, Any]], path: Path) -> Non
     plt.close(fig)
 
 
+def mechanism_series(table: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, list[float]]]:
+    """``{panel: {arm: [value per rho]}}`` for overall / degree-matched / oracle-matched polarity; ``rho`` under ``_rho``."""
+    rhos = sorted({float(r["rho"]) for r in table})
+    panels = {"overall": "polarity_auroc", "degree-matched": "degree_matched_polarity_auroc",
+              "oracle-matched": "activity_matched_polarity_auroc"}
+    out: dict[str, dict[str, list[float]]] = {"_rho": {"rho": rhos}}
+    for name, key in panels.items():
+        out[name] = {}
+        for arm in sorted({r["arm"] for r in table}):
+            by = {float(r["rho"]): r[key] for r in table if r["arm"] == arm}
+            out[name][arm] = [by.get(x, float("nan")) if by.get(x) is not None else float("nan") for x in rhos]
+    return out
+
+
+def plot_mechanism(series: Mapping[str, Mapping[str, Sequence[float]]], path: Path) -> None:
+    plt = _plt()
+    rho = series["_rho"]["rho"]
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), sharey=True)
+    for ax, panel in zip(axes, ("overall", "degree-matched", "oracle-matched")):
+        for arm, ys in series[panel].items():
+            ax.plot(rho, ys, marker="o", label=arm.replace("_", " "))
+        ax.axhline(0.5, color="grey", lw=0.8, ls="--")
+        ax.set_title(panel + " polarity AUROC")
+        ax.set_xlabel("confound strength rho")
+    axes[0].set_ylabel("AUROC (0.5 = blind)")
+    axes[-1].legend(fontsize=7, loc="best")
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
+
+
 def build_all(results: Path, out: Path) -> list[str]:
     """Draw every figure whose input exists; returns the files written (missing inputs are skipped)."""
     out.mkdir(parents=True, exist_ok=True)
     made: list[str] = []
+    mech = results / "mechanism" / "synthetic_sweep_v2.json"
+    if mech.exists():
+        plot_mechanism(mechanism_series(json.loads(mech.read_text(encoding="utf-8"))["table"]), out / "fig0_mechanism.png")
+        made.append("fig0_mechanism.png")
     g1 = results / "neg_sampling_grid" / "stage1" / "grid_results.csv"
     if g1.exists():
         rows = read_csv(g1)

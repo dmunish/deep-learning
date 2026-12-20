@@ -76,3 +76,16 @@ def test_build_all_draws_every_available_figure(results, tmp_path):
 def test_build_all_skips_missing_inputs(tmp_path):
     pytest.importorskip("matplotlib")
     assert RP.build_all(tmp_path / "empty", tmp_path / "out") == []
+
+
+def test_mechanism_series_and_plot(tmp_path):
+    from src.v2.reporting import mechanism_series, plot_mechanism
+
+    table = [{"rho": r, "arm": a, "polarity_auroc": 0.5 + 0.1 * r, "degree_matched_polarity_auroc": 0.5,
+              "activity_matched_polarity_auroc": None} for r in (0.0, 1.0) for a in ("x", "y")]
+    ser = mechanism_series(table)
+    assert ser["_rho"]["rho"] == [0.0, 1.0] and ser["overall"]["x"] == [0.5, 0.6]
+    import math
+    assert all(math.isnan(v) for v in ser["oracle-matched"]["x"])
+    plot_mechanism(ser, tmp_path / "m.png")
+    assert (tmp_path / "m.png").stat().st_size > 1000

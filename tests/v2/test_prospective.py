@@ -41,3 +41,30 @@ def test_external_prediction_reader(tmp_path):
     f = tmp_path / "p.jsonl"
     f.write_text('{"disease_id":"A","drug_id":"x","score":0.5}\n{"disease_id":"A","drug_id":"y","score":1}\n')
     assert ecli.read_scores([f]) == {"A": {"x": 0.5, "y": 1.0}}
+
+
+def test_propagate_flags_excludes_labeled_and_needs_shared_target(tmp_path):
+    drugs = pl.DataFrame({"drug_id": ["ben", "new", "none"], "target_action_indices": [[1, 2], [2], [9]]})
+    drugs.write_parquet(tmp_path / "drug_features.parquet")
+    labels = pl.DataFrame({"drug_id": ["ben", "new"], "disease_id": ["D1", "D2"], "tier": ["indication", "withdrawn"]})
+    out = P.propagate_flags({"withdrawn": {"new", "none"}}, tmp_path, labels)
+    assert out.rows() == [("new", "D1", "withdrawn")]  # D1 shares target 2; (new, D2) is already labeled; "none" shares nothing
+
+
+def test_eligible_restricts_controls_to_plausible_drugs():
+    delta = pl.DataFrame({"drug_id": ["d1"], "disease_id": ["X"], "tier": ["withdrawn"]})
+    q = P.build_queries(delta, labels([]), COV, n_controls=50, seed=0, eligible={"X": {"d2", "d3", "d1"}}, exclude_drugs={"d3"})
+    assert set(q.filter(pl.col("is_future_harm") == 0)["drug_id"]) <= {"d2"}
+
+
+def test_cluster_bootstrap_ci_brackets_a_perfect_and_a_blind_model():
+    delta = pl.DataFrame({"drug_id": [f"d{i}" for i in range(30)], "disease_id": [f"D{i % 5}" for i in range(30)], "tier": ["withdrawn"] * 30})
+    q = P.build_queries(delta, labels([]), COV, n_controls=4, seed=0)
+    fut = set(q.filter(pl.col("is_future_harm") == 1).select("drug_id", "disease_id").iter_rows())
+    perfect, blind = {}, {}
+    for d, s in q.select("drug_id", "disease_id").iter_rows():
+        perfect.setdefault(s, {})[d] = -1.0 if (d, s) in fut else 1.0
+        blind.setdefault(s, {})[d] = 0.0
+    assert P.cluster_bootstrap_auroc(q, perfect)["ci95"][0] > 0.9
+    lo, hi = P.cluster_bootstrap_auroc(q, blind)["ci95"]
+    assert lo <= 0.5 <= hi

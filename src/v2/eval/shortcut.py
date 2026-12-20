@@ -140,6 +140,11 @@ def within_drug_polarity(scores: H.Scores, ev: H.EvalSet, max_drugs: int = 2000)
 
     Percentile ranks are taken inside each disease's scored candidate list, so scores need not be
     comparable across diseases. 0.5 = no within-drug polarity signal.
+
+    Caveat (measured): a drug-level score is exactly 0.5 only if every disease ranks the *same* candidate pool.
+    When coverage differs by disease (e.g. the KEGG baseline scores only pairs with a pathway path) a drug-level
+    score can leave 0.5 because the percentile depends on which other drugs were scored; on the KEGG common-support
+    cells the degree prior reaches 0.601. Compare within-drug values only between scorers with identical support.
     """
     pct: dict[str, dict[str, float]] = {}
     for dis in ev.diseases:

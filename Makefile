@@ -2,7 +2,7 @@ PYTHON ?= python
 DATA_DIR ?= data
 RESULTS_DIR ?= results
 
-.PHONY: v2-mechanism v2-cpu-baselines v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
+.PHONY: v2-external v2-audit v2-symbolic v2-prospective v2-figures v2-mechanism v2-cpu-baselines v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
 
 test:
 	$(PYTHON) -m pytest tests/
@@ -56,3 +56,21 @@ v2-mechanism:
 
 v2-cpu-baselines:
 	$(PYTHON) -m src.v2.baselines_cpu --bench $(DATA_DIR)/benchmark_v2
+
+v2-external:
+	$(PYTHON) -m src.v2.benchmark.external_fetch all
+
+v2-audit:
+	$(PYTHON) -m src.v2.benchmark.label_audit
+
+v2-symbolic:
+	$(PYTHON) -m src.v2.symbolic_cpu --bench $(DATA_DIR)/benchmark_v2
+
+v2-prospective:
+	$(PYTHON) -m src.v2.prospective_cpu --bench $(DATA_DIR)/benchmark_v2
+
+v2-figures:
+	$(PYTHON) -m src.v2.reporting --results $(RESULTS_DIR) --out paper_v2/figures
+
+paper-v2:
+	$(PYTHON) -c "import typst; typst.compile('paper_v2/paper.typ', root='.', output='paper_v2/paper.pdf')"

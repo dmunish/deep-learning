@@ -58,6 +58,7 @@ def test_datasheet_reflects_the_build(tmp_path):
     assert "# Datasheet - Benchmark v2.0" in text and "`cold_drug_tanimoto`" in text and "PASS" in text and "FAIL" not in text
     gaps = datasheet.known_gaps(m)
     assert any("No external safety table" in g for g in gaps)  # the mock has no SIDEKICK etc.
-    assert any("umap-learn" in g for g in gaps)  # SVD fallback is disclosed
-    assert any("DEC-017" in g for g in gaps) and any("MeDIC" in g for g in gaps)
+    fallback = {**m, "split_report": {**m["split_report"], "cold_drug_umap": {"method": "svd_fallback"}}}
+    assert any("umap-learn" in g for g in datasheet.known_gaps(fallback))  # SVD fallback is disclosed (independent of the installed env)
+    assert any("DEC-017" in g for g in gaps) and any("SIDEKICK and WITHDRAWN" in g for g in gaps)
     assert not any("No ATC table" in g for g in gaps)  # the mock supplies ATC

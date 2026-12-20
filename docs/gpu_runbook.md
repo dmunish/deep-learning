@@ -3,7 +3,10 @@
 Run from the repo root on Colab (T4/L4/A100) with `pip install -r requirements.txt torch rdkit scipy matplotlib`.
 Order matters: each step's output feeds the next, and Step 3 decides what the paper claims.
 
-## 0. Prerequisites (CPU, minutes)
+## 0. Prerequisites (CPU, minutes) -- already done on the dev machine
+External data (DrugCentral, SIDER, KEGG, Open Targets warnings) is fetched by `python -m src.v2.benchmark.external_fetch all` into
+`data/external/` (gitignored; the 1.4 GB DrugCentral dump is the slow part). Re-run it on Colab only if you rebuild there; otherwise
+copy `data/benchmark_v2/` plus `data/external/ot/` to Drive.
 1. `python -m src.v2.benchmark.build --data-dir data --out-dir data/benchmark_v2` (about 2 min). Already built locally; rebuild after adding `data/external/*.csv`.
 2. Copy `data/benchmark_v2/` to Drive. Do not commit it (parquet is gitignored). `manifest.json` carries sha256 for every file:
    `python -m src.v2.benchmark.build --verify --out-dir data/benchmark_v2`.
@@ -58,7 +61,16 @@ python -m src.v2.llm.modal_probe analyze
 ```
 Prices and throughput in `modal_probe.py` are placeholders; replace after `preflight`.
 
-## 7. Prospective validation (CPU once the data exists)
+## 7. Prospective validation of the deep models
+CPU rows (priors, tabular models) already exist in `results/prospective_cpu/`. For the deep models, after Steps 2-4:
+```
+python -m src.v2.prospective_models --kind kge --cells results/neg_sampling_grid/stage2/<cell_dir> ... --bench data/benchmark_v2 --split warm --device cuda
+python -m src.v2.prospective_models --kind twotower --cells results/twotower/<cell_dir> ... --split warm
+```
+Use the same `--split` the models were trained on (a cold-split model has no label edges for warm drugs; the warm split is the natural one for the temporal test).
+(Older notes below describe the manual route and are kept for reference.)
+
+### 7b. Manual route
 Needs two Open Targets snapshots (old = training cutoff, new = later) normalised to `labels_safety`-style tables.
 `build_external_check(old, new, "data/external_check")` writes the delta; then
 `prospective.build_queries(...)`, score the queries with each trained model via `prospective.query_eval_set` + the model's scorer, and

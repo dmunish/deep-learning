@@ -1,0 +1,65 @@
+{
+ "provenance": {
+  "INDICATION": {
+   "OPEN_TARGETS": 55378,
+   "DRUG_CENTRAL": 6021
+  },
+  "CONTRAINDICATION": {
+   "DRUG_CENTRAL": 19657
+  }
+ },
+ "drug_flags_vs_open_targets_26.06": {
+  "withdrawn": {
+   "optimuskg": 221,
+   "open_targets_in_optimuskg": 318,
+   "both": 220,
+   "precision_vs_ot": 0.995475113122172,
+   "recall_vs_ot": 0.6918238993710691
+  },
+  "warning_boxed": {
+   "optimuskg": 870,
+   "open_targets_in_optimuskg": 916,
+   "both": 851,
+   "precision_vs_ot": 0.9781609195402299,
+   "recall_vs_ot": 0.9290393013100436
+  }
+ },
+ "contraindication_vs_drugcentral": {
+  "n_pairs": 11379,
+  "n_drug_covered": 10369,
+  "n_agree": 10229,
+  "agreement": 0.986498215835664,
+  "ci95": [
+   0.9840897320241392,
+   0.988546348719637
+  ],
+  "mapping": {
+   "input_rows": 48883,
+   "mapped": 24543,
+   "unmapped_drug": 1790,
+   "unmapped_disease": 22550
+  },
+  "independent": false,
+  "note": "same upstream source as the labels: this is mapping consistency, not validation"
+ },
+ "indication_vs_drugcentral": {
+  "n_pairs": 45338,
+  "n_drug_covered": 22557,
+  "n_agree": 3936,
+  "agreement": 0.17449128873520414,
+  "ci95": [
+   0.16959388659160857,
+   0.17949954439103702
+  ],
+  "mapping": {
+   "input_rows": 20496,
+   "mapped": 8412,
+   "unmapped_drug": 1120,
+   "unmapped_disease": 10964
+  },
+  "independent": true,
+  "note": ""
+ },
+ "expert_review_sample_rows": 240,
+ "clinically_validated": false
+}

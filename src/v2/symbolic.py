@@ -132,8 +132,12 @@ def score_eval_set(
     return out
 
 
-def load_benchmark_graph(bench_dir: Path | str) -> tuple[dict[str, dict[str, int]], dict[str, dict[str, float]]]:
-    """``(drug -> {gene symbol: sign}, disease -> {gene symbol: weight})`` from a benchmark directory."""
+def load_benchmark_graph(bench_dir: Path | str, symbols: Mapping[str, str] | None = None) -> tuple[dict[str, dict[str, int]], dict[str, dict[str, float]]]:
+    """``(drug -> {gene symbol: sign}, disease -> {gene symbol: weight})`` from a benchmark directory.
+
+    ``symbols`` maps gene node ids (ENSG...) to HGNC symbols; without it the benchmark's ``name`` column is used, which
+    for OptimusKG is the *full* gene name and will not match pathway databases keyed by symbol.
+    """
     import json
 
     import polars as pl
@@ -143,7 +147,7 @@ def load_benchmark_graph(bench_dir: Path | str) -> tuple[dict[str, dict[str, int
     inv = {i: g for g, i in vocab.items()}
     nodes = pl.read_parquet(bench / "nodes.parquet")
     sym = dict(nodes.filter(pl.col("node_type") == "GEN").select("node_id", "name").iter_rows())
-    name_of = {i: sym.get(g, g) for i, g in inv.items()}
+    name_of = {i: (symbols or {}).get(g) or sym.get(g, g) for i, g in inv.items()}
     drugs = pl.read_parquet(bench / "drug_features.parquet")
     dis = pl.read_parquet(bench / "disease_features.parquet")
     dt = {d: {name_of[i]: int(v) for i, v in zip(idx, vals)}

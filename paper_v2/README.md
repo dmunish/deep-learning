@@ -3,11 +3,14 @@
 `paper.typ` is a draft with real numbers only where they exist (synthetic mechanism sweep, CPU baselines on the real benchmark).
 Every `#todo[...]` marks a result that needs the GPU runs in `docs/gpu_runbook.md`. Nothing in a `#todo` is a claim.
 
-Build: `typst compile --root . paper_v2/paper.typ paper_v2/paper.pdf` (Typst not installed on the machine that wrote this; the draft is uncompiled).
+Build: `make paper-v2` (uses the `typst` Python package; compiled successfully with typst 0.15).
 
-## References that need verification before submission
-`refs.bib` entries marked `UNVERIFIED` came from literature notes, not from reading the papers (Lozano et al.; EviAlign; POLAR; ARNS; arXiv 2609.10193).
-Open each, confirm title/venue/claims, and fix the entry or delete the sentence that cites it.
+## References: what was and was not verified
+Located and metadata confirmed by search (abstract level, not full text): TxGNN, OptimusKG, the leakage benchmark (Bioinformatics), K-Paths,
+DrugReason, ARNS (AAAI-26), Bernett et al. (arXiv 2609.10193), the Lozano et al. title and authors. Several entries still say "Authors omitted"
+because only a title was seen: fill them in from the source before submitting. The Lozano arXiv number came from third-party notes and was not
+confirmed. POLAR was seen only as a Hugging Face model card. **EviAlign** (cited in an earlier literature note) could not be found by search and
+was removed from the paper. Read each cited paper before relying on anything beyond its abstract.
 
 ## Anonymity checklist (double-blind)
 * No author names (the draft has none), no repo links; use an anonymised mirror for code.
