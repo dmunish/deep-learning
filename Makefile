@@ -2,7 +2,7 @@ PYTHON ?= python
 DATA_DIR ?= data
 RESULTS_DIR ?= results
 
-.PHONY: v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
+.PHONY: v2-mechanism v2-cpu-baselines v2-test v2-benchmark v2-mock v2-datasheet v2-diagnostics crc test verify-data sets splits matched-pairs baselines eval common-support figures clean
 
 test:
 	$(PYTHON) -m pytest tests/
@@ -50,3 +50,9 @@ v2-diagnostics:
 	$(PYTHON) -m src.v2.diagnostics.phase1 artifacts
 	$(PYTHON) -m src.v2.diagnostics.phase1 paired-probe
 	$(PYTHON) -m src.v2.diagnostics.phase1 dual-polarity
+
+v2-mechanism:
+	$(PYTHON) -m src.v2.mechanism --seeds 8
+
+v2-cpu-baselines:
+	$(PYTHON) -m src.v2.baselines_cpu --bench $(DATA_DIR)/benchmark_v2

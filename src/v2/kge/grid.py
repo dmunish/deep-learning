@@ -85,6 +85,9 @@ def _dedupe(cells: list[Cell]) -> list[Cell]:
 # ----------------------------------------------------------------------------- running
 
 
+SHORTCUT_KEYS = ("sc_matched_degree", "sc_matched_n_contra", "sc_matched_n_ind", "sc_gap_degree", "sc_gap_n_contra", "sc_gap_n_ind", "sc_within_drug")
+
+
 def _flat(res: Mapping[str, Any], name: str, seed: int, part: str = "test") -> dict[str, Any]:
     m = res["metrics"][part]
     cfg = res["config"]
@@ -95,7 +98,8 @@ def _flat(res: Mapping[str, Any], name: str, seed: int, part: str = "test") -> d
         "lambda_contra": cfg["lambda_contra"], "partition": part, "best_epoch": res["best"]["epoch"],
         "epochs_run": res["epochs_run"], "seconds": round(res["seconds"], 1),
         **{k: m.get(k) for k in ("hits_at_10", "mrr", "polarity_auroc", "matched_pair_acc", "harm_at_10",
-                                  "ordinal_harm_penalty_at_10", "disease_coverage", "drug_coverage")},
+                                  "ordinal_harm_penalty_at_10", "disease_coverage", "drug_coverage",
+                                  *SHORTCUT_KEYS)},
     }
 
 
@@ -155,12 +159,14 @@ def run_grid(
 ) -> list[dict[str, Any]]:
     graph = load_graph(bench_dir, split_name)
     out_dir = Path(out_dir)
-    rows = []
+    rows, cal_rows = [], []
     for name, cfg in cells:
         for seed in seeds:
             res = run_cell(graph, name, replace(cfg, seed=seed), out_dir, log=log)
             rows.append(_flat(res, name, seed))
+            cal_rows.append(_flat(res, name, seed, part="cal"))
     write_table(rows, out_dir / "grid_results.csv")
+    write_table(cal_rows, out_dir / "grid_results_cal.csv")  # model selection uses cal, never test
     return rows
 
 
@@ -205,7 +211,7 @@ def promote(stage1_dir: Path | str, k: int = 4) -> list[str]:
     return ordered[: max(k, len(chosen))]
 
 
-def aggregate_seeds(rows: Sequence[Mapping[str, Any]], metrics: Sequence[str] = ("hits_at_10", "polarity_auroc", "matched_pair_acc", "harm_at_10")) -> list[dict[str, Any]]:
+def aggregate_seeds(rows: Sequence[Mapping[str, Any]], metrics: Sequence[str] = ("hits_at_10", "polarity_auroc", "matched_pair_acc", "harm_at_10", *SHORTCUT_KEYS)) -> list[dict[str, Any]]:
     """Across-seed mean +/- SD per cell (training randomness only; no bootstrap over seeds)."""
     by: dict[str, dict[int, Mapping[str, Any]]] = {}
     for r in rows:

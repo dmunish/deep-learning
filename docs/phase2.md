@@ -17,6 +17,12 @@ No GPU job has been run. Decisions: DEC-017..DEC-020 in [decisions.md](decisions
 | `diagnostics/phase1.py` | Track 0 (artifact check, degree AUROC, paired probe, dual polarity, sign gap) |
 | `reporting.py` | figures and tables |
 
+See [gpu_runbook.md](gpu_runbook.md) for the ordered GPU/Colab/Modal steps and the decision gate.
+
+Added after the first pass: `mechanism.py` (synthetic polarity-blindness sweep), `eval/shortcut.py` (matched and within-drug polarity),
+`eval/cli.py` (score any predictions file), `decision_gate.py`, `prospective.py` (temporal test), `baselines_cpu.py` (priors + GBDT on the real benchmark),
+`twotower.py` CLI, and the draft in `paper_v2/`.
+
 ## CPU commands (done or runnable now)
 ```
 make v2-test        # tests/v2
@@ -24,6 +30,8 @@ make v2-mock        # synthetic benchmark
 make v2-benchmark   # real Benchmark v2 from data/ (1-2 min CPU)
 make v2-datasheet
 make v2-diagnostics
+make v2-mechanism      # synthetic sweep, ~2.5 min
+make v2-cpu-baselines  # priors + GBDT on data/benchmark_v2, ~10 min
 ```
 
 ## Tasks for you (not run here)

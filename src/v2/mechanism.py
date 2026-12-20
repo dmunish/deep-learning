@@ -32,6 +32,7 @@ import numpy as np
 import torch
 
 from src.v2.eval.harness import auroc
+from src.v2.eval.shortcut import stratified_auroc
 
 ARMS = ("ind_vs_unknown", "joint_contra", "decoupled", "degree_prior")
 
@@ -98,29 +99,6 @@ class _MLPHead(torch.nn.Module):
     def forward(self, d, j):
         e, h = self.e(d), self.h(j)
         return self.mlp(torch.cat([e, h, e * h], -1)).squeeze(-1) + self.b(d).squeeze(-1)
-
-
-def stratified_auroc(s_pos, s_neg, key_pos, key_neg, bins=10, min_n=3):
-    """AUROC computed inside quantile bins of ``key`` and pooled with pair-count weights.
-
-    Matching on ``key`` removes any signal the key (e.g. drug degree) carries: a score that is
-    a monotone function of the key alone lands at ~0.5. Returns None if no bin has both classes.
-    """
-    key = np.r_[key_pos, key_neg]
-    edges = np.unique(np.quantile(key, np.linspace(0, 1, bins + 1)))
-    if len(edges) < 3:
-        return None
-    bp = np.clip(np.searchsorted(edges, key_pos, side="right") - 1, 0, len(edges) - 2)
-    bn = np.clip(np.searchsorted(edges, key_neg, side="right") - 1, 0, len(edges) - 2)
-    num = den = 0.0
-    for b in range(len(edges) - 1):
-        p, n = s_pos[bp == b], s_neg[bn == b]
-        if len(p) < min_n or len(n) < min_n:
-            continue
-        a = auroc(p, n)
-        num += a * len(p) * len(n)
-        den += len(p) * len(n)
-    return None if den == 0 else float(num / den)
 
 
 def _bce(logits, target, weight=None):

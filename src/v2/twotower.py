@@ -155,6 +155,9 @@ class TwoTowerTrainer:
         self.opt = torch.optim.Adam(self.model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
         self.gen = torch.Generator().manual_seed(cfg.seed)
         self.ev = {p: H.make_eval_set(self.labels, self.matched, split_name, p) for p in ("val", "cal", "test")}
+        from src.v2.eval.shortcut import covariates_from_bench
+
+        self.cov = covariates_from_bench(bench, split_name, contra_tiers)
         self.history: list[dict[str, Any]] = []
         self.best = {"score": -math.inf, "epoch": 0}
         self.bad = 0
@@ -293,7 +296,7 @@ class TwoTowerTrainer:
             self.model.load_state_dict(torch.load(self.ckpt_dir / "best.pt"))
         scores = {p: self.score(self.ev[p]) for p in ("val", "cal", "test")}
         thr = H.fit_thresholds(scores["cal"], self.ev["cal"]) if self.ev["cal"].diseases else {}
-        metrics = {p: {k: v for k, v in H.evaluate(scores[p], self.ev[p], thresholds=thr).items() if k != "per_disease"}
+        metrics = {p: {k: v for k, v in H.evaluate(scores[p], self.ev[p], thresholds=thr, covariates=self.cov).items() if k != "per_disease"}
                    for p in scores}
         return {"config": asdict(self.cfg), "history": self.history, "best": self.best, "metrics": metrics,
                 "scores": scores, "seconds": time.time() - t0, "epochs_run": self.epoch}
@@ -302,7 +305,9 @@ class TwoTowerTrainer:
 # ----------------------------------------------------------------------------- non-DL tabular check
 
 
-def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, contra_as_negative: bool = False) -> dict[str, Any]:
+def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, contra_as_negative: bool = False,
+                   parts: tuple[str, ...] = ("val", "cal", "test"), max_diseases: int | None = None,
+                   max_pool: int | None = None) -> dict[str, Any]:
     """Gradient-boosted trees on pair-structure features. **Non-DL** sanity check, never a headline row.
 
     Features per (drug, disease): drug #targets, disease #genes, #shared genes, #shared inhibited /
@@ -347,13 +352,82 @@ def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, con
     y = np.array([1] * len(pos) + [0] * (len(neg) + len(explicit)))
     clf = HistGradientBoostingClassifier(max_iter=100, random_state=seed).fit(X, y)
 
+    from src.v2.eval.shortcut import covariates_from_bench
+
+    cov = covariates_from_bench(bench, split_name)
     out: dict[str, Any] = {"model": "gbdt_non_dl_sanity_check", "split": split_name, "contra_as_negative": contra_as_negative}
-    for part in ("val", "cal", "test"):
+    out["subsample"] = {"max_diseases": max_diseases, "max_pool": max_pool}
+    for part in parts:
         ev = H.make_eval_set(labels, matched, split_name, part)
         pool = sorted(ev.pool)
+        if max_diseases is not None and len(ev.diseases) > max_diseases:
+            ev.diseases = sorted(rng.choice(ev.diseases, size=max_diseases, replace=False).tolist())
+        if max_pool is not None and len(pool) > max_pool:
+            must = {d for s in ev.diseases for d in (*ev.benefit[s], *ev.harm[s])} & set(pool)
+            rest = sorted(set(pool) - must)
+            keep = rng.choice(rest, size=max(0, max_pool - len(must)), replace=False).tolist() if rest else []
+            pool = sorted(must | set(keep))
+            ev.pool = set(pool)
         scores = {}
         for s in ev.diseases:
             Xp = np.array([feat(d, s) for d in pool], dtype=np.float32)
             scores[s] = dict(zip(pool, clf.predict_proba(Xp)[:, 1].tolist()))
-        out[part] = {k: v for k, v in H.evaluate(scores, ev).items() if k != "per_disease"}
+        out[part] = {k: v for k, v in H.evaluate(scores, ev, covariates=cov).items() if k != "per_disease"}
     return out
+
+
+def main(argv=None) -> int:
+    """CLI. ``train`` is the GPU task (also runs on CPU for tiny benchmarks); ``gbdt`` is CPU.
+
+        python -m src.v2.twotower train --bench data/benchmark_v2 --split cold_drug_tanimoto \
+            --variant decoupled --device cuda --seeds 42 43 44 --out results/twotower
+    """
+    import argparse
+
+    from src.eval.validate_predictions import write_predictions_jsonl
+
+    ap = argparse.ArgumentParser(description=main.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["train", "gbdt"])
+    ap.add_argument("--bench", default="data/benchmark_v2")
+    ap.add_argument("--split", default="cold_drug_tanimoto")
+    ap.add_argument("--variant", choices=["ind_only", "joint_contra", "decoupled"], default="decoupled",
+                    help="ind_only: IND vs unknown; joint_contra: contraindications also IND negatives; "
+                         "decoupled: separate IND and CONTRA heads, score = IND - CONTRA")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[42])
+    ap.add_argument("--epochs", type=int, default=40)
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--out", default="results/twotower")
+    ap.add_argument("--max-steps", type=int, default=None)
+    a = ap.parse_args(argv)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if a.cmd == "gbdt":
+        for flag in (False, True):
+            res = gbdt_baseline(a.bench, a.split, contra_as_negative=flag)
+            name = f"gbdt_{'contra_neg' if flag else 'ind_only'}_{a.split}"
+            (out / f"{name}.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
+            print(name, {k: res["test"].get(k) for k in ("hits_at_10", "polarity_auroc", "sc_matched_degree", "sc_within_drug")})
+        return 0
+    variants = {"ind_only": dict(contra_as_ind_negative=0.0, head="ind"),
+                "joint_contra": dict(contra_as_ind_negative=1.0, head="ind"),
+                "decoupled": dict(contra_as_ind_negative=0.0, head="diff")}[a.variant]
+    for seed in a.seeds:
+        cfg = TwoTowerConfig(epochs=a.epochs, seed=seed, device=a.device, max_steps_per_epoch=a.max_steps, **variants)
+        cell = out / f"{a.variant}_{a.split}_s{seed}"
+        if (cell / "result.json").exists():
+            print("[skip]", cell.name)
+            continue
+        tr = TwoTowerTrainer(a.bench, a.split, cfg, cell / "ckpt")
+        res = tr.fit(resume=True, on_epoch=lambda r: print({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()}))
+        for part in ("cal", "test"):
+            write_predictions_jsonl(
+                ({"disease_id": d, "drug_id": u, "score": s, "model_name": cell.name, "split_id": f"{a.split}_{part}"}
+                 for d, row in res["scores"][part].items() for u, s in row.items()), cell / f"preds_{part}.jsonl")
+        slim = {k: v for k, v in res.items() if k != "scores"}
+        (cell / "result.json").write_text(json.dumps(slim, indent=1, default=float), encoding="utf-8")
+        print(cell.name, {k: res["metrics"]["test"].get(k) for k in ("hits_at_10", "polarity_auroc", "sc_matched_degree", "sc_within_drug")})
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

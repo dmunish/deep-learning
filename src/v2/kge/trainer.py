@@ -139,6 +139,9 @@ class Trainer:
             contra_pairs=contra_pairs, n_ind=len(self.ind), n_neg=cfg.n_neg, cfg=cfg.neg, seed=cfg.seed,
         )
         self.ev = {p: H.make_eval_set(graph.labels, graph.matched, graph.split_name, p) for p in ("val", "cal", "test")}
+        from src.v2.eval.shortcut import covariates_from_graph
+
+        self.cov = covariates_from_graph(graph)
         self.history: list[dict[str, Any]] = []
         self.pareto: list[dict[str, float]] = []
         self.best = {"score": -math.inf, "epoch": -1}
@@ -347,7 +350,7 @@ class Trainer:
             sc = {p: score_partition(self.model, self.graph, self.ev[p], head, device=self.cfg.device)
                   for p in ("cal", "test")}
             thr = H.fit_thresholds(sc["cal"], self.ev["cal"]) if self.ev["cal"].diseases else {}
-            out[head] = {p: {k: v for k, v in H.evaluate(sc[p], self.ev[p], thresholds=thr, seed=self.cfg.seed).items()
+            out[head] = {p: {k: v for k, v in H.evaluate(sc[p], self.ev[p], thresholds=thr, seed=self.cfg.seed, covariates=self.cov).items()
                              if k != "per_disease"} for p in sc}
         return out
 
@@ -359,7 +362,7 @@ class Trainer:
         scores = {p: score_partition(self.model, self.graph, self.ev[p], self.cfg.head, device=self.cfg.device)
                   for p in ("val", "cal", "test")}
         thr = H.fit_thresholds(scores["cal"], self.ev["cal"]) if self.ev["cal"].diseases else {}
-        metrics = {p: H.evaluate(scores[p], self.ev[p], thresholds=thr, seed=self.cfg.seed) for p in scores}
+        metrics = {p: H.evaluate(scores[p], self.ev[p], thresholds=thr, seed=self.cfg.seed, covariates=self.cov) for p in scores}
         return {"config": self.cfg.to_dict(), "history": self.history, "best": self.best,
                 "pareto": self.pareto, "metrics": metrics, "thresholds": thr, "scores": scores,
                 "epochs_run": self.epoch, "seconds": seconds,

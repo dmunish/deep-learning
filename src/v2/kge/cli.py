@@ -95,7 +95,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         rows = list(csv.DictReader((out / "grid_results.csv").open(encoding="utf-8")))
         for r in rows:
-            for k in ("hits_at_10", "polarity_auroc", "matched_pair_acc", "harm_at_10"):
+            for k in ("hits_at_10", "polarity_auroc", "matched_pair_acc", "harm_at_10", *grid.SHORTCUT_KEYS):
                 r[k] = float(r[k]) if r.get(k) not in (None, "") else None
         grid.write_table(grid.aggregate_seeds(rows), out / "grid_seed_summary.csv")
         return 0

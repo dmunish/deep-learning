@@ -287,13 +287,21 @@ def evaluate(
     *,
     thresholds: Mapping[str, float] | None = None,
     seed: int = 42,
+    covariates: Mapping[str, Mapping[str, float]] | None = None,
 ) -> dict[str, Any]:
-    """All headline metrics for one model on one (split, partition)."""
+    """All headline metrics for one model on one (split, partition).
+
+    With ``covariates`` (see ``eval.shortcut``) the shortcut-robust polarity metrics are added as ``sc_*`` keys.
+    """
     pdm = per_disease_metrics(scores, ev, seed=seed)
     res: dict[str, Any] = {**macro(pdm), **coverage(scores, ev)}
     res["n_pairs"] = ev.n_pairs
     res["tiers"] = tier_metrics(scores, ev, thresholds or {})
     res["per_disease"] = pdm
+    if covariates is not None:
+        from src.v2.eval.shortcut import shortcut_metrics
+
+        res.update(shortcut_metrics(scores, ev, covariates))
     return res
 
 
