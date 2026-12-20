@@ -1,0 +1,99 @@
+{
+ "split": "cold_drug_tanimoto",
+ "flagged_drugs": {
+  "withdrawn": 92,
+  "warning_boxed": 59
+ },
+ "delta_pairs_all": 6530,
+ "delta_pairs_used": 6530,
+ "n_queries": 38670,
+ "n_diseases": 1235,
+ "kind": "twotower",
+ "results": {
+  "ind_only_cold_drug_tanimoto_s42": {
+   "n_queries": 38670,
+   "n_scored": 38670,
+   "n_future": 6463,
+   "n_control": 32207,
+   "harm_auroc": 0.5887276781022743,
+   "harm_auroc_matched": 0.5867943289051725,
+   "paired_acc": 0.5992254066615027,
+   "future_percentile": 0.41633641004585703,
+   "cluster_bootstrap": {
+    "n_drugs": 51,
+    "ci95": [
+     0.5243493853789104,
+     0.6454854597094272
+    ]
+   }
+  },
+  "joint_contra_cold_drug_tanimoto_s42": {
+   "n_queries": 38670,
+   "n_scored": 38670,
+   "n_future": 6463,
+   "n_control": 32207,
+   "harm_auroc": 0.5859213546772841,
+   "harm_auroc_matched": 0.5843807883412606,
+   "paired_acc": 0.5968938807126258,
+   "future_percentile": 0.4187786871959044,
+   "cluster_bootstrap": {
+    "n_drugs": 51,
+    "ci95": [
+     0.5315055958352433,
+     0.6321978129249604
+    ]
+   }
+  },
+  "decoupled_cold_drug_tanimoto_s42": {
+   "n_queries": 38670,
+   "n_scored": 38670,
+   "n_future": 6463,
+   "n_control": 32207,
+   "harm_auroc": 0.6080428681592285,
+   "harm_auroc_matched": 0.6031601397161038,
+   "paired_acc": 0.6601316808675445,
+   "future_percentile": 0.37400154539385516,
+   "cluster_bootstrap": {
+    "n_drugs": 51,
+    "ci95": [
+     0.5348136469670702,
+     0.6812545024067465
+    ]
+   }
+  },
+  "degree_prior": {
+   "n_queries": 38670,
+   "n_scored": 38670,
+   "n_future": 6463,
+   "n_control": 32207,
+   "harm_auroc": 0.48062277169317286,
+   "harm_auroc_matched": 0.4936744558602771,
+   "paired_acc": 0.42282468370772014,
+   "future_percentile": 0.5283677814749436,
+   "cluster_bootstrap": {
+    "n_drugs": 51,
+    "ci95": [
+     0.44675185627346664,
+     0.4964736824094835
+    ]
+   }
+  },
+  "contra_count_prior": {
+   "n_queries": 38670,
+   "n_scored": 38670,
+   "n_future": 6463,
+   "n_control": 32207,
+   "harm_auroc": 0.4916704059282769,
+   "harm_auroc_matched": 0.48587219423969613,
+   "paired_acc": 0.49347792408985286,
+   "future_percentile": 0.506465741531363,
+   "cluster_bootstrap": {
+    "n_drugs": 51,
+    "ci95": [
+     0.431954079560822,
+     0.5772788154511792
+    ]
+   }
+  }
+ }
+}

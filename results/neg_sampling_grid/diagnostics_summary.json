@@ -1,0 +1,38 @@
+{
+  "contra_global_static_a0.50_s42": {
+    "split": "cold_drug_tanimoto",
+    "model": "rotate",
+    "head": "ind",
+    "spearman_all": -0.8638840900739165,
+    "spearman_drugs": -0.8126201828479371,
+    "relation_angle": 1.8464336395263672,
+    "head_correlation": 0.520125098976969
+  },
+  "proposed_a0.50_lc0.5_s42": {
+    "split": "cold_drug_tanimoto",
+    "model": "rotate",
+    "head": "ind",
+    "spearman_all": -0.8575689819417391,
+    "spearman_drugs": -0.6318674435716517,
+    "relation_angle": 1.8432259559631348,
+    "head_correlation": 0.6781194609160844
+  },
+  "heads_rotate_warm_s42": {
+    "split": "warm",
+    "model": "rotate",
+    "head": "ind",
+    "spearman_all": -0.8631428165844164,
+    "spearman_drugs": -0.7121289507453834,
+    "relation_angle": 1.5560659170150757,
+    "head_correlation": 0.8281862251445965
+  },
+  "heads_complex_warm_s42": {
+    "split": "warm",
+    "model": "complex",
+    "head": "ind",
+    "spearman_all": 0.3072837205316879,
+    "spearman_drugs": 0.2601334351310168,
+    "relation_angle": 1.4054000798445472,
+    "head_correlation": 0.5513139235779244
+  }
+}
