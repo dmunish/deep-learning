@@ -1,0 +1,64 @@
+{
+ "name": "txgnn_reference",
+ "split": "cold_drug_tanimoto",
+ "partition": "test",
+ "polarity_auroc": 0.7582465672348703,
+ "hits_at_10": 0.30515701017249003,
+ "mrr": 0.17864510905635914,
+ "harm_at_10": 0.052941176470588235,
+ "ordinal_harm_penalty_at_10": 0.0411764705882353,
+ "matched_pair_acc": 0.7870967741935483,
+ "disease_coverage": 0.11140819964349376,
+ "drug_coverage": 0.09362435381964389,
+ "n_diseases": 1122,
+ "n_pairs": 5778,
+ "tiers": {
+  "per_tier": {
+   "contraindication_abs": {
+    "auprc": 0.7146714050456355,
+    "n_benefit": 230,
+    "n_harm": 326
+   },
+   "withdrawn": {
+    "auprc": 0.6999641813705325,
+    "n_benefit": 230,
+    "n_harm": 349
+   },
+   "warning_boxed": {
+    "auprc": 0.5221529378430266,
+    "n_benefit": 230,
+    "n_harm": 692
+   }
+  },
+  "macro_f1": null,
+  "macro_auprc": 0.6455961747530649
+ },
+ "sc_polarity": 0.7582465672348703,
+ "sc_matched_degree": 0.7477917603261445,
+ "sc_gap_degree": 0.0104548069087258,
+ "sc_matched_n_contra": null,
+ "sc_gap_n_contra": null,
+ "sc_matched_n_ind": null,
+ "sc_gap_n_ind": null,
+ "sc_within_drug": 0.5671343537414967,
+ "sc_n_within_drug": 28,
+ "matched_pair_breakdown": {
+  "degree_bin": {
+   "low": 0.6,
+   "mid": 0.6666666666666666,
+   "high": 0.9333333333333333
+  },
+  "is_reachable_but_invalid": {
+   "False": 0.7741935483870968,
+   "True": 0.6923076923076923
+  },
+  "is_rare_disease": {
+   "False": 0.75
+  },
+  "harm_tier": {
+   "warning_boxed": 0.8888888888888888,
+   "withdrawn": 0.7058823529411765,
+   "contraindication_abs": 0.7222222222222222
+  }
+ }
+}
