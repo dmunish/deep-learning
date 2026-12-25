@@ -8,6 +8,8 @@ Phase 1 (`M0`-`M18`, OptimusKG v3.2 audit) is finished and archived: see git his
 > **Status legend:** `DONE` (code, tests and real-data run exist) · `CPU_DONE` (real-data CPU part done, GPU part open) · `CODE_READY` (code and unit tests exist, never run on real data or GPU) · `NOT_STARTED` · `BLOCKED` · `EXTERNAL` (needs a person or data outside this repo).
 > Owners follow the plan: `T1` DL training (Colab Pro), `T2` data, `T3` eval/LLM/systems (free Colab + Modal), `[ANY]` shared.
 
+> **Scope (DEC-029, 2026-12-21):** remaining work uses frozen v2.0 with OptimusKG labels only. SIDEKICK, SIDER, DrugCentral labels, ATC, ChEMBL withdrawn and v2.1 are deferred (not required for the course presentation). M1.1 external tiers: `DEFERRED`.
+
 ## 1. Gates
 
 | Gate | Needs | Status |
@@ -31,7 +33,7 @@ Phase 1 (`M0`-`M18`, OptimusKG v3.2 audit) is finished and archived: see git his
 ### Track 1: Benchmark v2 (T2)
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| M1.1 | Safety tiers from SIDEKICK, DrugCentral, WITHDRAWN | `CPU_DONE` (partial) | DrugCentral, SIDER, KEGG, Open Targets ingested. Fetchers for SIDEKICK (Zenodo TTL) and WITHDRAWN (ChEMBL `drug_warning`) exist (`make v2-external-extra`) but are **v2.1 only** (DEC-028, `make v2-benchmark-v21`, optional); ATC comes from the DrugCentral step. Until they run, state the gap in the datasheet. |
+| M1.1 | Safety tiers from SIDEKICK, DrugCentral, WITHDRAWN | `DEFERRED` (DEC-029) | DrugCentral, SIDER, KEGG, Open Targets ingested. Fetchers for SIDEKICK (Zenodo TTL) and WITHDRAWN (ChEMBL `drug_warning`) exist (`make v2-external-extra`) but are **v2.1 only** (DEC-028, `make v2-benchmark-v21`, optional); ATC comes from the DrugCentral step. Until they run, state the gap in the datasheet. |
 | M1.2 | Decoupled split columns | `CPU_DONE` | Five splits built. UMAP split needs `umap-learn` and ATC split needs `atc.csv` for the true versions (see `docs/phase2.md`). |
 | M1.3 | Leakage pytest suite | `DONE` | `src/v2/benchmark/leakage.py`, `tests/v2/test_benchmark.py`. |
 | M1.4 | Caliper-matched pairs | `CPU_DONE` | `matching.py`. |

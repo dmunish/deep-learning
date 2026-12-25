@@ -73,6 +73,18 @@ _Warm-split polarity is a shortcut._ A prior that never looks at the disease and
 _Backbones_: RotatE and ComplEx (pure PyTorch). _Negative-sampling grid_: uniform; contraindication-mixed with fraction $alpha$, static or dynamic, applied globally or inside the indication stream only; degree-based and PU-style negatives. _Decoupled curriculum loss_: $L = L_"BG" + lambda_"IND" L_"IND" + lambda_"CONTRA" L_"CONTRA"$ with a curriculum on $alpha(t)$ inside $L_"IND"$ only, so the large background stream cannot drown the label streams. _Inductive two-tower_: fingerprint plus signed target-action tower for drugs, gene tower for diseases, IND and CONTRA heads. The promotion rule and the gate that decides whether the curriculum loss is a method contribution are fixed in code before results exist: it must beat joint negatives by 0.01 on within-drug polarity without lowering degree-matched polarity (or cut Harm\@10 by 0.01), keep Hits\@10 within 0.02 and win in two of three seeds; selection uses the calibration partition only.
 
 = Results on the deep models
+_Does the Phase 1 harm-aware result replicate?_ Phase 1 found that training with known contraindications as hard negatives raised polarity AUROC from 0.441 to 0.686 but collapsed Hits\@10 from 0.061 to 0.001 (one seed, 20 epochs, a different split and benchmark). The grid contains the closest controlled equivalent: RotatE on the cold-drug (Tanimoto) split of the frozen v2.0 build, with 50% of the negatives drawn from known contraindications and applied to every batch (`anchor_global_a0.50`), against uniform negatives.
+
+#figure(table(columns: 7, align: center,
+  [run], [benchmark / seeds], [Hits\@10], [polarity], [matched: degree], [within-drug], [Harm\@10],
+  [Phase 1, plain], [v1 / 1], [0.061], [0.441], [n/a], [n/a], [0.081],
+  [Phase 1, harm-aware], [v1 / 1], [0.001], [0.686], [n/a], [n/a], [0.001],
+  [uniform negatives], [v2.0 / 1], [0.060], [0.512], [0.617], [0.608], [0.093],
+  [50% contraindication negatives, global], [v2.0 / 3], [0.061±0.004], [0.514±0.006], [0.603±0.018], [0.796±0.023], [0.071±0.005]),
+  caption: [Phase 1 versus the v2.0 equivalent. Phase 1 rows: `results/master_table.md` (Tier 1, test, 20 epochs). v2.0 rows: `results/neg_sampling_grid/stage1` (uniform, one seed) and `stage2` (mean±sd over 3 seeds); dim 128, 15 epochs. The two benchmarks differ (splits, matching, training budget), so this is a replication check, not a like-for-like comparison. Phase 1 had no matched or within-drug metrics.])
+
+Neither Phase 1 effect appears on v2.0: polarity moves from 0.512 to 0.514 and Hits\@10 does not collapse. Two points keep this from being a clean refutation. The within-drug score rises from 0.608 to 0.796, the one strict control that moves (the uniform run is a single seed, so its spread is unknown), so contraindication negatives may teach something drug-specific that the overall metric hides. And the runs are short (most cells were still improving at epoch 15), so a larger gain after longer training cannot be ruled out.
+
 #todo[Table: grid cells x {Hits\@10, polarity, matched polarity, within-drug, Harm\@10}, 3 seeds, cold-drug split, from results/neg_sampling_grid, plus the decision-gate verdict.]
 #todo[Two-tower variants on cold splits; heads ablation; diagnostics (norm vs degree, score vs contraindication count, polarity drift).]
 #todo[TxGNN reference row via src.v2.eval.cli, with the PrimeKG leakage caveat.]

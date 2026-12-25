@@ -2,6 +2,8 @@
 
 *Last synced: 2026-12-20, branch `phase-2`, commit `5d85d9a`. Phase 1 blockers (Tier 2 cutoff, `DEC-006/009/010/013/014/015`, Gate 2 freeze of v1 sets) are resolved and archived in `docs/decisions.md` and git history.*
 
+> **Scope (DEC-029):** OptimusKG-only labels on frozen v2.0; external tiers, ATC and v2.1 deferred. The SIDEKICK/WITHDRAWN and ATC rows below are therefore not blockers.
+
 ## 1. Active blockers and critical path
 
 | Blocker | Impact | Owner | Resolution |
