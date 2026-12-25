@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-25. done 7, todo 24, blocked 1.
+Updated 2026-12-25. done 8, todo 24, blocked 1.
 
 ## Gates
 
@@ -35,6 +35,7 @@ Updated 2026-12-25. done 7, todo 24, blocked 1.
 | E5 | Pin the environment (locked requirements) and document setup | any | TODO | 1 | cpu | E3 |
 | E6 | Stamp every result file with the release manifest hash, and fail tests when it is missing | any | TODO | 2 | cpu | E3 |
 | E7 | Retire the old branches; open the PR that replaces main with this tree | any | TODO | 1 | cpu | E4 |
+| E8 | Host the subgraph with the release (hub publish and pull --subgraph, hash-checked) so the pipeline does not depend on Harvard Dataverse | any | DONE | 0 | cpu |  |
 
 ## Data
 

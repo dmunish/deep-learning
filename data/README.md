@@ -17,6 +17,7 @@ Pick one; both end with the same files, verified against the committed manifest.
 
 ```
 python -m polarity.data.hub pull                       # download the hosted copy (needs `gh auth login`)
+python -m polarity.data.hub pull --subgraph            # ...and the subgraph it was built from (113 MB), to rebuild or extend it
 # or build it yourself:
 python -m polarity.data.hub subgraph                   # OptimusKG -> processed/subgraph
 python -m polarity.data.hub fetch all                  # only the sources enabled in config/benchmark.yaml are used
@@ -32,6 +33,10 @@ python -m polarity.data.hub verify
   `config/project.yaml`, and build a new release.
 * **Results are keyed by release.** Outputs go to `results/<release>/`, so a number can never be mistaken for one
   computed on another build.
+* **The subgraph is hosted too.** Its upstream (Harvard Dataverse) can be offline for weeks, so `publish` uploads the
+  subgraph next to the release and `pull --subgraph` fetches it. Expected hashes come from the release manifest
+  (`inputs`) or, for older releases, from `config/sources.lock.json`; a download that does not match is discarded and
+  never replaces a good local copy, and a local subgraph that differs from what the release recorded is never uploaded.
 * **Licences.** SIDER is non-commercial share-alike, DrugCentral is share-alike, KEGG is academic-only (see
   `config/sources.yaml`). The hub never uploads raw sources; `publish` uploads derived release files only, and only
   with `--yes`. Keep the repository private until the licences are checked.

@@ -20,6 +20,7 @@ tasks:
   - {id: "E5", track: "Engineering", title: "Pin the environment (locked requirements) and document setup", status: "todo", owner: "any", est_h: 1, deps: [E3]}
   - {id: "E6", track: "Engineering", title: "Stamp every result file with the release manifest hash, and fail tests when it is missing", status: "todo", owner: "any", est_h: 2, deps: [E3]}
   - {id: "E7", track: "Engineering", title: "Retire the old branches; open the PR that replaces main with this tree", status: "todo", owner: "any", est_h: 1, deps: [E4]}
+  - {id: "E8", track: "Engineering", title: "Host the subgraph with the release (hub publish and pull --subgraph, hash-checked) so the pipeline does not depend on Harvard Dataverse", status: "done", owner: "any", est_h: 0, evidence: [polarity/data/hub.py, tests/test_hub.py]}
 
   # ------------------------------------------------------------------ data
   - {id: "D1", track: "Data", title: "Check the subgraph input against the build rules and pin its hashes (the OptimusKG download is blocked, see D8)", status: "done", owner: "T2", est_h: 1, compute: "cpu", evidence: [results/pilot/subgraph_check.json, polarity/data/subgraph.py, tests/test_subgraph.py], notes: "pilot subgraph passes all five rule checks; hashes recorded in config/sources.lock.json"}

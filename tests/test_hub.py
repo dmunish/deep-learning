@@ -1,5 +1,6 @@
 import json
 import tarfile
+import types
 
 import polars as pl
 import pytest
@@ -91,3 +92,104 @@ def test_status_reports_release_and_sources(data_root):
     s = hub.status()
     assert s["active_release"] == "t1" and s["releases"]["t1"]["verifies"] and s["subgraph_present"] is False
     json.dumps(s)
+
+
+# ----------------------------------------------------------------------------- hosted subgraph
+
+
+def _release_with_subgraph():
+    raw = make_mock_raw(0)
+    sub = paths.subgraph_dir()
+    sub.mkdir(parents=True)
+    raw.nodes.write_parquet(sub / "nodes.parquet")
+    raw.edges.write_parquet(sub / "edges.parquet")
+    return hub.build_release()
+
+
+def test_expected_hashes_come_from_manifest_then_lock_and_are_required(data_root):
+    m = _release_with_subgraph()
+    assert hub.expected_subgraph_hashes() == {"nodes.parquet": m["inputs"]["nodes.parquet"], "edges.parquet": m["inputs"]["edges.parquet"]}
+    assert all(hub.subgraph_matches().values())
+    # a release without recorded inputs (built before that field existed) falls back to the committed lock
+    manifest = paths.release_dir() / "manifest.json"
+    doc = json.loads(manifest.read_text(encoding="utf-8"))
+    del doc["inputs"]
+    manifest.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(SystemExit, match="no recorded hash"):
+        hub.expected_subgraph_hashes()
+    hub.lock_sources()
+    assert hub.expected_subgraph_hashes()["nodes.parquet"] == m["inputs"]["nodes.parquet"]
+    assert hub.expected_subgraph_hashes(strict=False) == hub.expected_subgraph_hashes()
+
+
+def test_subgraph_round_trip_restores_the_files(data_root):
+    _release_with_subgraph()
+    archive = hub.package_subgraph()
+    sub = paths.subgraph_dir()
+    before = {f: (sub / f).read_bytes() for f in hub.SUBGRAPH_FILES}
+    for f in hub.SUBGRAPH_FILES:
+        (sub / f).unlink()
+    assert all(hub.unpack_subgraph(archive).values())
+    assert {f: (sub / f).read_bytes() for f in hub.SUBGRAPH_FILES} == before
+    assert [p.name for p in sub.iterdir() if p.name.startswith(".incoming")] == []  # scratch folder is gone
+
+
+def test_bad_download_never_replaces_a_good_local_subgraph(data_root, tmp_path):
+    _release_with_subgraph()
+    sub = paths.subgraph_dir()
+    good = {f: (sub / f).read_bytes() for f in hub.SUBGRAPH_FILES}
+    forged = tmp_path / "forged.tar.gz"
+    other = tmp_path / "other"
+    other.mkdir()
+    for f in hub.SUBGRAPH_FILES:
+        (other / f).write_bytes(b"not the subgraph")
+    with tarfile.open(forged, "w:gz") as tar:
+        for f in hub.SUBGRAPH_FILES:
+            tar.add(other / f, arcname=f)
+    res = hub.unpack_subgraph(forged)
+    assert not any(res.values())
+    assert {f: (sub / f).read_bytes() for f in hub.SUBGRAPH_FILES} == good
+
+
+def test_archive_with_unexpected_entries_is_rejected(data_root, tmp_path):
+    _release_with_subgraph()
+    evil = tmp_path / "evil.tar.gz"
+    (tmp_path / "x.txt").write_text("x")
+    with tarfile.open(evil, "w:gz") as tar:
+        tar.add(tmp_path / "x.txt", arcname="../escape.txt")
+    with pytest.raises(SystemExit, match="unexpected entries"):
+        hub.unpack_subgraph(evil)
+
+
+def test_local_subgraph_that_differs_from_the_release_is_not_packaged(data_root):
+    _release_with_subgraph()
+    (paths.subgraph_dir() / "nodes.parquet").write_bytes(b"edited after the release was built")
+    with pytest.raises(SystemExit, match="does not match"):
+        hub.package_subgraph()
+    assert hub.status()["subgraph_matches_recorded_hashes"] is False
+
+
+def test_publish_uploads_release_and_subgraph_only_with_yes(data_root, monkeypatch):
+    _release_with_subgraph()
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        return types.SimpleNamespace(returncode=1 if cmd[:3] == ["gh", "release", "view"] else 0)
+
+    monkeypatch.setattr(hub.subprocess, "run", fake_run)
+    with pytest.raises(SystemExit, match="re-run with --yes"):
+        hub.publish_release()
+    assert calls == []  # nothing is contacted without --yes
+    assets = hub.publish_release(yes=True)
+    assert [a.name for a in assets] == ["release-t1.tar.gz", "subgraph-t1.tar.gz"]
+    upload = next(c for c in calls if c[:3] == ["gh", "release", "upload"])
+    assert upload[3] == "data-t1" and upload[4].endswith("release-t1.tar.gz") and upload[5].endswith("subgraph-t1.tar.gz")
+    assert any(c[:3] == ["gh", "release", "create"] for c in calls)  # tag did not exist yet
+
+
+def test_publish_without_a_local_subgraph_uploads_the_release_alone(data_root, monkeypatch, capsys):
+    build_mock_benchmark(paths.release_dir())
+    monkeypatch.setattr(hub.subprocess, "run", lambda cmd, **kw: types.SimpleNamespace(returncode=0))
+    assets = hub.publish_release(yes=True)
+    assert [a.name for a in assets] == ["release-t1.tar.gz"] and "no local subgraph" in capsys.readouterr().out

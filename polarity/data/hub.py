@@ -6,20 +6,29 @@
     python -m polarity.data.hub build [--version V]  build a benchmark release from config/benchmark.yaml
     python -m polarity.data.hub verify [--version V] re-hash a release against its manifest (+ recorded inputs)
     python -m polarity.data.hub lock                 record hashes of external inputs in config/sources.lock.json
-    python -m polarity.data.hub pull [--version V]   download the released build from GitHub and verify it
-    python -m polarity.data.hub publish [--version V] [--yes]   package and upload a release (asks first)
+    python -m polarity.data.hub pull [--version V] [--subgraph]   download the released build (and, to rebuild it
+                                                     yourself, the subgraph it was built from) and verify it
+    python -m polarity.data.hub publish [--version V] [--yes]   package and upload the release and its subgraph (asks first)
 
 Two ways to get a release, with the same result: ``build`` it from sources, or ``pull`` the hosted copy. Either
 way, the manifest committed under ``data/releases/<version>/manifest.json`` is the authority: files whose hashes
 do not match it are rejected. Releases are immutable: ``build`` refuses to overwrite one unless ``--force``.
+
+The subgraph is the root of the chain and its upstream (Harvard Dataverse) can be offline, so the hosted release also
+carries it (``subgraph-<version>.tar.gz``). Its expected hashes come from the release manifest (``inputs``), or for
+releases built before that field existed, from the committed ``config/sources.lock.json``. A downloaded subgraph that
+does not match is never moved over a good local one.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -34,6 +43,8 @@ from polarity.data import subgraph as subgraph_mod
 LOCK_FILE = "sources.lock.json"
 TAG_FMT = "data-{version}"
 ASSET_FMT = "release-{version}.tar.gz"
+SUBGRAPH_ASSET_FMT = "subgraph-{version}.tar.gz"
+SUBGRAPH_FILES = ("nodes.parquet", "edges.parquet")
 
 
 # ----------------------------------------------------------------------------- lock of external inputs
@@ -111,35 +122,132 @@ def unpack_release(archive: Path, version: str | None = None) -> dict[str, bool]
     return build_mod.verify_manifest(dest)
 
 
+# ----------------------------------------------------------------------------- subgraph (the release's root input)
+
+
+def expected_subgraph_hashes(version: str | None = None, *, strict: bool = True) -> dict[str, str | None]:
+    """sha256 the subgraph files must have for this release.
+
+    Taken from the release manifest's recorded inputs; for a release built before that field existed, from the
+    committed lock file. With ``strict`` a missing hash is an error, otherwise it is ``None``.
+    """
+    mpath = paths.release_dir(version) / MANIFEST_FILE
+    recorded = json.loads(mpath.read_text(encoding="utf-8")).get("inputs", {}) if mpath.exists() else {}
+    locked: dict[str, Any] = {}
+    if _lock_path().exists():
+        locked = json.loads(_lock_path().read_text(encoding="utf-8")).get("files", {})
+    try:
+        rel = paths.subgraph_dir().relative_to(paths.data_dir()).as_posix()
+    except ValueError:
+        rel = "processed/subgraph"
+    out: dict[str, str | None] = {}
+    for f in SUBGRAPH_FILES:
+        h = recorded.get(f) or locked.get(f"{rel}/{f}", {}).get("sha256")
+        if h is None and strict:
+            raise SystemExit(f"no recorded hash for the subgraph file {f}: neither the manifest of release "
+                             f"{paths.release_dir(version).name} nor {LOCK_FILE} has one (run `hub lock` on a trusted copy)")
+        out[f] = h
+    return out
+
+
+def subgraph_matches(version: str | None = None) -> dict[str, bool]:
+    """Do the local subgraph files exist and match the recorded hashes?"""
+    expected = expected_subgraph_hashes(version)
+    sub = paths.subgraph_dir()
+    return {f: (sub / f).exists() and inputs.file_sha256(sub / f) == expected[f] for f in SUBGRAPH_FILES}
+
+
+def package_subgraph(version: str | None = None) -> Path:
+    """Archive the local subgraph, but only if it is exactly the one the release was built from."""
+    bad = [f for f, ok in subgraph_matches(version).items() if not ok]
+    if bad:
+        raise SystemExit(f"the local subgraph does not match the recorded hashes ({bad}); refusing to package it")
+    name = paths.release_dir(version).name
+    archive = paths.release_dir(version).parent / SUBGRAPH_ASSET_FMT.format(version=name)
+    with tarfile.open(archive, "w:gz") as tar:
+        for f in SUBGRAPH_FILES:
+            tar.add(paths.subgraph_dir() / f, arcname=f)
+    return archive
+
+
+def unpack_subgraph(archive: Path, version: str | None = None) -> dict[str, bool]:
+    """Extract to a scratch folder, check the hashes, and only then replace the local files (never on a mismatch)."""
+    expected = expected_subgraph_hashes(version)
+    dest = paths.subgraph_dir()
+    dest.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=".incoming-", dir=dest))
+    try:
+        with tarfile.open(archive) as tar:
+            unexpected = [m.name for m in tar.getmembers() if m.name not in SUBGRAPH_FILES or not m.isfile()]
+            if unexpected:
+                raise SystemExit(f"unexpected entries in the subgraph archive: {unexpected}")
+            tar.extractall(tmp, filter="data")
+        result = {f: (tmp / f).exists() and inputs.file_sha256(tmp / f) == expected[f] for f in SUBGRAPH_FILES}
+        if all(result.values()):
+            for f in SUBGRAPH_FILES:
+                os.replace(tmp / f, dest / f)
+        return result
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ----------------------------------------------------------------------------- hosting (GitHub release assets)
+
+
 def _gh(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["gh", *args], check=True, text=True)
 
 
-def pull_release(version: str | None = None) -> dict[str, bool]:  # pragma: no cover - network
+def _download(version: str | None, asset_fmt: str) -> Path:  # pragma: no cover - network
     v = paths.release_dir(version).name
     dest = paths.release_dir(version).parent
     dest.mkdir(parents=True, exist_ok=True)
-    _gh("release", "download", TAG_FMT.format(version=v), "--pattern", ASSET_FMT.format(version=v), "--dir", str(dest), "--clobber")
-    return unpack_release(dest / ASSET_FMT.format(version=v), version)
+    _gh("release", "download", TAG_FMT.format(version=v), "--pattern", asset_fmt.format(version=v), "--dir", str(dest), "--clobber")
+    return dest / asset_fmt.format(version=v)
 
 
-def publish_release(version: str | None = None, *, yes: bool = False) -> Path:  # pragma: no cover - network
+def pull_release(version: str | None = None) -> dict[str, bool]:  # pragma: no cover - network
+    return unpack_release(_download(version, ASSET_FMT), version)
+
+
+def pull_subgraph(version: str | None = None) -> dict[str, bool]:  # pragma: no cover - network
+    return unpack_subgraph(_download(version, SUBGRAPH_ASSET_FMT), version)
+
+
+def publish_release(version: str | None = None, *, yes: bool = False) -> list[Path]:
+    """Upload the release and, when it is on disk, the subgraph it was built from (both verified first)."""
     v = paths.release_dir(version).name
     bad = [f for f, ok in verify_release(version).items() if not ok]
     if bad:
         raise SystemExit(f"refusing to publish a release that does not verify: {bad}")
-    archive = package_release(version)
-    if not yes:
-        raise SystemExit(f"would upload {archive} to GitHub release {TAG_FMT.format(version=v)}; re-run with --yes "
-                         "(check the licences in config/sources.yaml first: some inputs are not redistributable)")
+    assets = [package_release(version)]
+    sub = paths.subgraph_dir()
+    if all((sub / f).exists() for f in SUBGRAPH_FILES):
+        assets.append(package_subgraph(version))  # refuses when it differs from what the release recorded
+    else:
+        print(f"note: no local subgraph in {sub}; publishing the release without it")
     tag = TAG_FMT.format(version=v)
+    if not yes:
+        raise SystemExit(f"would upload {[a.name for a in assets]} to GitHub release {tag}; re-run with --yes "
+                         "(check the licences in config/sources.yaml first: OptimusKG is CC BY-NC-SA 4.0, so keep the "
+                         "repository private or the use non-commercial with attribution; raw external sources are never uploaded)")
     if subprocess.run(["gh", "release", "view", tag], capture_output=True).returncode != 0:
         _gh("release", "create", tag, "--title", f"Benchmark data {v}", "--notes", f"Release files for benchmark {v}; see manifest.json")
-    _gh("release", "upload", tag, str(archive), "--clobber")
-    return archive
+    _gh("release", "upload", tag, *map(str, assets), "--clobber")
+    return assets
 
 
 # ----------------------------------------------------------------------------- status
+
+
+def _subgraph_state() -> bool | None:
+    """True/False when a local subgraph can be compared with recorded hashes, None when it cannot (absent or no hash)."""
+    try:
+        if not all((paths.subgraph_dir() / f).exists() for f in SUBGRAPH_FILES):
+            return None
+        return all(subgraph_matches().values())
+    except SystemExit:
+        return None
 
 
 def status() -> dict[str, Any]:
@@ -154,7 +262,8 @@ def status() -> dict[str, Any]:
                            "label_sources": m.get("label_sources", {}).get("enabled", m.get("label_sources", {}).get("external"))}
     return {
         "active_release": paths.benchmark_version(),
-        "subgraph_present": (sub / "nodes.parquet").exists() and (sub / "edges.parquet").exists(),
+        "subgraph_present": all((sub / f).exists() for f in SUBGRAPH_FILES),
+        "subgraph_matches_recorded_hashes": _subgraph_state(),
         "external_files": len(_input_files()),
         "enabled_label_sources": [k for k, v in config.section("benchmark")["label_sources"].items() if v],
         "releases": rel,
@@ -169,6 +278,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--version", default=None)
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--yes", action="store_true")
+    ap.add_argument("--subgraph", action="store_true", help="pull: also download the subgraph the release was built from")
     a = ap.parse_args(argv)
     if a.cmd == "status":
         print(json.dumps(status(), indent=2))
@@ -192,11 +302,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     elif a.cmd == "lock":
         print(f"locked {len(lock_sources()['files'])} files -> {_lock_path()}")
     elif a.cmd == "pull":
-        res = pull_release(a.version)
-        print("verified" if all(res.values()) else f"MISMATCH: {[f for f, ok in res.items() if not ok]}")
-        return 0 if all(res.values()) else 1
+        ok = True
+        for name, fn in (("release", pull_release), *((("subgraph", pull_subgraph),) if a.subgraph else ())):
+            res = fn(a.version)
+            ok &= all(res.values())
+            print(f"{name}: " + ("verified" if all(res.values()) else f"MISMATCH {[f for f, good in res.items() if not good]}"))
+        return 0 if ok else 1
     elif a.cmd == "publish":
-        print(publish_release(a.version, yes=a.yes))
+        for asset in publish_release(a.version, yes=a.yes):
+            print("uploaded", asset)
     return 0
 
 

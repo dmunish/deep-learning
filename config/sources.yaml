@@ -5,7 +5,7 @@ sources:
     role: base graph (labels, structure, features)
     version: "3.2"
     access: "pip install optimuskg; optimuskg.load_graph(lcc=True)  (Harvard Dataverse)"
-    license: unverified - check before any redistribution
+    license: "CC BY-NC-SA 4.0 per the OptimusKG paper (arXiv 2604.27269); confirm on the dataset page once Dataverse is back. Attribution, non-commercial, share-alike"
   drugcentral:
     role: contraindications (label audit; optional label source), ATC classes
     version: "2026-02-09 dump"
