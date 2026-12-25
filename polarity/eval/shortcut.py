@@ -2,7 +2,7 @@
 
 Why this exists: a model that only learns "this drug is usually harmful" (a drug-level propensity
 driven by degree or by the number of known contraindications) looks polarity-aware on the plain
-``polarity_auroc``. The synthetic experiment in ``src/v2/mechanism.py`` shows the gain from
+``polarity_auroc``. The synthetic experiment in ``polarity/mechanism.py`` shows the gain from
 contraindication-aware training vanishes once pairs are matched on the *true* confounder, and that
 matching on an observable proxy (degree) under-corrects. So we report several controls and never rely on one:
 

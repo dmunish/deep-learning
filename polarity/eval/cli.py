@@ -1,4 +1,4 @@
-"""Score any predictions JSONL (TxGNN export, KGE files from Drive, LLM probe output) on Benchmark v2.
+"""Score any predictions JSONL (TxGNN export, KGE files from Drive, LLM probe output) on the benchmark.
 
     python -m polarity.eval.cli --bench data/releases/pilot --split cold_drug_tanimoto --partition test \
         --preds results/preds/txgnn.jsonl --name txgnn_reference --out results/pilot/external_models/txgnn.json

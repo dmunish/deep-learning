@@ -1,4 +1,4 @@
-"""Node, triple and feature tables for Benchmark v2 (M1.5 + the ``triples.parquet`` edge policy)."""
+"""Node, triple and feature tables for the benchmark (M1.5 + the ``triples.parquet`` edge policy)."""
 
 from __future__ import annotations
 

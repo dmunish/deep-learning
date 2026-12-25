@@ -1,4 +1,4 @@
-"""Training graph for one split of Benchmark v2 (M2.1).
+"""Training graph for one split of the benchmark (M2.1).
 
 Only ``train``-partition drug-disease labels enter training; held-out drugs keep their background
 (drug-gene, drug-phenotype) edges so they can be embedded (cold-start = no *label* edges).

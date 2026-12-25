@@ -1,34 +1,3 @@
-# Core Data, Config, Evaluation & Plotting (Stage 1 - Stage 4)
-polars>=1.0.0
-numpy>=1.26.0
-pytest>=8.0.0
-requests>=2.31.0
-pandas>=2.1.0
-scikit-learn>=1.4.0
-tqdm>=4.66.0
-pyyaml>=6.0
-
-# Optional: Figures (M16) & Paper/Slides Build (paper/)
-matplotlib>=3.8
-# typst>=0.11.0          # Required to compile paper/paper.typ and paper/slides.typ
-
-# Optional: Raw OptimusKG Download & Chemistry-Aware Splits (M1a / M4a / M7)
-# optimuskg>=0.1.0       # Required when fetching raw OptimusKG from Harvard Dataverse
-# rdkit>=2023.9.0        # Required in M7 for Morgan fingerprint Tanimoto clustering
-
-# Optional: Deep Learning & Knowledge Graph Embeddings (Stage 3 - M8)
-# Install CUDA-matched PyTorch wheel first (e.g. --index-url https://download.pytorch.org/whl/cu124):
-# torch>=2.4.0
-# pykeen>=1.10.2
-
-# Optional: LLM Inference (M2b / M11)
-# Local 4-bit Qwen3-8B served via Ollama >= 0.32.0 (native CUDA + logprobs API)
-# or HuggingFace transformers + bitsandbytes / llama-cpp-python
-
-# Phase 2 (src/v2). All optional; CPU tests need only torch + rdkit + scipy + matplotlib.
-# umap-learn>=0.5        # true UMAP cold-drug split (otherwise SVD+KMeans stand-in)
-# scipy>=1.11
-# modal>=0.64            # GPU LLM probe (pin after Day-1 smoke test)
-# vllm                   # runs inside the Modal image, not locally
-# huggingface_hub>=0.24  # gated-model preflight
-rdflib>=7.0  # SIDEKICK Turtle parsing (src/v2/benchmark/external_fetch.py)
+# Thin wrapper: the dependency list lives in pyproject.toml (single source).
+# GPU machines: install the CUDA build of torch first (https://pytorch.org), then this file.
+-e .[dev,kge,splits,sources,figures,paper]

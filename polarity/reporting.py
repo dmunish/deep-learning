@@ -219,7 +219,7 @@ def build_all(results: Path, out: Path) -> list[str]:
     """Draw every figure whose input exists; returns the files written (missing inputs are skipped)."""
     out.mkdir(parents=True, exist_ok=True)
     made: list[str] = []
-    mech = results / "mechanism" / "synthetic_sweep_v2.json"
+    mech = results / "mechanism" / "sweep.json"
     if mech.exists():
         plot_mechanism(mechanism_series(json.loads(mech.read_text(encoding="utf-8"))["table"]), out / "fig0_mechanism.png")
         made.append("fig0_mechanism.png")

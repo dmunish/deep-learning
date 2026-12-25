@@ -2,7 +2,7 @@
 
 **Owner:** Person A (Clinical ground truth & interpretation lead)  
 **Target consumer:** Person B (`M4b` — `data/harm_benefit_sets.parquet`) and Person D (`M10` / `M14`)  
-**Executable rules:** Implemented and unit-tested in [`src/data/taxonomy.py`](../src/data/taxonomy.py)
+**Executable rules:** Implemented and unit-tested in [`polarity/core/taxonomy.py`](../polarity/core/taxonomy.py)
 
 This document defines the Benefit Set ($B_d$) and three-tier Harm Set ($H_d$) for **OptimusKG v3.2** (largest connected component, LCC), explicitly accounting for the schema findings recorded in [`docs/schema_notes.md`](schema_notes.md) and [`results/kg_stats.json`](../results/kg_stats.json).
 
@@ -67,7 +67,7 @@ All three tiers are **reported separately** in evaluation (`M5`, `M12`). If a `(
 Drug $r$ qualifies for Tier 3 for disease $d$ if $r \notin B_d$, $r \notin H_d^{(\text{Tier 1, 2})}$, and:
 1. Extract drug $r$'s **specific** linked phenotypes $P_{\text{drug}}(r)$ from `DRG-PHE` edges with `relation == "ASSOCIATED_WITH"` (and separately track `DRG-PHE` `relation == "CONTRAINDICATION"` as a sensitivity sub-tag `tier3_phe_contraindication` in `source_fields`, since a drug contraindicated in phenotype $p$ when $d$ presents with $p$ is clinically hazardous). Exclude `DRG-PHE` `INDICATION` and `OFF_LABEL_USE`.
 2. Extract disease $d$'s **specific** phenotypes $P_{\text{dis}}(d)$ from `DIS-PHE` (`relation == "PHENOTYPE_PRESENT"`, `qualifier_not == false`).
-3. **Remove generic phenotypes** from both $P_{\text{drug}}(r)$ and $P_{\text{dis}}(d)$ using `DEFAULT_GENERIC_PHENOTYPES` in [`src/data/taxonomy.py`](../src/data/taxonomy.py) (Section 3 below).
+3. **Remove generic phenotypes** from both $P_{\text{drug}}(r)$ and $P_{\text{dis}}(d)$ using `DEFAULT_GENERIC_PHENOTYPES` in [`polarity/core/taxonomy.py`](../polarity/core/taxonomy.py) (Section 3 below).
 4. **Match condition (either (a) or (b)):**
    - **(a) Direct disease-phenotype match:** Disease $d$'s normalized `name` or exact synonym matches a specific phenotype in $P_{\text{drug}}(r)$ (or shares an exact `MONDO`/`HPO`/`MedDRA` cross-reference).
    - **(b) Specific phenotype profile overlap:** $|P_{\text{drug}}(r) \cap P_{\text{dis}}(d)| \ge 3$ **AND** $\frac{|P_{\text{drug}}(r) \cap P_{\text{dis}}(d)|}{|P_{\text{dis}}(d)|} \ge 0.30$ (or `min_shared = 3` when $|P_{\text{dis}}(d)| \ge 3$; configurable in `taxonomy.py` for `M4c` calibration).
@@ -83,7 +83,7 @@ Drug $r$ qualifies for Tier 3 for disease $d$ if $r \notin B_d$, $r \notin H_d^{
 
 ## 3. Generic Phenotype Exclusion List (`DEFAULT_GENERIC_PHENOTYPES`)
 
-Non-specific constitutional symptoms, common GI/CNS side effects, and ultra-high-frequency terms create false phenocopy matches across unrelated diseases. Normalized (lowercased, stripped) excluded terms implemented in [`src/data/taxonomy.py`](../src/data/taxonomy.py):
+Non-specific constitutional symptoms, common GI/CNS side effects, and ultra-high-frequency terms create false phenocopy matches across unrelated diseases. Normalized (lowercased, stripped) excluded terms implemented in [`polarity/core/taxonomy.py`](../polarity/core/taxonomy.py):
 
 - **Gastrointestinal (non-specific):** `nausea`, `vomiting`, `diarrhea`, `diarrhoea`, `constipation`, `abdominal pain`, `dyspepsia`, `dry mouth`, `decreased appetite`, `anorexia`, `flatulence`
 - **Constitutional / general:** `fatigue`, `asthenia`, `malaise`, `pyrexia`, `fever`, `chills`, `pain`, `edema`, `oedema`, `peripheral edema`, `weight increased`, `weight decreased`, `weakness`

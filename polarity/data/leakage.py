@@ -1,4 +1,4 @@
-"""Automated leakage assertions for a built Benchmark v2 directory (M1.3).
+"""Automated leakage assertions for a built the benchmark directory (M1.3).
 
 Run ``check_benchmark_dir`` after every build; the builder stores the result in ``manifest.json``
 and tests assert every check passes. A check returns ``{"pass": bool, "detail": ...}``.
@@ -125,4 +125,4 @@ def check_benchmark_dir(path: Path | str, *, manifest: dict[str, Any] | None = N
 def assert_all_pass(results: dict[str, dict[str, Any]]) -> None:
     failed = {k: v for k, v in results.items() if not v["pass"]}
     if failed:
-        raise AssertionError(f"Benchmark v2 leakage checks failed: {failed}")
+        raise AssertionError(f"the benchmark leakage checks failed: {failed}")

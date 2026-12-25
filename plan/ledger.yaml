@@ -1,0 +1,38 @@
+# Every number we quote, tied to the file that holds it. Rendered into docs/status/METRICS.md.
+# source: path from the repo root. json: `path` is a list of keys/indices. csv: `where` selects one row, `column` the field.
+# `sd` (optional) is the matching standard-deviation selector. Values that do not exist yet render as PENDING.
+groups:
+  - title: Pilot (OptimusKG-only labels, 15 epochs, dim 128)
+    metrics:
+      - {label: "Epoch benchmark, seconds per epoch", source: "results/pilot/neg_sampling_grid/epoch_bench.json", path: [seconds_per_epoch], fmt: ".1f"}
+      - {label: "Decision gate - paired difference in Hits@10 (proposed minus baseline)", source: "results/pilot/decision_gate.json", path: [mean_paired_diff, hits_at_10]}
+      - {label: "Decision gate - paired difference in polarity AUROC", source: "results/pilot/decision_gate.json", path: [mean_paired_diff, polarity_auroc]}
+      - {label: "Decision gate - paired difference in within-drug polarity", source: "results/pilot/decision_gate.json", path: [mean_paired_diff, sc_within_drug]}
+      - {label: "Decision gate - verdict", source: "results/pilot/decision_gate.json", path: [verdict]}
+      - {label: "Uniform negatives (1 seed) - Hits@10", source: "results/pilot/neg_sampling_grid/stage1/grid_results.csv", where: {cell: uniform_joint}, column: "hits_at_10"}
+      - {label: "Uniform negatives (1 seed) - polarity AUROC", source: "results/pilot/neg_sampling_grid/stage1/grid_results.csv", where: {cell: uniform_joint}, column: "polarity_auroc"}
+      - {label: "Uniform negatives (1 seed) - within-drug polarity", source: "results/pilot/neg_sampling_grid/stage1/grid_results.csv", where: {cell: uniform_joint}, column: "sc_within_drug"}
+      - {label: "50% contraindication negatives, global (3 seeds) - Hits@10", source: "results/pilot/neg_sampling_grid/stage2/grid_seed_summary.csv", where: {cell: anchor_global_a0.50}, column: "hits_at_10_mean", sd: "hits_at_10_sd"}
+      - {label: "50% contraindication negatives, global (3 seeds) - polarity AUROC", source: "results/pilot/neg_sampling_grid/stage2/grid_seed_summary.csv", where: {cell: anchor_global_a0.50}, column: "polarity_auroc_mean", sd: "polarity_auroc_sd"}
+      - {label: "50% contraindication negatives, global (3 seeds) - within-drug polarity", source: "results/pilot/neg_sampling_grid/stage2/grid_seed_summary.csv", where: {cell: anchor_global_a0.50}, column: "sc_within_drug_mean", sd: "sc_within_drug_sd"}
+  - title: Pilot - disease-blind priors and tabular check
+    metrics:
+      - {label: "Warm - degree prior polarity AUROC", source: "results/pilot/cpu_baselines/summary.json", path: [priors, warm, degree_prior, polarity_auroc]}
+      - {label: "Warm - indication-count prior polarity AUROC", source: "results/pilot/cpu_baselines/summary.json", path: [priors, warm, ind_count_prior, polarity_auroc]}
+      - {label: "Warm - indication-count prior, matched on indication count", source: "results/pilot/cpu_baselines/summary.json", path: [priors, warm, ind_count_prior, sc_matched_n_ind]}
+      - {label: "Cold drugs - GBDT indications only, polarity AUROC", source: "results/pilot/cpu_baselines/summary.json", path: [gbdt, "cold_drug_tanimoto|ind_only", polarity_auroc], sd: [gbdt, "cold_drug_tanimoto|ind_only", polarity_auroc_sd]}
+      - {label: "Cold drugs - GBDT with contraindication negatives, polarity AUROC", source: "results/pilot/cpu_baselines/summary.json", path: [gbdt, "cold_drug_tanimoto|contra_neg", polarity_auroc], sd: [gbdt, "cold_drug_tanimoto|contra_neg", polarity_auroc_sd]}
+      - {label: "Cold drugs - GBDT with contraindication negatives, Harm@10", source: "results/pilot/cpu_baselines/summary.json", path: [gbdt, "cold_drug_tanimoto|contra_neg", harm_at_10], sd: [gbdt, "cold_drug_tanimoto|contra_neg", harm_at_10_sd]}
+      - {label: "KEGG signed paths - cold drugs polarity AUROC", source: "results/pilot/symbolic_cpu/summary.json", path: [splits, cold_drug_tanimoto, symbolic, polarity_auroc]}
+      - {label: "KEGG signed paths - warm polarity AUROC", source: "results/pilot/symbolic_cpu/summary.json", path: [splits, warm, symbolic, polarity_auroc]}
+  - title: Pilot - temporal test (Open Targets 25.03 to 26.06)
+    metrics:
+      - {label: "Newly flagged drug-disease pairs used", source: "results/pilot/prospective_cpu/summary.json", path: [delta_pairs_used], fmt: ",d"}
+      - {label: "GBDT indications only - harm AUROC", source: "results/pilot/prospective_cpu/summary.json", path: [results, gbdt_ind_only, harm_auroc]}
+      - {label: "GBDT indications only - CI lower", source: "results/pilot/prospective_cpu/summary.json", path: [results, gbdt_ind_only, cluster_bootstrap, ci95, 0]}
+      - {label: "GBDT indications only - CI upper", source: "results/pilot/prospective_cpu/summary.json", path: [results, gbdt_ind_only, cluster_bootstrap, ci95, 1]}
+      - {label: "Degree prior - harm AUROC", source: "results/pilot/prospective_cpu/summary.json", path: [results, degree_prior, harm_auroc]}
+  - title: Release 1.0
+    metrics:
+      - {label: "Benchmark manifest - leakage checks all pass", source: "data/releases/1.0/manifest.json", path: [leakage_all_pass]}
+      - {label: "Benchmark manifest - indication pairs", source: "data/releases/1.0/manifest.json", path: [tier_counts, indication], fmt: ",d"}

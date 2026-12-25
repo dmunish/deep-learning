@@ -403,7 +403,7 @@ def main(argv=None) -> int:
     """CLI. ``train`` is the GPU task (also runs on CPU for tiny benchmarks); ``gbdt`` is CPU.
 
         python -m polarity.models.twotower train --bench data/releases/pilot --split cold_drug_tanimoto \
-            --variant decoupled --device cuda --seeds 42 43 44 --out results/twotower
+            --variant decoupled --device cuda --seeds 42 43 44 --out results/pilot/twotower
     """
     import argparse
 

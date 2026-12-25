@@ -1,4 +1,4 @@
-"""Common-support evaluation harness for Benchmark v2 (M3.1).
+"""Common-support evaluation harness for the benchmark (M3.1).
 
 Scores are ``{disease_id: {drug_id: score}}`` (higher = more likely to treat). A drug a model
 cannot score is *absent*, never ``0``; coverage is reported next to every metric. Per-disease

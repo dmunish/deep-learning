@@ -18,7 +18,7 @@ Metrics on held-out pairs:
   ind_auroc       indication vs unlabeled (the usual link-prediction number)
 
 This shows the mechanism is *sufficient* to produce the effect; it does not prove it is what
-happens in OptimusKG. Real-data evidence comes from the Benchmark v2 runs.
+happens in OptimusKG. Real-data evidence comes from the the benchmark runs.
 """
 
 from __future__ import annotations
@@ -231,7 +231,7 @@ def capacity_check(seeds=range(8), arms=("ind_vs_unknown", "joint_contra", "deco
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--seeds", type=int, default=8)
-    ap.add_argument("--out", type=Path, default=paths.results_dir() / "mechanism/synthetic_sweep_v2.json")
+    ap.add_argument("--out", type=Path, default=paths.results_dir() / "mechanism/sweep.json")
     ap.add_argument("--skip-capacity", action="store_true")
     a = ap.parse_args(argv)
     rows = sweep(seeds=range(a.seeds))

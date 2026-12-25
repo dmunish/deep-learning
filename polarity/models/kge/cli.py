@@ -1,10 +1,10 @@
 """Command line for the Phase 2 KGE track (all heavy commands are GPU/Colab tasks).
 
     python -m polarity.models.kge.cli epoch-bench --bench data/releases/pilot --device cuda --cu-per-hour 4.5
-    python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 1 --out results/neg_sampling_grid
-    python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 2 --out results/neg_sampling_grid --seeds 42 43 44
-    python -m polarity.models.kge.cli heads --bench data/releases/pilot --out results/kge_heads
-    python -m polarity.models.kge.cli proposed --bench data/releases/pilot --out results/neg_sampling_grid --seeds 42 43 44
+    python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 1 --out results/pilot/neg_sampling_grid
+    python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 2 --out results/pilot/neg_sampling_grid --seeds 42 43 44
+    python -m polarity.models.kge.cli heads --bench data/releases/pilot --out results/pilot/kge_heads
+    python -m polarity.models.kge.cli proposed --bench data/releases/pilot --out results/pilot/neg_sampling_grid --seeds 42 43 44
 """
 
 from __future__ import annotations

@@ -81,13 +81,13 @@ _Does the Phase 1 harm-aware result replicate?_ Phase 1 found that training with
   [Phase 1, harm-aware], [v1 / 1], [0.001], [0.686], [n/a], [n/a], [0.001],
   [uniform negatives], [v2.0 / 1], [0.060], [0.512], [0.617], [0.608], [0.093],
   [50% contraindication negatives, global], [v2.0 / 3], [0.061±0.004], [0.514±0.006], [0.603±0.018], [0.796±0.023], [0.071±0.005]),
-  caption: [Phase 1 versus the v2.0 equivalent. Phase 1 rows: `results/master_table.md` (Tier 1, test, 20 epochs). v2.0 rows: `results/neg_sampling_grid/stage1` (uniform, one seed) and `stage2` (mean±sd over 3 seeds); dim 128, 15 epochs. The two benchmarks differ (splits, matching, training budget), so this is a replication check, not a like-for-like comparison. Phase 1 had no matched or within-drug metrics.])
+  caption: [Phase 1 versus the v2.0 equivalent. Phase 1 rows: `archive/phase1/results/master_table.md` (Tier 1, test, 20 epochs). v2.0 rows: `results/pilot/neg_sampling_grid/stage1` (uniform, one seed) and `stage2` (mean±sd over 3 seeds); dim 128, 15 epochs. The two benchmarks differ (splits, matching, training budget), so this is a replication check, not a like-for-like comparison. Phase 1 had no matched or within-drug metrics.])
 
 Neither Phase 1 effect appears on v2.0: polarity moves from 0.512 to 0.514 and Hits\@10 does not collapse. Two points keep this from being a clean refutation. The within-drug score rises from 0.608 to 0.796, the one strict control that moves (the uniform run is a single seed, so its spread is unknown), so contraindication negatives may teach something drug-specific that the overall metric hides. And the runs are short (most cells were still improving at epoch 15), so a larger gain after longer training cannot be ruled out.
 
-#todo[Table: grid cells x {Hits\@10, polarity, matched polarity, within-drug, Harm\@10}, 3 seeds, cold-drug split, from results/neg_sampling_grid, plus the decision-gate verdict.]
+#todo[Table: grid cells x {Hits\@10, polarity, matched polarity, within-drug, Harm\@10}, 3 seeds, cold-drug split, from results/pilot/neg_sampling_grid, plus the decision-gate verdict.]
 #todo[Two-tower variants on cold splits; heads ablation; diagnostics (norm vs degree, score vs contraindication count, polarity drift).]
-#todo[TxGNN reference row via src.v2.eval.cli, with the PrimeKG leakage caveat.]
+#todo[TxGNN reference row via polarity.eval.cli, with the PrimeKG leakage caveat.]
 #todo[LLM probe: three models x six context regimes x three templates. Phase 1 evidence on 164 diseases: signed beat shuffled by +0.097 (CI 0.036 to 0.162) and random text by +0.127, but not zero-shot (+0.053, CI -0.001 to 0.111) or undirected (+0.039).]
 
 = Prospective validation
@@ -101,12 +101,12 @@ Open Targets `drug_warning` releases 25.03 and 26.06 give 92 drugs newly withdra
   [contraindication-count prior], [0.490 (0.385--0.623)], [0.498], [0.502]),
   caption: [Does a model trained on the earlier snapshot score newly harmful pairs below matched controls? 0.5 = no. The CI resamples the 151 flagged drugs.])
 
-None of the CPU models flags future harm: all intervals contain 0.5 except the degree prior, which ranks future-harm pairs slightly _higher_. The labels are drug-level flags, so a pair-level model has little pair-specific signal to find, and the window is 15 months. #todo[Deep-model rows via src.v2.prospective\_models.]
+None of the CPU models flags future harm: all intervals contain 0.5 except the degree prior, which ranks future-harm pairs slightly _higher_. The labels are drug-level flags, so a pair-level model has little pair-specific signal to find, and the window is 15 months. #todo[Deep-model rows via polarity.experiments.prospective\_models.]
 
 = Limitations
 Synthetic evidence shows sufficiency, not occurrence. Labels are database-derived and partly same-source; clinical validation is not done. Harm tiers are heterogeneous (drug-level flags propagated by target overlap versus disease-specific contraindications); per-tier results are required. The tabular rows are CPU subsamples on 150 diseases and are not headline results. The within-drug control needs drugs that appear in both roles and identical candidate support. The prospective window is short, defined at drug level, and its 151 flagged drugs bound the achievable precision. SIDEKICK and WITHDRAWN tables were not obtained. #todo[budget-limited grid, number of seeds, anything that fails.]
 
 = Reproducibility and anonymity
-Every CPU number above is produced by a module in `src/v2` with a `make v2-*` target and tests; the GPU runs are listed in an ordered runbook with a fixed decision rule. Data sources: OptimusKG v3.2, DrugCentral (CC-BY-SA), SIDER 4.1 (CC-BY-NC-SA), KEGG (academic use), Open Targets (CC0). Code is released through an anonymised archive at submission.
+Every CPU number above is produced by a module in `polarity` with a `make v2-*` target and tests; the GPU runs are listed in an ordered runbook with a fixed decision rule. Data sources: OptimusKG v3.2, DrugCentral (CC-BY-SA), SIDER 4.1 (CC-BY-NC-SA), KEGG (academic use), Open Targets (CC0). Code is released through an anonymised archive at submission.
 
 #bibliography("refs.bib", style: "ieee")

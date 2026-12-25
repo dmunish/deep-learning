@@ -78,7 +78,7 @@ def run_probe(
     model_tag: str,
     regimes: Sequence[str] = R.REGIMES,
     template: str = "t0",
-    split_id: str = "probe_v2",
+    split_id: str = "probe",
     out_dir: Path | None = None,
     seed: int = 42,
 ) -> dict[str, list[dict[str, Any]]]:

@@ -1,4 +1,4 @@
-"""Synthetic 200-node OptimusKG-shaped fixture (M0.5): ``data/mock_v2/`` and unit-test inputs.
+"""Synthetic 200-node OptimusKG-shaped fixture (M0.5): ``data/mock/`` and unit-test inputs.
 
 The generator produces *raw* OptimusKG-layout tables and then runs the **real** benchmark builder,
 so the mock exercises exactly the code path used on the full graph. Structure planted on purpose:
@@ -133,7 +133,7 @@ MOCK_CONFIG = BuildConfig(seed=0, min_test_pairs=5, target_caliper=None, degree_
 
 
 def build_mock_benchmark(out_dir: Path | str, seed: int = 0, **cfg: Any) -> dict[str, Any]:
-    """Write a complete, schema-valid ``mock_v2`` benchmark directory and return its manifest."""
+    """Write a complete, schema-valid ``mock`` benchmark directory and return its manifest."""
     base = {**MOCK_CONFIG.__dict__, "seed": seed, **cfg}
     return build_benchmark(make_mock_raw(seed), out_dir, BuildConfig(**base))
 
@@ -141,7 +141,7 @@ def build_mock_benchmark(out_dir: Path | str, seed: int = 0, **cfg: Any) -> dict
 def main() -> int:
     import argparse
 
-    ap = argparse.ArgumentParser(description="Generate the 200-node mock_v2 benchmark")
+    ap = argparse.ArgumentParser(description="Generate the 200-node mock benchmark")
     ap.add_argument("--out-dir", default=str(paths.mock_dir()))
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()

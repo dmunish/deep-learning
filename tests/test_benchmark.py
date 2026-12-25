@@ -1,4 +1,4 @@
-"""Benchmark v2: contract, precedence rule, external mapping, splits, matching and leakage checks."""
+"""the benchmark: contract, precedence rule, external mapping, splits, matching and leakage checks."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from polarity.data.mock import build_mock_benchmark, make_mock_raw
 
 @pytest.fixture(scope="module")
 def mock_dir(tmp_path_factory):
-    d = tmp_path_factory.mktemp("mock_v2")
+    d = tmp_path_factory.mktemp("mock")
     build_mock_benchmark(d)
     return d
 

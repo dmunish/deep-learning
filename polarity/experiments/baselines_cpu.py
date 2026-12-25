@@ -1,4 +1,4 @@
-"""CPU-only baselines on the real Benchmark v2: disease-blind priors and the tabular GBDT check.
+"""CPU-only baselines on the real the benchmark: disease-blind priors and the tabular GBDT check.
 
 These need no GPU. They answer, before any deep model is trained: how much of the headline polarity
 metrics can a model that never looks at the disease achieve (degree prior, contra-count prior), and does a

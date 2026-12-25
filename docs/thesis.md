@@ -57,7 +57,7 @@ the Phase 1 observation (degree prior AUROC 0.37 unmatched, +2.6 log2 degree inv
 | **Within-drug polarity** | for a drug indicated for disease A and harmful for disease B: is its within-disease percentile higher at A? | **any** drug-level shortcut: a score constant per drug scores exactly 0.5 |
 | Prior baselines | degree, low-degree, contraindication-count, indication-count scores that never look at the disease | defines the floor a model must beat |
 
-Implemented in `src/v2/eval/harness.py` and `src/v2/eval/shortcut.py`. The matched metric returns `None` (never 0.5) when a
+Implemented in `polarity/eval/harness.py` and `polarity/eval/shortcut.py`. The matched metric returns `None` (never 0.5) when a
 covariate is constant, which is the case for label-count covariates on cold-drug splits (held-out drugs have no train
 labels).
 
@@ -67,7 +67,7 @@ matching would be wrong.
 
 ---
 
-## 4. Mechanism: the synthetic world (`src/v2/mechanism.py`)
+## 4. Mechanism: the synthetic world (`polarity/experiments/mechanism.py`)
 
 **Construction.** Each drug has a latent activity `a_d`; a pair is related with probability `σ(z_d·w_j/√k + γ a_d − offset)`;
 a related pair is harmful with probability `σ(ρ a_d + β u_d·v_j/√k)`. `ρ` is the connectivity–harm confound and `β` is a
@@ -77,7 +77,7 @@ polarity AUROC (matching on the true `a_d`) that the real data cannot offer.
 **Arms.** Same embedding scorer, three objectives: indications vs unlabeled; contraindications also as negatives;
 decoupled IND and CONTRA heads (score = IND − CONTRA); plus the degree prior. 8 seeds × 5 values of ρ.
 
-**Result** (`results/mechanism/synthetic_sweep_v2.md`), polarity AUROC at ρ = 2:
+**Result** (`results/pilot/mechanism/sweep.md`), polarity AUROC at ρ = 2:
 
 | arm | overall | degree-matched | oracle-matched |
 |---|---|---|---|
@@ -102,9 +102,9 @@ illustrative; the _ordering_ (overall > degree-matched > oracle-matched) is the 
 
 ---
 
-## 5. Benchmark v2 (`src/v2/benchmark/`)
+## 5. Benchmark v2 (`polarity/data/`)
 
-A frozen seven-file contract (`src/v2/schemas.py`): `nodes`, `triples`, `labels_safety`, `matched_pairs`, `drug_features`,
+A frozen seven-file contract (`polarity/core/schemas.py`): `nodes`, `triples`, `labels_safety`, `matched_pairs`, `drug_features`,
 `disease_features`, `manifest.json` (sha256 of every file, leakage report), plus `target_vocab.json`.
 
 **Labels** (`inputs.py`). OptimusKG indications and contraindications; the two drug-level flags (`has_been_withdrawn`,
@@ -140,7 +140,7 @@ DrugCentral ATC groups. Matched test pairs per split: 5,567 (Tanimoto), 5,509 (A
 
 ## 6. Models under test
 
-### 6.1 Knowledge-graph embeddings (`src/v2/kge/`) — **[pending GPU]**
+### 6.1 Knowledge-graph embeddings (`polarity/models/kge/`) — **[pending GPU]**
 Pure-PyTorch RotatE (γ − L1 of the modulus) and ComplEx (N2 regulariser); self-adversarial negative-sampling loss
 (`losses.py`). The trainer builds the training graph from background triples plus **train-partition** labels only; held-out
 drugs keep background edges (drug–gene, drug–phenotype) so they can be embedded but have no label edges. Drug–drug edges
@@ -213,7 +213,7 @@ are ~15 months apart and drug-level flags, not pair-level adjudications, define 
 
 ## 9. Evidence so far
 
-### 9.1 Real benchmark, CPU baselines (`results/v2_cpu_baselines/table.md`, `results/symbolic_cpu/`)
+### 9.1 Real benchmark, CPU baselines (`results/pilot/cpu_baselines/table.md`, `results/pilot/symbolic_cpu/`)
 Test partition, macro over diseases; GBDT rows are mean±sd over 3 seeds on a 150-disease / 1,500-drug subsample.
 
 | split | model | polarity | matched: degree | matched: #indic. | within-drug | Harm@10 |
@@ -258,12 +258,12 @@ carries information beyond the presence of graph text but not beyond a model's o
 | KEGG human pathways | 373 pathways, 35,751 signed edges, 4,005 genes | symbolic baseline |
 | Open Targets `drug_warning` 25.03 and 26.06 | 1,676 → 2,304 warnings | drug-flag audit and temporal delta |
 
-`results/label_audit/label_audit.json`: all 19,657 OptimusKG `CONTRAINDICATION` edges are sourced from DrugCentral and 55,378 of 61,399
+`results/pilot/label_audit/label_audit.json`: all 19,657 OptimusKG `CONTRAINDICATION` edges are sourced from DrugCentral and 55,378 of 61,399
 `INDICATION` edges from Open Targets, so agreement with DrugCentral (98.6% on covered drugs) is mapping consistency, not validation
 (DEC-024). OptimusKG drug flags vs Open Targets: withdrawn precision 0.995 / recall 0.692, boxed warning 0.978 / 0.929 (both trace to
 ChEMBL). A 240-pair stratified sample (`expert_review_sample.csv`) is ready for a clinician; clinical validation is **not** done.
 
-### 9.3b Prospective test on the CPU models (`results/prospective_cpu/summary.json`)
+### 9.3b Prospective test on the CPU models (`results/pilot/prospective_cpu/summary.json`)
 92 newly withdrawn + 59 newly boxed-warning drugs (not flagged in the benchmark) → 6,908 future-harm pairs, 40,938 queries including
 plausibility-matched controls (DEC-026). Harm AUROC (95% CI, resampling the 151 drugs): GBDT indications-only 0.502 (0.487–0.522),
 GBDT + contraindication negatives 0.501 (0.486–0.520), degree prior 0.477 (0.449–0.492), contraindication-count prior 0.490
@@ -306,13 +306,13 @@ test (`prospective_models.py` is written and tested on CPU; it needs the checkpo
 
 CPU, in order (all verified):
 ```
-python -m src.v2.benchmark.external_fetch all        # SIDER, KEGG, DrugCentral, Open Targets  (data/external, gitignored)
-python -m src.v2.benchmark.build --data-dir data --out-dir data/benchmark_v2
-python -m src.v2.benchmark.label_audit
-python -m src.v2.mechanism --seeds 8
-python -m src.v2.baselines_cpu
-python -m src.v2.prospective_cpu                      # prospective test with priors and the tabular models
-python -m src.v2.symbolic_cpu                         # KEGG signed-path baseline on the real benchmark
+python -m polarity.data.sources all        # SIDER, KEGG, DrugCentral, Open Targets  (data/external, gitignored)
+python -m polarity.data.build --data-dir data --out-dir data/releases/pilot
+python -m polarity.data.label_audit
+python -m polarity.experiments.mechanism --seeds 8
+python -m polarity.experiments.baselines_cpu
+python -m polarity.experiments.prospective_cpu                      # prospective test with priors and the tabular models
+python -m polarity.experiments.symbolic_cpu                         # KEGG signed-path baseline on the real benchmark
 python -m pytest tests                                # full suite
 ```
 GPU/Colab/Modal: [gpu_runbook.md](gpu_runbook.md).

@@ -1,4 +1,4 @@
-"""Fetch and normalise the public tables Benchmark v2 can use (everything lands under ``data/external/``, gitignored).
+"""Fetch and normalise the public tables the benchmark can use (everything lands under ``data/external/``, gitignored).
 
 Sources and what they become:
 

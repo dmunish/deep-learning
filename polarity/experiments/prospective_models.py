@@ -1,8 +1,8 @@
 """Score the prospective queries with trained deep models (GPU task: needs the checkpoints from the grid / two-tower runs).
 
-    python -m polarity.experiments.prospective_models --kind kge --cells results/neg_sampling_grid/stage2/proposed_a0.25_lc1_s42 \
-        --bench data/releases/pilot --split warm --device cuda --out results/prospective_models
-    python -m polarity.experiments.prospective_models --kind twotower --cells results/twotower/decoupled_cold_drug_tanimoto_s42 ...
+    python -m polarity.experiments.prospective_models --kind kge --cells results/pilot/neg_sampling_grid/stage2/proposed_a0.25_lc1_s42 \
+        --bench data/releases/pilot --split warm --device cuda --out results/pilot/prospective_models
+    python -m polarity.experiments.prospective_models --kind twotower --cells results/pilot/twotower/decoupled_cold_drug_tanimoto_s42 ...
 
 Uses the same queries, controls and metrics as ``prospective_cpu`` so the rows are directly comparable with the
 priors and tabular models, and reports the drug-clustered bootstrap CI for every model.

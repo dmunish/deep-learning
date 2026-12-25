@@ -1,0 +1,64 @@
+# The single source of truth for plan and progress. Edit this file, then run `python -m polarity.tracking.render`.
+# Rules: a task marked `done` must list `evidence` files that exist; `deps` must name real tasks.
+# Owners: T1 deep-learning training, T2 data and benchmark, T3 evaluation / LLM / systems, any.
+# compute: cpu | colab | modal
+title: Phase 3 - one authoritative data build, rerun everything, write the paper
+updated: 2026-12-25
+
+gates:
+  - {id: "G1", name: "Data frozen (release 1.0 built, verified, published)", tasks: [D1, D2, D3, D4, D5, D6, D7]}
+  - {id: "G2", name: "Experiments rerun on release 1.0", tasks: [X1, X2, X3, X4, X5, X6, X7, L1, L2, L3]}
+  - {id: "G3", name: "Paper and talk", tasks: [P1, P2, P3, P4, P5]}
+  - {id: "GE", name: "Engineering base", tasks: [E1, E2, E3, E4, E5, E6]}
+
+tasks:
+  # ------------------------------------------------------------------ engineering base
+  - {id: "E1", track: "Engineering", title: "One package, central config, archive of Phase 1, results keyed by release", status: "done", owner: "any", est_h: 0, evidence: [config/project.yaml, polarity/core/paths.py, archive/phase1/project.md]}
+  - {id: "E2", track: "Engineering", title: "Plan and metrics tracking from one source of truth", status: "done", owner: "any", est_h: 0, evidence: [plan/plan.yaml, polarity/tracking/render.py, tests/test_tracking.py]}
+  - {id: "E3", track: "Engineering", title: "Data hub (status, fetch, build, verify, lock, pull, publish) with tests", status: "done", owner: "any", est_h: 0, evidence: [polarity/data/hub.py, tests/test_hub.py]}
+  - {id: "E4", track: "Engineering", title: "CI runs tests and the tracking check", status: "done", owner: "any", est_h: 0, evidence: [.github/workflows/ci.yml]}
+  - {id: "E5", track: "Engineering", title: "Pin the environment (locked requirements) and document setup", status: "todo", owner: "any", est_h: 1, deps: [E3]}
+  - {id: "E6", track: "Engineering", title: "Stamp every result file with the release manifest hash, and fail tests when it is missing", status: "todo", owner: "any", est_h: 2, deps: [E3]}
+  - {id: "E7", track: "Engineering", title: "Retire the old branches; open the PR that replaces main with this tree", status: "todo", owner: "any", est_h: 1, deps: [E4]}
+
+  # ------------------------------------------------------------------ data
+  - {id: "D1", track: "Data", title: "Rebuild the drug-centric subgraph from OptimusKG with the hub and compare it with the pilot subgraph", status: "todo", owner: "T2", est_h: 1.5, compute: "cpu", notes: "needs `pip install optimuskg`; Dataverse blocks the default user agent (handled)"}
+  - {id: "D2", track: "Data", title: "Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK (--inspect first), ChEMBL withdrawn", status: "todo", owner: "T2", est_h: 2, compute: "cpu", notes: "SIDEKICK parsing needs about 4 GB RAM"}
+  - {id: "D3", track: "Data", title: "Decide which label sources enter release 1.0 and enable them in config/benchmark.yaml, with a drug and disease mapping coverage report per source", status: "todo", owner: "T2", est_h: 2, deps: [D2]}
+  - {id: "D4", track: "Data", title: "Install umap-learn and enable the real UMAP and ATC splits", status: "todo", owner: "T2", est_h: 0.5, deps: [D2]}
+  - {id: "D5", track: "Data", title: "Build release 1.0 with the hub; all leakage checks must pass; regenerate the datasheet", status: "todo", owner: "T2", est_h: 1, compute: "cpu", deps: [D1, D3, D4]}
+  - {id: "D6", track: "Data", title: "Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample", status: "todo", owner: "T2", est_h: 2, deps: [D5]}
+  - {id: "D7", track: "Data", title: "Lock external inputs, commit the manifest, upload release 1.0 to GitHub and the Modal volume", status: "todo", owner: "T2", est_h: 1, deps: [D5]}
+
+  # ------------------------------------------------------------------ experiments
+  - {id: "X0", track: "Experiments", title: "Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test)", status: "done", owner: "T1", est_h: 0, evidence: [results/pilot/decision_gate.json, results/pilot/neg_sampling_grid/epoch_bench.json, results/pilot/cpu_baselines/summary.json]}
+  - {id: "X1", track: "Experiments", title: "Epoch benchmark and stage 1 grid on release 1.0 with the full preset (30+ epochs, dim 256)", status: "todo", owner: "T1", est_h: 4, compute: "modal", deps: [D7]}
+  - {id: "X2", track: "Experiments", title: "Stage 2 (3 seeds) for promoted cells, the proposed loss and the heads ablation", status: "todo", owner: "T1", est_h: 5, compute: "modal", deps: [X1]}
+  - {id: "X3", track: "Experiments", title: "Decision gate on the new runs (rule unchanged)", status: "todo", owner: "T1", est_h: 0.3, deps: [X2]}
+  - {id: "X4", track: "Experiments", title: "Two-tower variants, 3 seeds", status: "todo", owner: "T1", est_h: 1, compute: "colab", deps: [D7]}
+  - {id: "X5", track: "Experiments", title: "CPU baselines, KEGG baseline and temporal test on release 1.0", status: "todo", owner: "T3", est_h: 1.5, compute: "cpu", deps: [D7]}
+  - {id: "X6", track: "Experiments", title: "Score the deep models on the temporal test (checkpoints kept this time)", status: "todo", owner: "T3", est_h: 1, compute: "colab", deps: [X2, X4]}
+  - {id: "X7", track: "Experiments", title: "Diagnostics plots (loss per stream, norm vs degree, score vs contraindication count, polarity drift)", status: "todo", owner: "T1", est_h: 1.5, deps: [X2]}
+  - {id: "X8", track: "Experiments", title: "Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set", status: "todo", owner: "T3", est_h: 2, compute: "cpu", notes: "optional; skip if time is short"}
+
+  # ------------------------------------------------------------------ LLM probe
+  - {id: "L1", track: "LLM probe", title: "Hugging Face access, Modal preflight, replace placeholder prices and throughput in config/llm.yaml", status: "todo", owner: "T3", est_h: 1.5, compute: "modal"}
+  - {id: "L2", track: "LLM probe", title: "Run the probe: models x 6 regimes with the name-masked control", status: "todo", owner: "T3", est_h: 2, compute: "modal", deps: [L1, D7]}
+  - {id: "L3", track: "LLM probe", title: "Analyze the probe and make the masked-versus-unmasked figure", status: "todo", owner: "T3", est_h: 1, deps: [L2]}
+
+  # ------------------------------------------------------------------ paper
+  - {id: "P1", track: "Paper", title: "Make the paper read its numbers from result files (no typed numbers)", status: "todo", owner: "any", est_h: 3, deps: [X3, X5]}
+  - {id: "P2", track: "Paper", title: "Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot", status: "todo", owner: "any", est_h: 4, deps: [P1]}
+  - {id: "P3", track: "Paper", title: "Final figures from locked results", status: "todo", owner: "any", est_h: 1.5, deps: [X7, L3]}
+  - {id: "P4", track: "Paper", title: "Citation audit and anonymity checklist", status: "todo", owner: "any", est_h: 2}
+  - {id: "P5", track: "Paper", title: "Slides for the course presentation", status: "todo", owner: "any", est_h: 3, deps: [P2]}
+
+risks:
+  - {id: "R1", title: "OptimusKG download fails or its files differ from the pilot subgraph", impact: "D1 blocked", owner: "T2", mitigation: "compare hashes first; the pilot subgraph remains available locally as the fallback input", status: "open"}
+  - {id: "R2", title: "SIDEKICK file layout differs from the paper, so predicate names do not match", impact: "D2 yields an empty table", owner: "T2", mitigation: "run `hub fetch sidekick --inspect`; the extractor fails loudly instead of writing nothing", status: "open"}
+  - {id: "R3", title: "Name-based drug mapping loses many external pairs", impact: "external tiers are thin", owner: "T2", mitigation: "report coverage per source (D3); drop a source whose coverage is too low and say so", status: "open"}
+  - {id: "R4", title: "Some inputs are not redistributable (SIDER non-commercial, DrugCentral share-alike, KEGG academic)", impact: "public release restricted", owner: "any", mitigation: "keep the repo private until licences are checked; the hub never uploads raw sources, only derived files with --yes", status: "open"}
+  - {id: "R5", title: "Longer training changes the pilot conclusions", impact: "gate verdict may flip", owner: "T1", mitigation: "the gate rule is pre-registered and unchanged; report both budgets", status: "open"}
+  - {id: "R6", title: "Modal credit runs out before the grid finishes", impact: "X1-X2 incomplete", owner: "T1", mitigation: "run the cheapest stage-1 subset first (cells are resumable); fall back to the pilot preset", status: "open"}
+  - {id: "R7", title: "Gated model access (Llama, TxGemma) not granted in time", impact: "fewer LLM models", owner: "T3", mitigation: "Qwen3 models need no gating; substitute Qwen3-32B for TxGemma", status: "open"}
+  - {id: "R8", title: "Labels are database-derived with no clinical validation", impact: "validity of every harm claim", owner: "any", mitigation: "independent comparison in D6; state the limitation; a clinician sample exists in archive/phase1/docs", status: "open"}

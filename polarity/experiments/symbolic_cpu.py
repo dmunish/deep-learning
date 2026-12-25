@@ -1,4 +1,4 @@
-"""KEGG signed-path baseline on the real Benchmark v2 (CPU; no training).
+"""KEGG signed-path baseline on the real the benchmark (CPU; no training).
 
     python -m polarity.experiments.symbolic_cpu --bench data/releases/pilot --edges data/external/kegg_signed_edges.csv
 

@@ -3,30 +3,32 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cure_or_cause"
-version = "0.9.0"
-description = "Auditing and Mitigating Polarity Blindness in Biomedical Knowledge-Graph Drug Repurposing"
+name = "polarity"
+version = "3.0.0.dev0"
+description = "Can drug-repurposing models tell a drug that helps a disease from one that harms it? Benchmark, shortcut-robust metrics and experiments."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "polars>=1.0.0",
     "numpy>=1.26.0",
-    "pandas>=2.1.0",
     "scikit-learn>=1.4.0",
+    "scipy>=1.11",
     "requests>=2.31.0",
-    "tqdm>=4.66.0",
     "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0", "ruff>=0.4.0"]
-splits = ["rdkit>=2023.9.0"]
-kge = ["torch>=2.4.0", "pykeen>=1.10.2"]
+kge = ["torch>=2.4.0"]                       # install the CUDA wheel first on GPU machines
+splits = ["rdkit>=2023.9.0", "umap-learn>=0.5"]
+sources = ["rdflib>=7.0", "optimuskg>=0.1.0"]  # SIDEKICK parsing; raw OptimusKG download
 figures = ["matplotlib>=3.8"]
 paper = ["typst>=0.11.0"]
+llm = ["modal>=0.64", "huggingface_hub>=0.24"]
+all = ["polarity[dev,kge,splits,sources,figures,paper,llm]"]
 
 [tool.setuptools.packages.find]
-include = ["src*"]
+include = ["polarity*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,4 +1,4 @@
-"""Unit tests for the M3 JSONL prediction validator (`src/eval/validate_predictions.py`)."""
+"""Unit tests for the M3 JSONL prediction validator (`polarity/eval/predictions.py`)."""
 
 from __future__ import annotations
 

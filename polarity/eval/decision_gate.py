@@ -13,7 +13,7 @@ without collapsing ranking utility? The rule is fixed here, before any real resu
 3. Otherwise the loss is reported as a negative / partial result and the paper leads with the mechanism and
    the shortcut audit. Nothing here is tuned after seeing results.
 
-    python -m polarity.eval.decision_gate --test results/neg_sampling_grid/proposed/grid_results.csv ...
+    python -m polarity.eval.decision_gate --test results/pilot/neg_sampling_grid/proposed/grid_results.csv ...
 """
 
 from __future__ import annotations

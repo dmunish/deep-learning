@@ -1,4 +1,4 @@
-"""Raw inputs for Benchmark v2 and the safety-label join (M1.1).
+"""Raw inputs for the benchmark and the safety-label join (M1.1).
 
 Labels come from three kinds of source:
 
@@ -16,6 +16,7 @@ Labels come from three kinds of source:
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -299,6 +300,14 @@ SOURCE_FILES = {
 }
 
 
+def file_sha256(path: Path | str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def load_inputs(
     subgraph_dir: Path | str, external_dir: Path | str, label_sources: Mapping[str, bool] | None = None
 ) -> RawInputs:
@@ -324,8 +333,10 @@ def load_inputs(
         t = _read_table(atc_file)
         col = "drug_id" if "drug_id" in t.columns else "drug_chembl"
         atc = {str(a): str(b) for a, b in t.select(col, "atc_code").iter_rows() if a and b}
+    hashed = [sub / "nodes.parquet", sub / "edges.parquet", *(ext_dir / f for f in sorted(files) if (ext_dir / f).exists())]
     return RawInputs(nodes=nodes, edges=edges, external_labels=external, drug_flags=flags, atc=atc,
-                     notes={"external": report, "label_sources_enabled": sorted(on)})
+                     notes={"external": report, "label_sources_enabled": sorted(on),
+                            "input_hashes": {p.name: file_sha256(p) for p in hashed}})
 
 
 def dump_notes(notes: Mapping[str, object]) -> str:

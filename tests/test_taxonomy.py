@@ -1,4 +1,4 @@
-"""Unit tests for M1b benefit/harm taxonomy rules (`src/data/taxonomy.py`)."""
+"""Unit tests for M1b benefit/harm taxonomy rules (`polarity/core/taxonomy.py`)."""
 
 from __future__ import annotations
 

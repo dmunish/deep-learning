@@ -1,6 +1,6 @@
-"""Datasheet for Benchmark v2 (M1.7), generated from ``manifest.json`` so it cannot drift.
+"""Datasheet for the benchmark (M1.7), generated from ``manifest.json`` so it cannot drift.
 
-    python -m polarity.data.datasheet --bench data/releases/pilot --out docs/benchmark_v2_datasheet.md
+    python -m polarity.data.datasheet --bench data/releases/pilot --out docs/datasheet.md
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ def render(m: dict[str, Any]) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--bench", default=str(paths.release_dir()))
-    ap.add_argument("--out", default="docs/benchmark_v2_datasheet.md")
+    ap.add_argument("--out", default="docs/datasheet.md")
     a = ap.parse_args(argv)
     m = json.loads((Path(a.bench) / "manifest.json").read_text(encoding="utf-8"))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
