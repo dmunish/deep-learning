@@ -1,0 +1,33 @@
+# Benchmark build settings. Changing anything here changes the benchmark: bump benchmark_version in project.yaml.
+build:
+  seed: 42
+  tanimoto_threshold: 0.6
+  min_test_pairs: 500
+  degree_caliper: 0.5
+  target_caliper: 5
+  contra_tier: contraindication_abs
+  flag_propagation: target_overlap
+
+# Explicit allow-list of label inputs. Files that merely sit in data/external/ are IGNORED unless enabled here,
+# so a build is a function of the config, not of what happens to be on disk.
+label_sources:
+  optimuskg: true
+  drugcentral_contraindications: false
+  sidekick: false
+  sider_adr: false
+  chembl_withdrawn: false
+  atc: false
+
+# Domain constants (graph vocabulary).
+graph:
+  pk_relations: [ENZYME, TRANSPORTER, CARRIER]
+  generic_phenotypes: [nausea, vomiting, diarrhea, diarrhoea, constipation, abdominal pain, dyspepsia, dry mouth,
+    decreased appetite, anorexia, flatulence, fatigue, asthenia, malaise, pyrexia, fever, chills, pain, edema, oedema,
+    peripheral edema, weight increased, weight decreased, weakness, headache, dizziness, vertigo, insomnia, somnolence,
+    lethargy, sedation, rash, pruritus, erythema, urticaria, hyperhidrosis, sweating, cough, dyspnea, dyspnoea,
+    nasopharyngitis, back pain, arthralgia, myalgia, injection site reaction]
+
+# Drug-centric subgraph carved out of OptimusKG (largest connected component).
+subgraph:
+  dis_gen_cutoff: 0.30     # keep DIS-GEN edges with evidence_score >= cutoff
+  base_labels: [DRG-DRG, DRG-DIS, DRG-GEN, DRG-PHE, DRG-BPO, DIS-PHE, DIS-DIS, PHE-PHE, GEN-GEN, PWY-GEN]

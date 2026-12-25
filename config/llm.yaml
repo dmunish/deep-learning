@@ -1,0 +1,9 @@
+# LLM probe: models, GPUs, prices and budget. Prices and throughput are PLACEHOLDERS until `modal_probe preflight`
+# has measured them; replace the values here, not in code.
+budget_cap_usd: 10.0
+models:
+  qwen3_8b:   {hf_id: Qwen/Qwen3-8B,                       gpu: L4,        dtype: bf16}
+  second_8b:  {hf_id: meta-llama/Llama-3.1-8B-Instruct,    gpu: A10G,      dtype: bf16, gated: true, note: swap for a biomedical 7-9B model if preferred}
+  large_27b:  {hf_id: google/txgemma-27b-chat,             gpu: A100-80GB, dtype: bf16, gated: true, note: "TxGemma terms must be accepted on the HF account first; alt: Qwen/Qwen3-32B fp8 on L40S"}
+gpu_usd_per_hour: {L4: 0.80, A10G: 1.10, L40S: 1.95, A100-40GB: 2.10, A100-80GB: 2.50, H100: 3.95}
+throughput_prompts_per_s: {L4: 25.0, A10G: 30.0, L40S: 60.0, A100-40GB: 80.0, A100-80GB: 70.0, H100: 150.0}

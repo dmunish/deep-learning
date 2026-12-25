@@ -1,26 +1,25 @@
-scratch/
+# Environment / tooling
 .venv/
+.env
+.env.*
 .pytest_cache/
+.ruff_cache/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
-.env
-.env.*
+scratch/
 
-# Raw downloads, derived Parquets, and model checkpoints (never commit)
-data/raw/*
-!data/raw/.gitkeep
-data/interim/*
-!data/interim/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
-data/external/*
-!data/external/.gitkeep
-data/ckpt/
-data/**/*.parquet
-*.parquet
-models/*
-!models/.gitkeep
+# Data: everything under data/ is rebuilt or fetched by `python -m polarity.data.hub`; nothing is committed
+# except each release's manifest.json (small, and the authority on what a release contains).
+data/*
+!data/README.md
+!data/releases/
+data/releases/*
+!data/releases/*/
+data/releases/*/*
+!data/releases/*/manifest.json
+
+# Model checkpoints and large binary artifacts
 *.pt
 *.pth
 *.ckpt
@@ -28,13 +27,10 @@ models/*
 *.safetensors
 *.gguf
 *.zip
-preds_*.jsonl
-
 drive/
 
-# Benchmark release files (small, public-derived): tracked on purpose
-!data/harm_benefit_sets.parquet
-!data/splits_v1.parquet
-!data/matched_pairs_v1.parquet
-!data/matched_pairs_tier2_v1.parquet
-!data/phenotype_path_flags_v1.parquet
+# Large Phase 1 prediction dumps (kept locally under archive/, never committed)
+archive/phase1/results/preds/*.jsonl
+!archive/phase1/results/preds/probe/
+archive/phase1/results/preds_baselines/
+archive/phase1/data/train_subgraph/

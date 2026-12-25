@@ -1,0 +1,7 @@
+# Training budgets. A preset is a named, reproducible budget; results record which preset produced them.
+kge:
+  default_preset: pilot
+  presets:
+    smoke: {dim: 16,  epochs: 2,  batch: 1024, patience: 2, eval_every: 1}
+    pilot: {dim: 128, epochs: 15, batch: 8192, patience: 4, eval_every: 3}   # what produced the v2.0 pilot results
+    full:  {dim: 256, epochs: 60, batch: 8192, patience: 8, eval_every: 2}

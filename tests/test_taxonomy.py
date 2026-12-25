@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import unittest
 
-from src.data.taxonomy import (
+from polarity.core.taxonomy import (
     classify_drg_dis_edge,
     filter_specific_phenotypes,
     is_generic_phenotype,

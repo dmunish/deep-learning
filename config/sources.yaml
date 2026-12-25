@@ -1,0 +1,41 @@
+# External data sources: what each is, where it comes from, and its licence. Observed hashes live in
+# config/sources.lock.json (written by `python -m polarity.data.hub lock`, checked by `... verify`).
+sources:
+  optimuskg:
+    role: base graph (labels, structure, features)
+    version: "3.2"
+    access: "pip install optimuskg; optimuskg.load_graph(lcc=True)  (Harvard Dataverse)"
+    license: unverified - check before any redistribution
+  drugcentral:
+    role: contraindications (label audit; optional label source), ATC classes
+    version: "2026-02-09 dump"
+    url: https://unmtid-dbs.net/download/DrugCentral/2027/db_dump/drugcentral.dump.09022026.sql.gz
+    raw_file: drugcentral.sql.gz
+    license: CC-BY-SA
+  sider:
+    role: adverse drug reactions (optional adr_signal tier)
+    version: "4.1"
+    base_url: https://sideeffects.embl.de/media/download/
+    license: CC-BY-NC-SA
+  sidekick:
+    role: contraindications from FDA labels (optional label source)
+    version: "1.0"
+    doi: 10.5281/zenodo.17779317
+    url: https://zenodo.org/records/17779317/files/Sidekick_v1.ttl?download=1
+    raw_file: Sidekick_v1.ttl
+    md5: 83c9d39be33028052f12883f84c63ed5
+    size_bytes: 160013039
+    license: CC-BY-4.0
+  chembl_withdrawn:
+    role: drug-level withdrawn flags (optional label source)
+    api: https://www.ebi.ac.uk/chembl/api/data/drug_warning.json
+    license: ChEMBL terms (CC-BY-SA 3.0); verify before redistribution
+  open_targets:
+    role: temporal test (drug_warning snapshots)
+    base_url: https://ftp.ebi.ac.uk/pub/databases/opentargets/platform
+    versions: {old: "25.03", new: "26.06"}
+    license: CC0
+  kegg:
+    role: signed-path symbolic baseline
+    base_url: https://rest.kegg.jp/
+    license: academic use only; never redistributed

@@ -1,0 +1,21 @@
+# Central project configuration. All tunables live in config/*.yaml; code reads them through polarity.core.config.
+# Machine-specific overrides (Colab, Modal, another laptop) use environment variables, never edits to these files:
+#   POLARITY_DATA_DIR, POLARITY_RESULTS_DIR, POLARITY_BENCHMARK_VERSION, POLARITY_CONFIG_DIR
+project:
+  name: polarity
+  seed: 42
+
+# The active benchmark release. data/releases/<version>/ holds the files; results/<version>/ holds every output
+# computed on them, so a result can never be mistaken for one computed on another build.
+benchmark_version: pilot
+
+paths:
+  data_dir: data
+  results_dir: results
+  # Sub-directories of data_dir
+  external: external          # normalized external tables read by the builder (+ external/ot, external/raw)
+  raw: external/raw           # raw downloads (dumps, Turtle files); never read directly by experiments
+  subgraph: processed/subgraph  # drug-centric subgraph built from OptimusKG (nodes.parquet, edges.parquet)
+  releases: releases          # one directory per benchmark version
+  mock: mock                  # synthetic 200-node fixture
+  checkpoints: ckpt           # model checkpoints (never committed)

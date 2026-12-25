@@ -1,0 +1,215 @@
+{
+  "config": {
+    "contra_tier": "contraindication_abs",
+    "degree_caliper": 0.5,
+    "flag_propagation": "target_overlap",
+    "min_test_pairs": 500,
+    "seed": 42,
+    "tanimoto_threshold": 0.6,
+    "target_caliper": 5
+  },
+  "files": {
+    "disease_features.parquet": {
+      "rows": 36489,
+      "sha256": "cd5b1c353487826de7bcd85dbcbd6c23effc5e62ce18e449bd641821f6689fca"
+    },
+    "drug_features.parquet": {
+      "rows": 17747,
+      "sha256": "0c319f956354bc9e23952a32d3d8547791fdfb03f40b236b0df6e5a7064a8e97"
+    },
+    "labels_safety.parquet": {
+      "rows": 294496,
+      "sha256": "e1b2f2e6228df67ffa3b97af98c8c31839ed00a23a217f8f17b51732d9f63868"
+    },
+    "matched_pairs.parquet": {
+      "rows": 49705,
+      "sha256": "582f901f96e1269bd86dbc5147bb078e99083ea675e67375a85b1ea1c688f6bd"
+    },
+    "nodes.parquet": {
+      "rows": 95896,
+      "sha256": "4af8cc11ed216117751b382ea9a8481a351ad291369958705f56bc62793f180d"
+    },
+    "target_vocab.json": {
+      "rows": 17231,
+      "sha256": "f3d98e949d163d1abbb687e214d3155dbd6f7df13767ff0d6af123d69c6f25fb"
+    },
+    "triples.parquet": {
+      "rows": 2809765,
+      "sha256": "6867856644570141234f0452e81deb722212cd9855ae7844af9e974014d3ccf7"
+    }
+  },
+  "label_sources": {
+    "atc_available": false,
+    "external": [],
+    "external_report": {},
+    "optimuskg": true
+  },
+  "leakage": {
+    "cold_drug_tanimoto_drug_disjoint": {
+      "detail": 0,
+      "pass": true
+    },
+    "cold_drug_tanimoto_max_component_fraction": {
+      "detail": 0.0105,
+      "pass": true
+    },
+    "cold_drug_target_atc_drug_disjoint": {
+      "detail": 0,
+      "pass": true
+    },
+    "cold_drug_target_atc_max_component_fraction": {
+      "detail": 0.0097,
+      "pass": true
+    },
+    "cold_drug_umap_drug_disjoint": {
+      "detail": 0,
+      "pass": true
+    },
+    "cold_drug_umap_max_component_fraction": {
+      "detail": 0.0223,
+      "pass": true
+    },
+    "double_cold_unseen_drugs_and_diseases": {
+      "detail": [
+        0,
+        0
+      ],
+      "pass": true
+    },
+    "matched_pairs_consistent_with_labels": {
+      "detail": 0,
+      "pass": true
+    },
+    "no_inverse_leak": {
+      "detail": 0,
+      "pass": true
+    },
+    "tanimoto_cross_partition_below_threshold": {
+      "detail": 0.5976,
+      "pass": true
+    },
+    "triples_have_no_drug_disease_labels": {
+      "detail": [],
+      "pass": true
+    }
+  },
+  "leakage_all_pass": true,
+  "matching": {
+    "cold_drug_tanimoto": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 5778,
+      "yield_ok": true
+    },
+    "cold_drug_target_atc": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 7375,
+      "yield_ok": true
+    },
+    "cold_drug_umap": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 6389,
+      "yield_ok": true
+    },
+    "double_cold": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 1489,
+      "yield_ok": true
+    },
+    "warm": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 1903,
+      "yield_ok": true
+    }
+  },
+  "n_drugs": 17747,
+  "n_drugs_with_structure": 9881,
+  "n_target_vocab": 17231,
+  "split_report": {
+    "cold_drug_tanimoto": {
+      "max_component_fraction": 0.010480644615991436,
+      "n_groups": 5615,
+      "pair_counts": {
+        "cal": 29597,
+        "test": 59722,
+        "train": 175621,
+        "val": 29556
+      },
+      "structureless_forced_to_train": 7866,
+      "threshold_requested": 0.6,
+      "threshold_used": 0.6
+    },
+    "cold_drug_target_atc": {
+      "grouping_source": "primary_target",
+      "max_component_fraction": 0.009691778892207134,
+      "n_groups": 9792,
+      "pair_counts": {
+        "cal": 28261,
+        "test": 58516,
+        "train": 179364,
+        "val": 28355
+      },
+      "refine_level": 0
+    },
+    "cold_drug_umap": {
+      "max_component_fraction": 0.022313630472755957,
+      "method": "svd_fallback",
+      "n_clusters": 40,
+      "n_groups": 40,
+      "pair_counts": {
+        "cal": 29603,
+        "test": 59881,
+        "train": 175274,
+        "val": 29738
+      },
+      "structureless_forced_to_train": 7866
+    },
+    "double_cold": {
+      "max_component_fraction": 0.16632443531827515,
+      "n_disease_groups": 26,
+      "pair_counts": {
+        "cal": 2862,
+        "excluded": 171033,
+        "test": 11772,
+        "train": 105725,
+        "val": 3104
+      }
+    },
+    "warm": {
+      "pair_counts": {
+        "cal": 29450,
+        "test": 58898,
+        "train": 176698,
+        "val": 29450
+      }
+    }
+  },
+  "target_vocab_path": "target_vocab.json",
+  "tier_counts": {
+    "contraindication_abs": 11379,
+    "dual_polarity_overlap": 12429,
+    "indication": 45406,
+    "warning_boxed": 174422,
+    "withdrawn": 50860
+  },
+  "version": "2.0"
+}
