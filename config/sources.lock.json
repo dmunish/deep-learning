@@ -1,0 +1,56 @@
+{
+  "files": {
+    "external/atc.csv": {
+      "sha256": "d997b4bd1b8f09f60911e724f95f2110630a6e700270741ca1ca97695e14ce67",
+      "size": 104467
+    },
+    "external/drugcentral_contraindications.csv": {
+      "sha256": "d24fd5401eca792d5bd734094fe3f6364305aab2c1dca69a70afc3dfb33432e2",
+      "size": 2052531
+    },
+    "external/drugcentral_indications.csv": {
+      "sha256": "3e81071b718cdd3cad96cb86e6048dd3b9d2a979429729512fe79a47eda2e154",
+      "size": 950705
+    },
+    "external/kegg_signed_edges.csv": {
+      "sha256": "b964970a0016e935bd4b9fcbf94a56426320056f7eb4297a10f77672f03fa001",
+      "size": 551505
+    },
+    "external/ot/warn_25.03.parquet": {
+      "sha256": "4c55b1d3a23ac53f9ca437ac35c3b68716aac2804da3e080a7dce90c05ef43ec",
+      "size": 203167
+    },
+    "external/ot/warn_26.06.parquet": {
+      "sha256": "8472d027f2050e02cd882b03626c0571789855a7e02ea90a8c85888c43f714a8",
+      "size": 255356
+    },
+    "external/raw/Sidekick_v1.ttl": {
+      "sha256": "f5ea68046a7c95c32ab076f074046ea73af16e8e5ed5b468f0dd7a953a246151",
+      "size": 160013039
+    },
+    "external/raw/drugcentral.sql.gz": {
+      "sha256": "7c2b448862ad065db6aeb19b08658a33474e54f68084be54c0192a23707da929",
+      "size": 1413944156
+    },
+    "external/sidekick.csv": {
+      "sha256": "97315e0adf0c0e5c7df9dbba8135d0e47fa62ad79f6667c0a49976419eb339c8",
+      "size": 244135
+    },
+    "external/sider_adr.csv": {
+      "sha256": "2fdb7595c7b0bcfb754821e8ac0fb132be7b1f6c887a5d747845ea6e869e14df",
+      "size": 5041657
+    },
+    "external/withdrawn.csv": {
+      "sha256": "8b647c02a4eda08acc09074b04545e602cdd583425e4fa8da5734d3bb7149877",
+      "size": 38936
+    },
+    "processed/subgraph/edges.parquet": {
+      "sha256": "7249b0127d727064de98b2fc1a73c98a0892a4421f8402014402af3bf15b909f",
+      "size": 37942100
+    },
+    "processed/subgraph/nodes.parquet": {
+      "sha256": "1d4a6c54f431455ec196beafb3d0774c292fbe2d55c588b7d355e590f442db37",
+      "size": 75866765
+    }
+  }
+}

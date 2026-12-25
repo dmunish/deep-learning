@@ -75,11 +75,15 @@ def test_lock_detects_changed_and_missing_inputs(data_root):
     (ext / "a.csv").write_text("x\n1\n")
     (ext / "b.csv").write_text("y\n2\n")
     lock = hub.lock_sources()
-    assert set(lock["files"]) == {"external/a.csv", "external/b.csv"}
+    sub = paths.subgraph_dir()
+    sub.mkdir(parents=True)
+    (sub / "nodes.parquet").write_bytes(b"n")
+    lock = hub.lock_sources()
+    assert set(lock["files"]) == {"external/a.csv", "external/b.csv", "processed/subgraph/nodes.parquet"}
     assert set(hub.verify_sources().values()) == {"ok"}
     (ext / "a.csv").write_text("x\n999\n")
     (ext / "b.csv").unlink()
-    assert hub.verify_sources() == {"external/a.csv": "changed", "external/b.csv": "missing"}
+    assert hub.verify_sources() == {"external/a.csv": "changed", "external/b.csv": "missing", "processed/subgraph/nodes.parquet": "ok"}
 
 
 def test_status_reports_release_and_sources(data_root):

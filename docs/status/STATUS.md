@@ -2,13 +2,13 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-25. done 5, todo 26.
+Updated 2026-12-25. done 7, todo 24, blocked 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
-| **G1** Data frozen (release 1.0 built, verified, published) | 0/7 | D1, D2, D3, D4, D5, D6, D7 |
+| **G1** Data frozen (release 1.0 built, verified, published) | 2/7 | D1, D2, D3, D4, D5, D6, D7 |
 | **G2** Experiments rerun on release 1.0 | 0/10 | X1, X2, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 4/6 | E1, E2, E3, E4, E5, E6 |
@@ -18,8 +18,8 @@ Updated 2026-12-25. done 5, todo 26.
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E6** Stamp every result file with the release manifest hash, and fail tests when it is missing (any, ~2 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **D1** Rebuild the drug-centric subgraph from OptimusKG with the hub and compare it with the pilot subgraph (T2, ~1.5 h, cpu)
-- **D2** Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK (--inspect first), ChEMBL withdrawn (T2, ~2 h, cpu)
+- **D3** Decide which label sources enter release 1.0 and enable them in config/benchmark.yaml, with a drug and disease mapping coverage report per source (T2, ~2 h, cpu)
+- **D4** Install umap-learn and enable the real UMAP and ATC splits (T2, ~0.5 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **L1** Hugging Face access, Modal preflight, replace placeholder prices and throughput in config/llm.yaml (T3, ~1.5 h, modal)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -40,8 +40,9 @@ Updated 2026-12-25. done 5, todo 26.
 
 | ID | Task | Owner | Status | Est. h | Where | Depends on |
 |---|---|---|---|---|---|---|
-| D1 | Rebuild the drug-centric subgraph from OptimusKG with the hub and compare it with the pilot subgraph | T2 | TODO | 1.5 | cpu |  |
-| D2 | Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK (--inspect first), ChEMBL withdrawn | T2 | TODO | 2 | cpu |  |
+| D1 | Check the subgraph input against the build rules and pin its hashes (the OptimusKG download is blocked, see D8) | T2 | DONE | 1 | cpu |  |
+| D8 | Rebuild the subgraph from OptimusKG once Harvard Dataverse is back and compare it with the pinned copy | T2 | BLOCKED | 1 | cpu |  |
+| D2 | Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK, ChEMBL withdrawn | T2 | DONE | 2 | cpu |  |
 | D3 | Decide which label sources enter release 1.0 and enable them in config/benchmark.yaml, with a drug and disease mapping coverage report per source | T2 | TODO | 2 | cpu | D2 |
 | D4 | Install umap-learn and enable the real UMAP and ATC splits | T2 | TODO | 0.5 | cpu | D2 |
 | D5 | Build release 1.0 with the hub; all leakage checks must pass; regenerate the datasheet | T2 | TODO | 1 | cpu | D1, D3, D4 |
@@ -80,4 +81,4 @@ Updated 2026-12-25. done 5, todo 26.
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |
 
-Total estimated hours still open: 48.3
+Total estimated hours still open: 45.8

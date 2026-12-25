@@ -44,12 +44,15 @@ def _lock_path() -> Path:
 
 
 def _input_files() -> list[Path]:
-    root = paths.external_dir()
-    return sorted(p for p in root.rglob("*") if p.is_file()) if root.exists() else []
+    """Everything a build can read: the subgraph and every external file."""
+    files: list[Path] = []
+    for root in (paths.subgraph_dir(), paths.external_dir()):
+        files += [p for p in root.rglob("*") if p.is_file()] if root.exists() else []
+    return sorted(files)
 
 
 def lock_sources() -> dict[str, Any]:
-    """Record sha256 and size of every file under ``data/external`` (committed, so inputs are comparable across machines)."""
+    """Record sha256 and size of the subgraph and every external file (committed, so inputs are comparable across machines)."""
     base = paths.data_dir()
     files = {p.relative_to(base).as_posix(): {"sha256": inputs.file_sha256(p), "size": p.stat().st_size} for p in _input_files()}
     lock = {"files": files}
