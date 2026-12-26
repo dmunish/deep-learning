@@ -6,9 +6,11 @@
     python -m polarity.data.hub build [--version V]  build a benchmark release from config/benchmark.yaml
     python -m polarity.data.hub verify [--version V] re-hash a release against its manifest (+ recorded inputs)
     python -m polarity.data.hub lock                 record hashes of external inputs in config/sources.lock.json
-    python -m polarity.data.hub pull [--version V] [--subgraph]   download the released build (and, to rebuild it
-                                                     yourself, the subgraph it was built from) and verify it
-    python -m polarity.data.hub publish [--version V] [--yes]   package and upload the release and its subgraph (asks first)
+    python -m polarity.data.hub pull [--version V] [--subgraph] [--no-ot]   download the released build and the two Open
+                                                     Targets snapshots the temporal test needs (and, to rebuild the
+                                                     release yourself, the subgraph it was built from) and verify them
+    python -m polarity.data.hub publish [--version V] [--yes]   package and upload the release, its Open Targets
+                                                     snapshots and its subgraph (asks first)
 
 Two ways to get a release, with the same result: ``build`` it from sources, or ``pull`` the hosted copy. Either
 way, the manifest committed under ``data/releases/<version>/manifest.json`` is the authority: files whose hashes
@@ -18,6 +20,10 @@ The subgraph is the root of the chain and its upstream (Harvard Dataverse) can b
 carries it (``subgraph-<version>.tar.gz``). Its expected hashes come from the release manifest (``inputs``), or for
 releases built before that field existed, from the committed ``config/sources.lock.json``. A downloaded subgraph that
 does not match is never moved over a good local one.
+
+Every deep-model run scores the temporal test itself, so a machine that only pulls the release also needs the two Open Targets
+snapshots (CC0, under 1 MB). They travel as a third asset (``ot-snapshots-<version>.tar.gz``) and are checked against the
+hashes in the committed ``config/sources.lock.json``, with the same never-replace-a-good-copy rule.
 """
 
 from __future__ import annotations
@@ -44,6 +50,7 @@ LOCK_FILE = "sources.lock.json"
 TAG_FMT = "data-{version}"
 ASSET_FMT = "release-{version}.tar.gz"
 SUBGRAPH_ASSET_FMT = "subgraph-{version}.tar.gz"
+OT_ASSET_FMT = "ot-snapshots-{version}.tar.gz"
 SUBGRAPH_FILES = ("nodes.parquet", "edges.parquet")
 
 
@@ -170,25 +177,81 @@ def package_subgraph(version: str | None = None) -> Path:
     return archive
 
 
-def unpack_subgraph(archive: Path, version: str | None = None) -> dict[str, bool]:
-    """Extract to a scratch folder, check the hashes, and only then replace the local files (never on a mismatch)."""
-    expected = expected_subgraph_hashes(version)
-    dest = paths.subgraph_dir()
+def _unpack_verified(archive: Path, dest: Path, expected: dict[str, str | None], what: str) -> dict[str, bool]:
+    """Extract a flat archive to a scratch folder, check every file's hash, and only then replace the local files."""
     dest.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix=".incoming-", dir=dest))
     try:
         with tarfile.open(archive) as tar:
-            unexpected = [m.name for m in tar.getmembers() if m.name not in SUBGRAPH_FILES or not m.isfile()]
+            unexpected = [m.name for m in tar.getmembers() if m.name not in expected or not m.isfile()]
             if unexpected:
-                raise SystemExit(f"unexpected entries in the subgraph archive: {unexpected}")
+                raise SystemExit(f"unexpected entries in the {what} archive: {unexpected}")
             tar.extractall(tmp, filter="data")
-        result = {f: (tmp / f).exists() and inputs.file_sha256(tmp / f) == expected[f] for f in SUBGRAPH_FILES}
+        result = {f: (tmp / f).exists() and inputs.file_sha256(tmp / f) == expected[f] for f in expected}
         if all(result.values()):
-            for f in SUBGRAPH_FILES:
+            for f in expected:
                 os.replace(tmp / f, dest / f)
         return result
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def unpack_subgraph(archive: Path, version: str | None = None) -> dict[str, bool]:
+    """Extract to a scratch folder, check the hashes, and only then replace the local files (never on a mismatch)."""
+    return _unpack_verified(archive, paths.subgraph_dir(), expected_subgraph_hashes(version), "subgraph")
+
+
+# ----------------------------------------------------------------------------- Open Targets snapshots (temporal test)
+
+
+def ot_dir() -> Path:
+    return paths.external_dir() / "ot"
+
+
+def ot_files() -> tuple[str, ...]:
+    """The two snapshot files the temporal test reads (versions in config/sources.yaml)."""
+    v = config.section("sources")["sources"]["open_targets"]["versions"]
+    return tuple(f"warn_{v[k]}.parquet" for k in ("old", "new"))
+
+
+def expected_ot_hashes(*, strict: bool = True) -> dict[str, str | None]:
+    """sha256 the snapshots must have, from the committed lock file (run ``hub lock`` on a trusted copy to record them)."""
+    locked: dict[str, Any] = {}
+    if _lock_path().exists():
+        locked = json.loads(_lock_path().read_text(encoding="utf-8")).get("files", {})
+    try:
+        rel = ot_dir().relative_to(paths.data_dir()).as_posix()
+    except ValueError:
+        rel = "external/ot"
+    out: dict[str, str | None] = {}
+    for f in ot_files():
+        h = locked.get(f"{rel}/{f}", {}).get("sha256")
+        if h is None and strict:
+            raise SystemExit(f"no recorded hash for the Open Targets snapshot {f} in {LOCK_FILE} (run `hub lock` on a trusted copy)")
+        out[f] = h
+    return out
+
+
+def ot_matches() -> dict[str, bool]:
+    expected = expected_ot_hashes()
+    return {f: (ot_dir() / f).exists() and inputs.file_sha256(ot_dir() / f) == expected[f] for f in ot_files()}
+
+
+def package_ot(version: str | None = None) -> Path:
+    """Archive the local snapshots, but only if they are exactly the locked ones."""
+    bad = [f for f, ok in ot_matches().items() if not ok]
+    if bad:
+        raise SystemExit(f"the local Open Targets snapshots do not match the recorded hashes ({bad}); refusing to package them")
+    archive = paths.release_dir(version).parent / OT_ASSET_FMT.format(version=paths.release_dir(version).name)
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "w:gz") as tar:
+        for f in ot_files():
+            tar.add(ot_dir() / f, arcname=f)
+    return archive
+
+
+def unpack_ot(archive: Path) -> dict[str, bool]:
+    return _unpack_verified(archive, ot_dir(), expected_ot_hashes(), "Open Targets snapshot")
 
 
 # ----------------------------------------------------------------------------- hosting (GitHub release assets)
@@ -214,13 +277,21 @@ def pull_subgraph(version: str | None = None) -> dict[str, bool]:  # pragma: no 
     return unpack_subgraph(_download(version, SUBGRAPH_ASSET_FMT), version)
 
 
+def pull_ot(version: str | None = None) -> dict[str, bool]:  # pragma: no cover - network
+    return unpack_ot(_download(version, OT_ASSET_FMT))
+
+
 def publish_release(version: str | None = None, *, yes: bool = False) -> list[Path]:
-    """Upload the release and, when it is on disk, the subgraph it was built from (both verified first)."""
+    """Upload the release, its Open Targets snapshots and, when it is on disk, the subgraph it was built from (all verified first)."""
     v = paths.release_dir(version).name
     bad = [f for f, ok in verify_release(version).items() if not ok]
     if bad:
         raise SystemExit(f"refusing to publish a release that does not verify: {bad}")
     assets = [package_release(version)]
+    if all((ot_dir() / f).exists() for f in ot_files()):
+        assets.append(package_ot(version))  # refuses when they differ from the locked copies
+    else:
+        print(f"note: no Open Targets snapshots in {ot_dir()}; machines that pull this release will need `hub fetch ot`")
     sub = paths.subgraph_dir()
     if all((sub / f).exists() for f in SUBGRAPH_FILES):
         assets.append(package_subgraph(version))  # refuses when it differs from what the release recorded
@@ -250,6 +321,16 @@ def _subgraph_state() -> bool | None:
         return None
 
 
+def _ot_state() -> bool | None:
+    """True/False when the snapshots can be compared with the lock, None when absent or unlocked."""
+    try:
+        if not all((ot_dir() / f).exists() for f in ot_files()):
+            return None
+        return all(ot_matches().values())
+    except SystemExit:
+        return None
+
+
 def status() -> dict[str, Any]:
     sub = paths.subgraph_dir()
     releases = paths.release_dir().parent
@@ -264,6 +345,7 @@ def status() -> dict[str, Any]:
         "active_release": paths.benchmark_version(),
         "subgraph_present": all((sub / f).exists() for f in SUBGRAPH_FILES),
         "subgraph_matches_recorded_hashes": _subgraph_state(),
+        "ot_snapshots_match_lock": _ot_state(),
         "external_files": len(_input_files()),
         "enabled_label_sources": [k for k, v in config.section("benchmark")["label_sources"].items() if v],
         "releases": rel,
@@ -279,6 +361,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--yes", action="store_true")
     ap.add_argument("--subgraph", action="store_true", help="pull: also download the subgraph the release was built from")
+    ap.add_argument("--no-ot", action="store_true", help="pull: skip the Open Targets snapshots (only if the temporal test is switched off)")
     a = ap.parse_args(argv)
     if a.cmd == "status":
         print(json.dumps(status(), indent=2))
@@ -303,7 +386,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"locked {len(lock_sources()['files'])} files -> {_lock_path()}")
     elif a.cmd == "pull":
         ok = True
-        for name, fn in (("release", pull_release), *((("subgraph", pull_subgraph),) if a.subgraph else ())):
+        for name, fn in (("release", pull_release), *((("ot snapshots", pull_ot),) if not a.no_ot else ()),
+                         *((("subgraph", pull_subgraph),) if a.subgraph else ())):
             res = fn(a.version)
             ok &= all(res.values())
             print(f"{name}: " + ("verified" if all(res.values()) else f"MISMATCH {[f for f, good in res.items() if not good]}"))

@@ -48,7 +48,7 @@ def _temporal_check() -> tuple[str, str, str]:
     v = config.section("sources")["sources"]["open_targets"]["versions"]
     missing = [f"warn_{x}.parquet" for x in (v["old"], v["new"]) if not (paths.external_dir() / "ot" / f"warn_{x}.parquet").exists()]
     return ("temporal test", FAIL if missing else OK,
-            f"Open Targets snapshots missing in {paths.external_dir() / 'ot'}: {missing}" if missing else "Open Targets snapshots present")
+            f"Open Targets snapshots missing in {paths.external_dir() / 'ot'}: {missing}; run `python -m polarity.data.hub pull`" if missing else "Open Targets snapshots present")
 
 
 def _device_check(device: str) -> tuple[str, str, str]:

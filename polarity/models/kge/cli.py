@@ -1,8 +1,9 @@
-"""Command line for the Phase 2 KGE track (all heavy commands are GPU/Colab tasks).
+"""Command line for the KGE track (the heavy commands want a GPU).
 
     python -m polarity.models.kge.cli epoch-bench --bench data/releases/pilot --device cuda --cu-per-hour 4.5
     python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 1 --out results/pilot/neg_sampling_grid
-    python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 2 --out results/pilot/neg_sampling_grid --seeds 42 43 44
+    python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 2 --out results/pilot/neg_sampling_grid   # seeds: arms.seeds
+    python -m polarity.models.kge.cli grid --stage 2 --split warm --seeds 42   # other splits get their own folder: stage2_warm
     python -m polarity.models.kge.cli heads --bench data/releases/pilot --out results/pilot/kge_heads
     python -m polarity.models.kge.cli proposed --bench data/releases/pilot --out results/pilot/neg_sampling_grid --seeds 42 43 44
 """
@@ -15,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Sequence
 
-from polarity.core import config, paths, provenance
+from polarity.core import arms, config, paths, provenance
 from polarity.experiments import prospective
 from polarity.models import checkpoints
 from polarity.models.kge import grid
@@ -36,6 +37,11 @@ def _base(args: argparse.Namespace) -> TrainConfig:
                        patience=p["patience"], eval_every=p["eval_every"])
 
 
+def _stage_name(name: str, split: str) -> str:
+    """Folder for a stage: plain on the selection split (``stage2``), suffixed elsewhere (``stage2_warm``)."""
+    return name if split == arms.selection_split() else f"{name}_{split}"
+
+
 def _select(cells: list, only: Sequence[str] | None) -> list:
     """Restrict a grid to the named cells (smoke runs, convergence checks); an unknown name is an error, not a no-op."""
     if not only:
@@ -47,15 +53,15 @@ def _select(cells: list, only: Sequence[str] | None) -> list:
     return [c for c in cells if c[0] in set(only)]
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["epoch-bench", "grid", "heads", "proposed", "aggregate"])
     ap.add_argument("--bench", default=str(paths.release_dir()))
-    ap.add_argument("--split", default="cold_drug_tanimoto")
+    ap.add_argument("--split", default=None, help="default: the selection split (config/training.yaml arms.selection_split)")
     ap.add_argument("--out", default=str(paths.results_dir() / "neg_sampling_grid"))
     ap.add_argument("--stage", type=int, default=1, choices=[1, 2])
-    ap.add_argument("--seeds", type=int, nargs="+", default=[42])
-    ap.add_argument("--k-promote", type=int, default=4)
+    ap.add_argument("--seeds", type=int, nargs="+", default=None, help="default: arms.seeds (stage 1 uses the first only)")
+    ap.add_argument("--k-promote", type=int, default=None, help="default: arms.k_promote")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--preset", default=_KGE["default_preset"], choices=sorted(_KGE["presets"]),
                     help="named training budget from config/training.yaml; the flags below override it")
@@ -68,8 +74,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
     ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
                     help="what to keep of the weights after a run (default: config/training.yaml)")
-    ap.add_argument("--cu-per-hour", type=float, default=None, help="Colab compute units per hour of your runtime")
+    ap.add_argument("--cu-per-hour", type=float, default=None, help="compute units billed per hour of runtime, if your machine is billed that way")
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = build_parser()
     args = ap.parse_args(argv)
+    args.split = args.split or arms.selection_split()
+    args.seeds = args.seeds or list(arms.seeds())
+    args.k_promote = args.k_promote or arms.k_promote()
     base = _base(args)
     out = Path(args.out)
     temporal_enabled = False if args.no_temporal else prospective.temporal_enabled()
@@ -106,16 +120,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             cells = grid.neg_sampling_grid(base)
             seeds = args.seeds[:1]
         else:
-            promoted = set(grid.promote(out / "stage1", args.k_promote))
+            promoted = set(grid.promote(out / "stage1", args.k_promote))  # always from the selection split's stage 1
             cells = [c for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base) if c[0] in promoted]
             seeds = args.seeds
         cells = _select(cells, args.only)
-        rows = grid.run_grid(args.bench, args.split, cells, out / f"stage{args.stage}", seeds=seeds, **run_kw)
-        print(f"{len(rows)} runs -> {out / f'stage{args.stage}' / 'grid_results.csv'}")
+        stage_dir = out / _stage_name(f"stage{args.stage}", args.split)
+        rows = grid.run_grid(args.bench, args.split, cells, stage_dir, seeds=seeds, **run_kw)
+        print(f"{len(rows)} runs -> {stage_dir / 'grid_results.csv'}")
         return 0
 
     if args.cmd == "proposed":
-        rows = grid.run_grid(args.bench, args.split, _select(grid.proposed_grid(base), args.only), out / "proposed", seeds=args.seeds, **run_kw)
+        rows = grid.run_grid(args.bench, args.split, _select(grid.proposed_grid(base), args.only),
+                             out / _stage_name("proposed", args.split), seeds=args.seeds, **run_kw)
         print(f"{len(rows)} runs")
         return 0
 

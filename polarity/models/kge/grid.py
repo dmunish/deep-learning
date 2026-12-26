@@ -20,6 +20,7 @@ from polarity.eval.predictions import write_predictions_jsonl
 from polarity.eval import stats
 from polarity.experiments import prospective as P
 from polarity.models import checkpoints
+from polarity.models.kge import diagnostics as D
 from polarity.models.kge.data import GraphData, load_graph
 from polarity.models.kge.sampling import NegConfig
 from polarity.models.kge.trainer import TrainConfig, Trainer, summarize_for_json, with_
@@ -150,6 +151,9 @@ def run_cell(
 
         P.write_temporal(cell_dir, f"{name}_s{cfg.seed}", temporal,
                          score_partition(tr.model, graph, P.query_eval_set(temporal.queries), cfg.head, device=cfg.device))
+    # the model is about to be deleted: keep what the diagnostic plots (X7) need from it
+    (cell_dir / D.DIAGNOSTICS_FILE).write_text(
+        json.dumps(D.collect(tr.model, graph, tr.ev["test"], res["scores"]["test"]), indent=1), encoding="utf-8")
     summary = summarize_for_json(res)
     summary["heads"] = res.get("heads")
     summary["split"] = graph.split_name

@@ -16,9 +16,14 @@ temporal_test:
 checkpoints:
   keep: none        # none | best (best.pt only; last.pt and the pareto/ snapshots are always removed)
 
-# Settled choices (docs/decisions.md; plan/plan.yaml decisions Q1, Q3, Q4). Read through polarity.core.arms, never hard-coded.
+# Settled choices (docs/decisions.md; plan/plan.yaml decisions Q1, Q3, Q4, Q6, Q8). Read through polarity.core.arms, never hard-coded.
 arms:
-  train_contra_tiers: [contraindication_abs]          # Q1, DEC-031: every other tier is evaluation-only
-  splits: [warm, cold_drug_tanimoto]                  # Q3, DEC-032: run by every arm
-  splits_for_promoted: [cold_drug_umap, cold_drug_target_atc, double_cold]   # Q3: only the cells promoted to stage 2
-  kge_models: [rotate, complex]                       # Q4, DEC-033
+  train_contra_tiers: [contraindication_abs]    # Q1, DEC-031: every other tier is evaluation-only
+  kge_models: [rotate, complex]                 # Q4, DEC-033
+  seeds: [42, 43, 44]                           # Q6, DEC-037: stage 1 uses the first only
+  k_promote: 4                                  # Q6: cells promoted from stage 1
+  patience: 8                                   # Q6: a run stops after this many evaluations without improvement (the full preset)
+  selection_split: cold_drug_tanimoto           # Q8, DEC-038: stage 1 runs here only (the split the pre-registered gate reads)
+  splits: [warm, cold_drug_tanimoto]            # Q3, DEC-032: heads ablation and two-tower runs
+  stage2: {cold_drug_tanimoto: 3, warm: 1}      # Q8: split -> number of seeds, for stage 2 and the proposed-loss cells
+  promoted_extra: {cold_drug_umap: 1, cold_drug_target_atc: 1, double_cold: 1}   # Q8: split -> seeds, only for the cells promoted from stage 1

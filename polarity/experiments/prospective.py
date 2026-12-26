@@ -286,7 +286,7 @@ def load_temporal(bench: "Path | str", split: str, *, ot_dir: "Path | str | None
     missing = [str(f) for f in (old, new) if not f.exists()]
     if missing:
         raise FileNotFoundError(f"temporal test is enabled (config/training.yaml) but {missing} are missing; "
-                                "fetch them with `python -m polarity.data.hub fetch ot`, or pass --no-temporal")
+                                "run `python -m polarity.data.hub pull` (the hosted release carries them) or `hub fetch ot`, or pass --no-temporal")
     queries, cov, info = prepare_queries(bench, pl.read_parquet(old), pl.read_parquet(new), split=split, seed=seed)
     return TemporalSet(split, queries, cov, info)
 

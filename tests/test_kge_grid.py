@@ -53,6 +53,25 @@ def test_head_ablation_cells_commit_to_rotate_and_complex_only():
     assert {s for _, s, _ in cells} == {"warm", "cold_drug_tanimoto"}
 
 
+def test_run_cell_keeps_the_model_diagnostics_after_deleting_the_weights(bench, tmp_path):
+    g = load_graph(bench, "warm")
+    grid.run_cell(g, "d", tiny(), tmp_path, log=lambda *_: None)
+    cell = tmp_path / f"d_s{tiny().seed}"
+    diag = json.loads((cell / D.DIAGNOSTICS_FILE).read_text(encoding="utf-8"))  # must be strict JSON: no bare NaN
+    assert set(diag) == {"norm_vs_degree", "score_vs_contra_count", "polarity_drift"}
+    nd = diag["norm_vs_degree"]
+    assert nd["bins_all"] and sum(b["n"] for b in nd["bins_all"]) > sum(b["n"] for b in nd["bins_drugs"]) > 0
+    assert all(b["degree_min"] <= b["degree_max"] for b in nd["bins_all"])
+    assert 0 <= diag["polarity_drift"]["relation_angle"] <= math.pi + 1e-6
+    assert not list(cell.glob("ckpt/*.pt"))  # weights are gone; the diagnostics are what is left of the model
+
+
+def test_diagnostic_json_has_no_nan():
+    out = D._clean({"a": float("nan"), "b": [1.0, float("nan")], "c": {"d": 2.0}})
+    assert out == {"a": None, "b": [1.0, None], "c": {"d": 2.0}}
+    json.dumps(out, allow_nan=False)
+
+
 def test_run_cell_persists_and_skips_completed(bench, tmp_path):
     g = load_graph(bench, "cold_drug_tanimoto")
     logs: list[str] = []

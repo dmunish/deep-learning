@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 14, todo 30, blocked 2.
+Updated 2026-12-26. done 19, todo 25, blocked 1, deferred 1.
 
 ## Gates
 
@@ -12,7 +12,7 @@ Updated 2026-12-26. done 14, todo 30, blocked 2.
 | **G2** Experiments rerun on release 1.0 | 0/10 | X1, X2, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
-| **GH** Arms ready to hand to the GPU people | 3/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
+| **GH** Arms ready to hand to the GPU people | 8/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
 | **GV** Label validity evidence without human reviewers (DEC-036) | 0/2 | D6, D9 |
 
 ## Decisions
@@ -21,22 +21,20 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 | ID | Question | Status | Recommendation or answer | Holds up |
 |---|---|---|---|---|
-| Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **open** | 3 seeds; promote 4 cells from stage 1; a run stops when validation has not improved for 8 evaluations; the pre-registered decision-gate rule stays unchanged. | X1, X2, X4 |
 | Q7 | How many epochs and what embedding size for the full KGE runs? | **open** | Decide after A2's convergence run (about 1 GPU hour). Take the smaller setting unless the larger one is clearly better on validation. | X1, X2 |
-| Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. | N1, N2, X1, X2, X4 |
+| Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. | X1, X2, X4 |
 | Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. |  |
-| Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | N1, N2, A3, X1, X2, X4 |
-| Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. | N1, A3, X1, X2 |
+| Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | A3, X1, X2, X4 |
+| Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. | A3, X1, X2 |
 | Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. | A3, L1, L2 |
+| Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **settled** (DEC-037) | 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience. | X1, X2, X4 |
+| Q8 | Which splits do stage 1, stage 2 and the extra splits use, and with how many seeds each? | **settled** (DEC-038) | Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits). | X1, X2 |
 
 ## Can start now
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
 - **E11** Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names (T3, ~3 h, cpu)
-- **E12** Carry the Open Targets snapshots (CC0, under 1 MB) in the hosted release so a GPU machine that pulls it can run the temporal test (any, ~1 h, cpu)
-- **E13** Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept (T1, ~2 h, cpu)
-- **E14** Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release (any, ~1.5 h, cpu)
 - **A2** Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
 - **D6** Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; write the fixed matching rule first (docs/label_validity.md) (T2, ~1 h, cpu)
 - **D7** Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub (T2, ~1 h, cpu)
@@ -63,11 +61,11 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | E9 | Run bundle: every deep-model run emits its metrics, predictions, temporal-test scores and provenance itself, with an explicit checkpoint policy (no separate step that needs checkpoints later) | any | DONE | 4 | cpu | E6 |  |
 | E10 | Preflight script (python -m polarity.check): run first on any machine; it refuses to start a task whose dependencies, decisions or tooling are missing, and checks the release, results folders, snapshots and GPU | any | DONE | 0 | cpu |  |  |
 | E11 | Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names | T3 | TODO | 3 | cpu |  |  |
-| E12 | Carry the Open Targets snapshots (CC0, under 1 MB) in the hosted release so a GPU machine that pulls it can run the temporal test | any | TODO | 1 | cpu | E8 |  |
-| E13 | Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept | T1 | TODO | 2 | cpu | E9 |  |
-| E14 | Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release | any | TODO | 1.5 | cpu | E6 |  |
-| N1 | Notebook for the KGE arm (notebooks/kge.ipynb): preflight, epoch benchmark, stage 1, stage 2, proposed loss, heads, decision gate, pack results; every section resumable | any | TODO | 3 | cpu | E9, E10, E14 | Q1, Q3, Q4 |
-| N2 | Notebook for the two-tower arm (notebooks/twotower.ipynb): preflight, three variants, three seeds, warm and cold, pack results | any | TODO | 1.5 | cpu | E9, E10, E14 | Q1, Q3 |
+| E12 | Carry the Open Targets snapshots (CC0, under 1 MB) in the hosted release so a GPU machine that pulls it can run the temporal test | any | DONE | 1 | cpu | E8 |  |
+| E13 | Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept | T1 | DONE | 2 | cpu | E9 |  |
+| E14 | Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release | any | DONE | 1.5 | cpu | E6 |  |
+| N1 | Notebook for the KGE arm (notebooks/kge.ipynb): preflight, epoch benchmark, stage 1, stage 2, proposed loss, heads, decision gate, pack results; every section resumable | any | DONE | 3 | cpu | E9, E10, E14, E13 | Q1, Q3, Q4, Q8, Q6 |
+| N2 | Notebook for the two-tower arm (notebooks/twotower.ipynb): preflight, three variants, three seeds, warm and cold, pack results | any | DONE | 1.5 | cpu | E9, E10, E14 | Q1, Q3, Q6 |
 | A2 | Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | TODO | 1 | gpu | E6, E10 |  |
 | A3 | Smoke run of every arm on a real GPU (KGE smoke preset, two-tower, a small LLM) using the notebooks and the probe script; fix what breaks | T1 | TODO | 2 | gpu | N1, N2, L1, A2 | Q3, Q4, Q5 |
 | A4 | Freeze the hand-off: tag the commit, publish release 1.0 and its subgraph, send each person their section of docs/status/HOWTO.md | any | TODO | 1 | cpu | A3, D7 |  |
@@ -83,17 +81,17 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | D4 | Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) | T2 | DONE | 0.5 | cpu | D2 |  |
 | D5 | Build release 1.0 with the hub (sources as switched on in config/benchmark.yaml, DEC-035; set benchmark_version to 1.0); all leakage checks must pass; regenerate the datasheet | T2 | DONE | 1 | cpu | D3, D4 | Q2 |
 | D6 | Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; write the fixed matching rule first (docs/label_validity.md) | T2 | TODO | 1 | cpu | D5 |  |
-| D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | TODO | 1 | cpu | D5 |  |
+| D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | TODO | 1 | cpu | D5, E12 |  |
 | D9 | FDA label check: for a seeded stratified sample of harm pairs and the SIDEKICK conflicts, fetch the current US label (openFDA) and report stated, not stated or no US label by the fixed rule from D6; rates with Wilson intervals and strict versus lenient matching | T2 | TODO | 2 | cpu | D6 |  |
-| D10 | Optional second independent source, CTD (literature-curated chemical-disease links): one person downloads the chemical-disease file by hand and reads its terms, then measure how many of our pairs link through MeSH and how many harm labels it corroborates | any | BLOCKED | 1.5 | cpu | D6 |  |
+| D10 | Optional second independent source, CTD (literature-curated chemical-disease links): the file is downloaded; once the team accepts CTD's terms, measure how many of our pairs link through MeSH and how many harm labels it corroborates | any | DEFERRED | 1.5 | cpu | D6 |  |
 
 ## Experiments
 
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |  |
-| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 15 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7 |
-| X2 | Stage 2 (3 seeds) for the promoted cells, the proposed loss and the heads ablation on release 1.0 | T1 | TODO | 20 | gpu | X1 | Q1, Q3, Q4, Q6, Q7 |
+| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 15 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7, Q8 |
+| X2 | Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs) | T1 | TODO | 33 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | TODO | 0.3 | cpu | X2 |  |
 | X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | TODO | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
 | X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | TODO | 1.5 | cpu | D7 |  |
@@ -119,4 +117,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 42.3 on a CPU (work and short jobs), 42.5 GPU hours.
+Estimated hours still open: 31.8 on a CPU (work and short jobs), 55.5 GPU hours.

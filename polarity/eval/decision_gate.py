@@ -101,13 +101,17 @@ def decide(test_rows, cal_rows, *, margin: float = 0.01, hits_tol: float = 0.02,
     return out
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--test", nargs="+", required=True, help="grid_results.csv files (test partition)")
     ap.add_argument("--cal", nargs="+", required=True, help="grid_results_cal.csv files")
     ap.add_argument("--out", type=Path, default=paths.results_dir() / "decision_gate.json")
     ap.add_argument("--bench", type=Path, default=paths.release_dir(), help="release the grid runs were computed on")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None) -> int:
+    a = build_parser().parse_args(argv)
     provenance.stamp(a.out.parent, a.bench, command="polarity.eval.decision_gate")
     res = decide(load_rows(a.test), load_rows(a.cal))
     a.out.parent.mkdir(parents=True, exist_ok=True)

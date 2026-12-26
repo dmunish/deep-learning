@@ -29,9 +29,9 @@ Owner T1 · GPU · about 2 GPU hours · **WAITING**
 
 Hardware: one GPU with 24 GB; about 1 GPU hour of runs plus time to fix what breaks
 
-Needs finished first: N1 (todo), N2 (todo), L1 (todo), A2 (todo)
+Needs finished first: N1 (done), N2 (done), L1 (todo), A2 (todo)
 Decisions: Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q5 (settled: Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml.)
-Uses: `notebooks/kge.ipynb` (not built yet), `notebooks/twotower.ipynb` (not built yet), `polarity/models/llm/probe.py` (not built yet)
+Uses: `notebooks/kge.ipynb`, `notebooks/twotower.ipynb`, `polarity/models/llm/probe.py` (not built yet)
 
 Steps:
 1. Run notebooks/kge.ipynb with PRESET = 'smoke' and each section restricted to one cell: it must finish and pass the audit in its last cell
@@ -56,36 +56,37 @@ Steps:
 
 Owner T1 · GPU · about 15 GPU hours · **WAITING**
 
-Hardware: one GPU, 8 GB or more; 12 GB RAM; 5 GB free disk. Estimate from the pilot (6 minutes for 15 epochs at size 128): 26 cells x 25 to 50 minutes = 11 to 22 GPU hours at size 256; about 5 at size 128 with 30 epochs. A2 replaces this with a measurement
+Hardware: one GPU, 8 GB or more; 12 GB RAM; 5 GB free disk. 26 runs (one seed, cold_drug_tanimoto only) x 25 to 50 minutes = 11 to 22 GPU hours at size 256; about 5 at size 128 with 30 epochs. Estimate from the pilot; A2 replaces it with a measurement
 
 Needs finished first: D7 (todo), A4 (todo)
-Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (open), Q7 (open)
-Uses: `notebooks/kge.ipynb` (not built yet), `polarity/check.py`
+Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.), Q7 (open), Q8 (settled: Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits).)
+Uses: `notebooks/kge.ipynb`, `polarity/check.py`
 
 Steps:
 1. On the GPU machine open notebooks/kge.ipynb
-2. In the first cell set RELEASE = '1.0' and PRESET to the value settled in Q7; run the cells top to bottom
+2. Leave the first cell as it is (RELEASE = '1.0', PRESET = None: the budget is whatever config/training.yaml says, decision Q7); run the cells top to bottom
 3. The preflight cell must print 'preflight ok'; if it does not, stop and send its output
 4. Stage 1 writes results/1.0/neg_sampling_grid/stage1/, one folder per cell; if the session is interrupted, rerun the same cell and finished cells are skipped
 5. The last cell packs results/1.0/ into an archive and prints its sha256; send the archive back (upload it to the GitHub release data-1.0 with `gh`, or share a link)
 
 Produces: `results/1.0/neg_sampling_grid/stage1/grid_results.csv`
 
-## X2: Stage 2 (3 seeds) for the promoted cells, the proposed loss and the heads ablation on release 1.0
+## X2: Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs)
 
-Owner T1 · GPU · about 20 GPU hours · **WAITING**
+Owner T1 · GPU · about 33 GPU hours · **WAITING**
 
-Hardware: one GPU, 8 GB or more; 12 GB RAM; 5 GB free disk. Estimate: 34 runs (10 cells x 3 seeds + 4 heads runs) x 25 to 50 minutes = 14 to 28 GPU hours at size 256; about 7 at size 128 with 30 epochs
+Hardware: one GPU, 8 GB or more; 12 GB RAM; 5 GB free disk. 56 runs: stage 2 and proposed (10 cells x 3 seeds on cold + 1 seed on warm) = 40, the promoted cells on three more splits = 12, heads = 4. Estimate from the pilot, 25 to 50 minutes a run at size 256 = 23 to 47 GPU hours; about 11 at size 128 with 30 epochs. Promotion keeps the whole Pareto front, so 5 promoted cells instead of 4 would add about 20%. A2 replaces this with a measurement
 
 Needs finished first: X1 (todo)
-Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (open), Q7 (open)
-Uses: `notebooks/kge.ipynb` (not built yet), `polarity/check.py`
+Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.), Q7 (open), Q8 (settled: Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits).)
+Uses: `notebooks/kge.ipynb`, `polarity/check.py`
 
 Steps:
-1. Continue in the same notebook after X1: the stage 2, proposed-loss and heads sections
-2. Stage 2 promotes cells from stage 1 automatically from validation metrics; do not choose cells by hand
-3. Each run scores the temporal test itself and removes its weights; nothing else is needed afterwards
-4. Pack and send back as in X1
+1. Continue in the same notebook after X1: the stage 2, proposed-loss, extra-splits and heads sections
+2. Stage 2 promotes cells from stage 1 automatically from validation metrics (the whole Pareto front, topped up to 4); do not choose cells by hand
+3. Splits and seeds for each section come from config/training.yaml (arms.stage2 and arms.promoted_extra); do not change them in the notebook
+4. Each run scores the temporal test itself, writes diagnostics.json and removes its weights; nothing else is needed afterwards
+5. Pack and send back as in X1
 
 Produces: `results/1.0/neg_sampling_grid/stage2/grid_results.csv`, `results/1.0/neg_sampling_grid/proposed/grid_results.csv`, `results/1.0/kge_heads/heads_results.csv`
 
@@ -96,8 +97,8 @@ Owner T1 · GPU · about 1.5 GPU hours · **WAITING**
 Hardware: one GPU, 8 GB or more; 8 GB RAM; 2 GB free disk. Estimate from the pilot (about 2.5 minutes per run): 18 runs, 1 to 1.5 GPU hours
 
 Needs finished first: D7 (todo), A4 (todo)
-Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q6 (open)
-Uses: `notebooks/twotower.ipynb` (not built yet), `polarity/check.py`
+Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.)
+Uses: `notebooks/twotower.ipynb`, `polarity/check.py`
 
 Steps:
 1. On the GPU machine open notebooks/twotower.ipynb

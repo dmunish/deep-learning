@@ -210,7 +210,7 @@ def test_publish_uploads_release_and_subgraph_only_with_yes(data_root, monkeypat
         hub.publish_release()
     assert calls == []  # nothing is contacted without --yes
     assets = hub.publish_release(yes=True)
-    assert [a.name for a in assets] == ["release-t1.tar.gz", "subgraph-t1.tar.gz"]
+    assert [a.name for a in assets] == ["release-t1.tar.gz", "subgraph-t1.tar.gz"]  # no snapshots on disk in this test
     upload = next(c for c in calls if c[:3] == ["gh", "release", "upload"])
     assert upload[3] == "data-t1" and upload[4].endswith("release-t1.tar.gz") and upload[5].endswith("subgraph-t1.tar.gz")
     assert any(c[:3] == ["gh", "release", "create"] for c in calls)  # tag did not exist yet
@@ -220,4 +220,86 @@ def test_publish_without_a_local_subgraph_uploads_the_release_alone(data_root, m
     build_mock_benchmark(paths.release_dir())
     monkeypatch.setattr(hub.subprocess, "run", lambda cmd, **kw: types.SimpleNamespace(returncode=0))
     assets = hub.publish_release(yes=True)
-    assert [a.name for a in assets] == ["release-t1.tar.gz"] and "no local subgraph" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert [a.name for a in assets] == ["release-t1.tar.gz"] and "no local subgraph" in out and "no Open Targets snapshots" in out
+
+
+# ----------------------------------------------------------------------------- hosted Open Targets snapshots
+
+
+def _snapshots(data_root):
+    """Two small stand-ins for the snapshot files, locked the way `hub lock` records trusted inputs."""
+    ot = paths.external_dir() / "ot"
+    ot.mkdir(parents=True)
+    for f in hub.ot_files():
+        pl.DataFrame({"drugId": [f], "warningType": ["Withdrawn"]}).write_parquet(ot / f)
+    hub.lock_sources()
+    return ot
+
+
+def test_snapshot_names_follow_the_configured_versions(data_root):
+    assert hub.ot_files() == ("warn_25.03.parquet", "warn_26.06.parquet")
+
+
+def test_snapshot_hashes_must_be_locked_before_anything_is_packaged(data_root):
+    ot = paths.external_dir() / "ot"
+    ot.mkdir(parents=True)
+    for f in hub.ot_files():
+        pl.DataFrame({"x": [1]}).write_parquet(ot / f)
+    with pytest.raises(SystemExit, match="no recorded hash for the Open Targets snapshot"):
+        hub.package_ot()
+
+
+def test_snapshot_round_trip_restores_the_files_and_status_reports_them(data_root):
+    ot = _snapshots(data_root)
+    assert hub.status()["ot_snapshots_match_lock"] is True
+    archive = hub.package_ot()
+    assert archive.name == "ot-snapshots-t1.tar.gz"
+    before = {f: (ot / f).read_bytes() for f in hub.ot_files()}
+    for f in hub.ot_files():
+        (ot / f).unlink()
+    assert hub.status()["ot_snapshots_match_lock"] is None  # absent
+    assert all(hub.unpack_ot(archive).values())
+    assert {f: (ot / f).read_bytes() for f in hub.ot_files()} == before
+    assert [p.name for p in ot.iterdir() if p.name.startswith(".incoming")] == []
+
+
+def test_bad_snapshot_download_never_replaces_a_good_local_copy(data_root, tmp_path):
+    ot = _snapshots(data_root)
+    good = {f: (ot / f).read_bytes() for f in hub.ot_files()}
+    forged = tmp_path / "forged.tar.gz"
+    src = tmp_path / "forged_src"
+    src.mkdir()
+    for f in hub.ot_files():
+        (src / f).write_bytes(b"not the snapshot")
+    with tarfile.open(forged, "w:gz") as tar:
+        for f in hub.ot_files():
+            tar.add(src / f, arcname=f)
+    assert not any(hub.unpack_ot(forged).values())
+    assert {f: (ot / f).read_bytes() for f in hub.ot_files()} == good
+
+
+def test_snapshot_archive_with_other_entries_is_rejected(data_root, tmp_path):
+    _snapshots(data_root)
+    evil = tmp_path / "evil.tar.gz"
+    (tmp_path / "x.txt").write_text("x")
+    with tarfile.open(evil, "w:gz") as tar:
+        tar.add(tmp_path / "x.txt", arcname="../escape.txt")
+    with pytest.raises(SystemExit, match="unexpected entries in the Open Targets snapshot archive"):
+        hub.unpack_ot(evil)
+
+
+def test_snapshot_edited_after_locking_is_not_packaged(data_root):
+    ot = _snapshots(data_root)
+    (ot / hub.ot_files()[0]).write_bytes(b"edited")
+    with pytest.raises(SystemExit, match="do not match"):
+        hub.package_ot()
+    assert hub.status()["ot_snapshots_match_lock"] is False
+
+
+def test_publish_includes_the_snapshots_when_they_are_locked(data_root, monkeypatch):
+    _release_with_subgraph()
+    _snapshots(data_root)
+    monkeypatch.setattr(hub.subprocess, "run", lambda cmd, **kw: types.SimpleNamespace(returncode=0))
+    assets = hub.publish_release(yes=True)
+    assert [a.name for a in assets] == ["release-t1.tar.gz", "ot-snapshots-t1.tar.gz", "subgraph-t1.tar.gz"]

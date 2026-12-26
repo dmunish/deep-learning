@@ -399,6 +399,32 @@ def gbdt_baseline(bench_dir: Path | str, split_name: str, seed: int = 42, *, con
     return out
 
 
+VARIANTS = ("ind_only", "joint_contra", "decoupled")  # the three loss variants the experiments compare
+
+
+def build_parser():
+    import argparse
+
+    from polarity.models import checkpoints
+
+    ap = argparse.ArgumentParser(description=main.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["train", "gbdt"])
+    ap.add_argument("--bench", default=str(paths.release_dir()))
+    ap.add_argument("--split", default="cold_drug_tanimoto")
+    ap.add_argument("--variant", choices=list(VARIANTS), default="decoupled",
+                    help="ind_only: IND vs unknown; joint_contra: contraindications also IND negatives; "
+                         "decoupled: separate IND and CONTRA heads, score = IND - CONTRA")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[42])
+    ap.add_argument("--epochs", type=int, default=40)
+    ap.add_argument("--device", default="cpu")
+    ap.add_argument("--out", default=str(paths.results_dir() / "twotower"))
+    ap.add_argument("--max-steps", type=int, default=None)
+    ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
+    ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
+                    help="what to keep of the weights after a run (default: config/training.yaml)")
+    return ap
+
+
 def main(argv=None) -> int:
     """CLI. ``train`` is the GPU task (also runs on CPU for tiny benchmarks); ``gbdt`` is CPU.
 
@@ -412,21 +438,7 @@ def main(argv=None) -> int:
     from polarity.experiments import prospective
     from polarity.models import checkpoints
 
-    ap = argparse.ArgumentParser(description=main.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["train", "gbdt"])
-    ap.add_argument("--bench", default=str(paths.release_dir()))
-    ap.add_argument("--split", default="cold_drug_tanimoto")
-    ap.add_argument("--variant", choices=["ind_only", "joint_contra", "decoupled"], default="decoupled",
-                    help="ind_only: IND vs unknown; joint_contra: contraindications also IND negatives; "
-                         "decoupled: separate IND and CONTRA heads, score = IND - CONTRA")
-    ap.add_argument("--seeds", type=int, nargs="+", default=[42])
-    ap.add_argument("--epochs", type=int, default=40)
-    ap.add_argument("--device", default="cpu")
-    ap.add_argument("--out", default=str(paths.results_dir() / "twotower"))
-    ap.add_argument("--max-steps", type=int, default=None)
-    ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
-    ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
-                    help="what to keep of the weights after a run (default: config/training.yaml)")
+    ap = build_parser()
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
