@@ -2,18 +2,18 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 19, todo 25, blocked 1, deferred 1.
+Updated 2026-12-26. done 22, todo 22, blocked 1, deferred 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
-| **G1** Data frozen (release 1.0 built, verified, published) | 5/7 | D1, D2, D3, D4, D5, D6, D7 |
+| **G1** Data frozen (release 1.0 built, verified, published) | 7/7 | D1, D2, D3, D4, D5, D6, D7 |
 | **G2** Experiments rerun on release 1.0 | 0/10 | X1, X2, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
-| **GH** Arms ready to hand to the GPU people | 8/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
-| **GV** Label validity evidence without human reviewers (DEC-036) | 0/2 | D6, D9 |
+| **GH** Arms ready to hand to the GPU people | 9/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
+| **GV** Label validity evidence without human reviewers (DEC-036) | 1/2 | D6, D9 |
 
 ## Decisions
 
@@ -34,11 +34,11 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **E11** Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names (T3, ~3 h, cpu)
 - **A2** Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
-- **D6** Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; write the fixed matching rule first (docs/label_validity.md) (T2, ~1 h, cpu)
-- **D7** Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub (T2, ~1 h, cpu)
+- **D9** FDA label check: for a seeded stratified sample of harm pairs and the SIDEKICK conflicts, fetch the current US label (openFDA) and report stated, not stated or no US label by the fixed rule from D6; rates with Wilson intervals and strict versus lenient matching (T2, ~2 h, cpu)
+- **X5** CPU baselines, KEGG baseline and temporal test on release 1.0 (T3, ~1.5 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
+- **L1** Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones (T3, ~1.5 h, gpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
 
 ## Engineering
@@ -60,7 +60,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 |---|---|---|---|---|---|---|---|
 | E9 | Run bundle: every deep-model run emits its metrics, predictions, temporal-test scores and provenance itself, with an explicit checkpoint policy (no separate step that needs checkpoints later) | any | DONE | 4 | cpu | E6 |  |
 | E10 | Preflight script (python -m polarity.check): run first on any machine; it refuses to start a task whose dependencies, decisions or tooling are missing, and checks the release, results folders, snapshots and GPU | any | DONE | 0 | cpu |  |  |
-| E11 | Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names | T3 | TODO | 3 | cpu |  |  |
+| E11 | Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names | T3 | DONE | 3 | cpu |  |  |
 | E12 | Carry the Open Targets snapshots (CC0, under 1 MB) in the hosted release so a GPU machine that pulls it can run the temporal test | any | DONE | 1 | cpu | E8 |  |
 | E13 | Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept | T1 | DONE | 2 | cpu | E9 |  |
 | E14 | Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release | any | DONE | 1.5 | cpu | E6 |  |
@@ -80,8 +80,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | D3 | Per external source, report how many pairs map to graph ids and which tiers they add; propose the set for release 1.0 (decision Q2) | T2 | DONE | 2 | cpu | D2 |  |
 | D4 | Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) | T2 | DONE | 0.5 | cpu | D2 |  |
 | D5 | Build release 1.0 with the hub (sources as switched on in config/benchmark.yaml, DEC-035; set benchmark_version to 1.0); all leakage checks must pass; regenerate the datasheet | T2 | DONE | 1 | cpu | D3, D4 | Q2 |
-| D6 | Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; write the fixed matching rule first (docs/label_validity.md) | T2 | TODO | 1 | cpu | D5 |  |
-| D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | TODO | 1 | cpu | D5, E12 |  |
+| D6 | Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; the matching rule is written first (docs/label_validity.md) | T2 | DONE | 1 | cpu | D5 |  |
+| D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | DONE | 1 | cpu | D5, E12 |  |
 | D9 | FDA label check: for a seeded stratified sample of harm pairs and the SIDEKICK conflicts, fetch the current US label (openFDA) and report stated, not stated or no US label by the fixed rule from D6; rates with Wilson intervals and strict versus lenient matching | T2 | TODO | 2 | cpu | D6 |  |
 | D10 | Optional second independent source, CTD (literature-curated chemical-disease links): the file is downloaded; once the team accepts CTD's terms, measure how many of our pairs link through MeSH and how many harm labels it corroborates | any | DEFERRED | 1.5 | cpu | D6 |  |
 
@@ -103,7 +103,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
-| L1 | Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones | T3 | TODO | 1.5 | gpu | E11 | Q5 |
+| L1 | Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones | T3 | TODO | 1.5 | gpu | D7, E11 | Q5 |
 | L2 | Run the probe: the models from Q5 x 6 regimes with the name-masked control, 600 pairs | T3 | TODO | 1.5 | gpu | L1, D7, A4 | Q5 |
 | L3 | Analyze the probe and make the masked-versus-unmasked figure | T3 | TODO | 1 | cpu | L2 |  |
 
@@ -117,4 +117,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 31.8 on a CPU (work and short jobs), 55.5 GPU hours.
+Estimated hours still open: 26.8 on a CPU (work and short jobs), 55.5 GPU hours.

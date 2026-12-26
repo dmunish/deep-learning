@@ -1,15 +1,16 @@
-"""LLM control probe: masking, regimes, slice, scoring math, runner, budget and analysis (no GPU)."""
+"""LLM control probe: masking, regimes, slice, scoring math, the probe script and analysis (no GPU, no model downloads)."""
 
 from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 
 import polars as pl
 import pytest
 
 from polarity.models.llm import masking as M
-from polarity.models.llm import modal_probe as P
+from polarity.models.llm import probe as P
 from polarity.models.llm import regimes as R
 from polarity.models.llm import scoring as S
 from polarity.data.mock import build_mock_benchmark
@@ -262,37 +263,181 @@ def test_load_prediction_dir_roundtrip(ctx, slice_df, tmp_path):
     assert set(S.load_prediction_dir(tmp_path)["fake"]) == {"zeroshot", "signed"}
 
 
-# ----------------------------------------------------------------------------- budget / preflight
+# ----------------------------------------------------------------------------- planning and the environment check
 
 
 def test_prompt_count_formula():
     assert P.prompt_count(600) == 2 * 600 * (6 + 2 * 3) == 14400
 
 
-def test_plan_budget_flags_over_cap_and_scales_with_pairs():
-    ok = P.plan_budget(200, ["qwen3_8b"])
-    assert ok["within_budget"] and ok["per_model"]["qwen3_8b"]["prompts"] == P.prompt_count(200)
-    big = P.plan_budget(100_000, list(P.MODELS))
-    assert not big["within_budget"] and big["total_usd"] > big["cap_usd"]
-    assert P.plan_budget(800, list(P.MODELS))["total_usd"] > P.plan_budget(400, list(P.MODELS))["total_usd"]
+def test_plan_hours_scale_with_pairs_and_speed():
+    a, b = P.plan_hours(400, ["qwen3_8b"]), P.plan_hours(800, ["qwen3_8b"])
+    assert a["per_model"]["qwen3_8b"]["prompts"] == P.prompt_count(400) and b["total_hours"] > a["total_hours"]
+    fast = P.plan_hours(600, ["qwen3_8b"], throughput={"qwen3_8b": 100.0})
+    assert fast["total_hours"] < P.plan_hours(600, ["qwen3_8b"], throughput={"qwen3_8b": 10.0})["total_hours"]
+    both = P.plan_hours(600, list(P.MODELS))
+    assert both["total_hours"] == pytest.approx(sum(v["hours"] for v in both["per_model"].values()), abs=0.01)
 
 
-def test_dry_run_reports_without_gpu(bench, tmp_path):
+def test_config_names_every_model_with_what_it_needs_and_no_platform():
+    assert P.MODELS["qwen3_8b"].hf_id.startswith("Qwen/") and P.MODELS["medgemma2_e4b"].gated and not P.MODELS["gemma4_e4b"].gated
+    assert set(P.DEFAULT_THROUGHPUT) == set(P.MODELS) and all(m.min_vram_gb > 0 for m in P.MODELS.values())
+    assert P._version(P.MODELS["gemma4_e4b"].min_transformers) > P._version("5.9.0")  # numeric, so 5.10.1 is later than 5.9.0
+    text = (P.config.ROOT / "config" / "llm.yaml").read_text(encoding="utf-8").lower() + Path(P.__file__).read_text(encoding="utf-8").lower()
+    import re
+
+    assert not re.search(r"\bmodal\b|\busd\b", text)  # (whole words: "multimodal" is fine)
+
+
+def test_environment_check_names_each_problem_and_the_gated_model_hint(monkeypatch):
+    seen = []
+    rows = P.check_environment(["qwen3_8b", "medgemma2_e4b"], access=lambda hf: seen.append(hf) or {"ok": hf.startswith("Qwen"), "detail": hf})
+    by = {r["check"]: r for r in rows}
+    assert seen == [P.MODELS["qwen3_8b"].hf_id, P.MODELS["medgemma2_e4b"].hf_id]
+    assert by["access qwen3_8b"]["ok"] and not by["access medgemma2_e4b"]["ok"] and "accept its terms" in by["access medgemma2_e4b"]["detail"]
+    assert {"gpu", "transformers"} <= set(by) and all(set(r) == {"check", "ok", "detail"} for r in rows)
+    monkeypatch.setattr(P.importlib.util, "find_spec", lambda name: None)
+    assert not {r["check"]: r for r in P.check_environment(["qwen3_8b"], engine="vllm", access=lambda hf: {"ok": True, "detail": ""})}["vllm"]["ok"]
+
+
+def test_check_command_exit_status(monkeypatch, capsys):
+    monkeypatch.setattr(P, "check_environment", lambda models, engine="transformers": [{"check": "gpu", "ok": True, "detail": "x"}])
+    assert P.main(["check"]) == 0 and "probe check ok" in capsys.readouterr().out
+    monkeypatch.setattr(P, "check_environment", lambda models, engine="transformers": [{"check": "gpu", "ok": False, "detail": "none"}])
+    assert P.main(["check"]) == 1 and "FAIL" in capsys.readouterr().out
+
+
+def test_engine_choice_is_validated(monkeypatch):
+    monkeypatch.setattr(P.importlib.util, "find_spec", lambda name: None)
+    assert P.resolve_engine("transformers") == "transformers"
+    with pytest.raises(SystemExit, match="vllm"):
+        P.resolve_engine("vllm")
+    with pytest.raises(SystemExit, match="must be one of"):
+        P.resolve_engine("tensorrt")
+
+
+# ----------------------------------------------------------------------------- the transformers backend, with a fake model
+
+
+class _Enc(dict):
+    def to(self, device):
+        return self
+
+
+class _FakeTok:
+    """One token per word; pads on whichever side ``padding_side`` says (the backend must set it to the left)."""
+
+    pad_token, eos_token, padding_side = None, "<eos>", "right"
+    VOCAB = {"Yes": [1], "No": [2]}
+
+    def encode(self, text, add_special_tokens=False):
+        return self.VOCAB.get(text, [3, 4])  # every other surface form is two tokens, so it is not used
+
+    def __call__(self, texts, return_tensors="pt", padding=True, add_special_tokens=False):
+        import torch
+
+        rows = [[7] * len(t.split()) for t in texts]
+        width = max(map(len, rows))
+        ids, mask = [], []
+        for r in rows:
+            pad = [0] * (width - len(r))
+            ids.append(pad + r if self.padding_side == "left" else r + pad)
+            mask.append([0] * len(pad) + [1] * len(r) if self.padding_side == "left" else [1] * len(r) + [0] * len(pad))
+        return _Enc(input_ids=torch.tensor(ids), attention_mask=torch.tensor(mask))
+
+
+class _FakeModel:
+    """The score it gives a prompt is its length in words, so any mix-up of order or padding changes the answer."""
+
+    def __init__(self):
+        self.batches = []
+
+    def __call__(self, input_ids, attention_mask):
+        import torch
+        from types import SimpleNamespace
+
+        assert bool(attention_mask[:, -1].all()), "the last position must be a real token in every row (left padding)"
+        self.batches.append(input_ids.shape[0])
+        logits = torch.zeros(input_ids.shape[0], input_ids.shape[1], 8)
+        logits[:, -1, 1] = attention_mask.sum(dim=1).float()  # logit of "Yes"
+        return SimpleNamespace(logits=logits)
+
+
+def _fake_backend(batch_size=2):
+    m = _FakeModel()
+    return P.TransformersBackend("qwen3_8b", batch_size=batch_size, device="cpu", model=m, tokenizer=_FakeTok()), m
+
+
+def test_backend_scores_come_back_in_input_order_whatever_the_batching():
+    be, model = _fake_backend(batch_size=2)
+    prompts = ["a b c", "a", "a b c d e f", "a b", "a b c d"]
+    scores = be.score_prompts(prompts)
+    assert scores == pytest.approx([3, 1, 6, 2, 4]) and model.batches == [2, 2, 1]  # score = words: log P(Yes) - log P(No)
+    assert be.tok.padding_side == "left" and be.tok.pad_token == "<eos>"
+    s = be.summary()
+    assert s["prompts"] == 5 and s["unscorable"] == 0 and s["seconds"] >= 0
+
+
+def test_backend_refuses_to_truncate_a_long_prompt_silently(monkeypatch):
+    be, _ = _fake_backend()
+    monkeypatch.setattr(P, "MAX_PROMPT_TOKENS", 3)
+    with pytest.raises(ValueError, match="limit"):
+        be.score_prompts(["a b c d", "a"])
+
+
+# ----------------------------------------------------------------------------- the run
+
+
+def test_dry_run_reports_without_a_model(bench, tmp_path):
     out = P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), dry_run=True)
-    assert out["plan"]["within_budget"] and out["prompts_one_template"] > 0 and (tmp_path / "slice.parquet").exists()
+    assert out["plan"]["total_hours"] > 0 and out["prompts_one_template"] > 0 and (tmp_path / "slice.parquet").exists()
 
 
 def test_run_all_end_to_end_with_fake_backend(bench, tmp_path):
-    rep = P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path),
-                    backend_factory=lambda m: KeywordBackend())
+    rep = P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), backend_factory=lambda m: KeywordBackend())
     assert (tmp_path / "analysis.json").exists() and "qwen3_8b" in rep["accuracy"]
     assert {f.stem for f in (tmp_path / "qwen3_8b_t1").glob("*.jsonl")} == set(R.TEMPLATE_SENSITIVITY_REGIMES)
 
 
-def test_over_budget_run_refuses_to_launch(bench, tmp_path):
-    with pytest.raises(SystemExit):
-        P.run_all(str(bench), "cold_drug_tanimoto", list(P.MODELS), 100_000, str(tmp_path))
+def test_run_all_records_the_measured_speed(bench, tmp_path):
+    P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), backend_factory=lambda m: _fake_backend(8)[0])
+    t = json.loads((tmp_path / P.TIMING_FILE).read_text(encoding="utf-8"))["qwen3_8b"]
+    assert t["engine"] == "transformers" and t["prompts"] == P.prompt_count(20) and t["unscorable"] == 0 and "gpu" in t
 
 
-def test_module_imports_without_modal_installed():
-    assert P.MODELS["qwen3_8b"].hf_id.startswith("Qwen/") and P.MODELS["medgemma2_e4b"].gated and not P.MODELS["gemma4_e4b"].gated
+def test_a_stopped_run_resumes_without_scoring_finished_regimes_again(bench, tmp_path):
+    first = KeywordBackend()
+    calls = []
+    first.score_prompts = lambda prompts, _f=KeywordBackend.score_prompts: calls.append(len(prompts)) or _f(first, prompts)
+    P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), backend_factory=lambda m: first)
+    assert calls  # the first run scored everything
+
+    class Forbidden:
+        def score_prompts(self, prompts):
+            raise AssertionError("a finished regime was scored again")
+
+    before = {f.name: f.read_bytes() for f in (tmp_path / "qwen3_8b").glob("*.jsonl")}
+    rep = P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), backend_factory=lambda m: Forbidden())
+    assert before == {f.name: f.read_bytes() for f in (tmp_path / "qwen3_8b").glob("*.jsonl")} and "qwen3_8b" in rep["accuracy"]
+    (tmp_path / "qwen3_8b" / "signed.jsonl").unlink()  # a regime that did not finish is scored again, and only that one
+    seen = []
+
+    class Counting(KeywordBackend):
+        def score_prompts(self, prompts):
+            seen.append(len(prompts))
+            return super().score_prompts(prompts)
+
+    P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), backend_factory=lambda m: Counting())
+    assert len(seen) == 1 and (tmp_path / "qwen3_8b" / "signed.jsonl").exists()
+
+
+def test_a_folder_holding_a_different_slice_is_refused(bench, tmp_path):
+    P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 20, str(tmp_path), backend_factory=lambda m: KeywordBackend())
+    with pytest.raises(SystemExit, match="different slice"):
+        P.run_all(str(bench), "cold_drug_tanimoto", ["qwen3_8b"], 10, str(tmp_path), backend_factory=lambda m: KeywordBackend())
+
+
+def test_unknown_model_is_refused_before_anything_is_written(bench, tmp_path):
+    with pytest.raises(SystemExit, match="unknown model"):
+        P.run_all(str(bench), "cold_drug_tanimoto", ["nope"], 20, str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()

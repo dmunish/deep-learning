@@ -72,3 +72,12 @@ def test_exit_status_and_steps_are_printed(env, monkeypatch, capsys):
     rc = check.main(["--task", "T"])
     out = capsys.readouterr().out
     assert rc == 1 and "preflight failed" in out and "1. first step" in out  # fails here only because the mock has no snapshots
+
+
+def test_a_clone_with_the_manifest_but_not_the_data_says_to_pull_it_instead_of_crashing(env):
+    """A fresh clone has data/releases/<v>/manifest.json (it is committed) and none of the files it lists."""
+    for f in paths.release_dir("r1").glob("*.parquet"):
+        f.unlink()
+    rows, _ = check.run_checks()
+    detail = next(d for n, s, d in rows if n.startswith("release r1"))
+    assert _status(rows, "release r1") == check.FAIL and "hub pull" in detail and "not on this machine" in detail

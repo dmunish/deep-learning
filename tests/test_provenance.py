@@ -89,7 +89,7 @@ ENTRY_POINTS = [
     "polarity/models/kge/cli.py", "polarity/models/twotower.py", "polarity/experiments/baselines_cpu.py",
     "polarity/experiments/symbolic_cpu.py", "polarity/experiments/prospective_cpu.py",
     "polarity/experiments/prospective_models.py", "polarity/data/label_audit.py", "polarity/data/source_coverage.py",
-    "polarity/models/llm/modal_probe.py",
+    "polarity/models/llm/probe.py",
     "polarity/eval/decision_gate.py",
 ]
 

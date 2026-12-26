@@ -62,10 +62,22 @@ def _lock_path() -> Path:
 
 
 def _input_files() -> list[Path]:
-    """Everything a build can read: the subgraph and every external file."""
+    """The subgraph and every external file, except those named in ``lock_exclude`` of config/sources.yaml.
+
+    Excluded files (a downloaded source that was explored and not adopted, for example) stay on disk but are neither
+    locked nor required to exist on another machine."""
+    import fnmatch
+
+    skip = config.section("sources").get("lock_exclude") or []
+    base = paths.data_dir()
+
+    def kept(p: Path) -> bool:
+        rel = p.relative_to(base).as_posix() if p.is_relative_to(base) else p.as_posix()
+        return not any(fnmatch.fnmatch(rel, pat) for pat in skip)
+
     files: list[Path] = []
     for root in (paths.subgraph_dir(), paths.external_dir()):
-        files += [p for p in root.rglob("*") if p.is_file()] if root.exists() else []
+        files += [p for p in root.rglob("*") if p.is_file() and kept(p)] if root.exists() else []
     return sorted(files)
 
 
@@ -281,6 +293,30 @@ def pull_ot(version: str | None = None) -> dict[str, bool]:  # pragma: no cover 
     return unpack_ot(_download(version, OT_ASSET_FMT))
 
 
+_LABEL_SOURCE_TO_CONFIG = {"sidekick": "sidekick", "chembl_withdrawn": "chembl_withdrawn", "atc": "drugcentral",
+                           "sider_adr": "sider", "drugcentral_contraindications": "drugcentral"}
+
+
+def release_notes(version: str) -> str:
+    """Text of the GitHub release: what the files are, the attribution, and the licences of every source in them.
+
+    The release derives from OptimusKG (non-commercial, share-alike), so anyone downloading it must be told."""
+    srcs = config.section("sources")["sources"]
+    mpath = paths.release_dir(version).parent / version / MANIFEST_FILE
+    enabled = json.loads(mpath.read_text(encoding="utf-8")).get("label_sources", {}).get("enabled", []) if mpath.exists() else []
+    used = ["optimuskg", *dict.fromkeys(_LABEL_SOURCE_TO_CONFIG[e] for e in enabled if e in _LABEL_SOURCE_TO_CONFIG), "open_targets"]
+    lines = [f"Benchmark data {version} for the polarity project (https://github.com/dmunish/deep-learning).", "",
+             f"- `release-{version}.tar.gz`: the benchmark release; check it against `data/releases/{version}/manifest.json` in the repository "
+             "(`python -m polarity.data.hub pull` does this).",
+             f"- `ot-snapshots-{version}.tar.gz`: the two Open Targets drug-warning snapshots the temporal test reads.",
+             f"- `subgraph-{version}.tar.gz`: the drug-centred subgraph of OptimusKG the release was built from.", "",
+             "**Licence and attribution.** This data is derived from OptimusKG (Harvard Dataverse; arXiv 2604.27269). It is shared for "
+             "non-commercial use, with attribution, under the same terms (CC BY-NC-SA 4.0). Changes: a drug-centred subgraph, labels, "
+             "splits and features built as described in `docs/datasheet.md`. Sources and their licences:", ""]
+    lines += [f"- {k}: {srcs[k].get('license', 'see config/sources.yaml')}" for k in used if k in srcs]
+    return "\n".join(lines)
+
+
 def publish_release(version: str | None = None, *, yes: bool = False) -> list[Path]:
     """Upload the release, its Open Targets snapshots and, when it is on disk, the subgraph it was built from (all verified first)."""
     v = paths.release_dir(version).name
@@ -303,7 +339,7 @@ def publish_release(version: str | None = None, *, yes: bool = False) -> list[Pa
                          "(check the licences in config/sources.yaml first: OptimusKG is CC BY-NC-SA 4.0, so keep the "
                          "repository private or the use non-commercial with attribution; raw external sources are never uploaded)")
     if subprocess.run(["gh", "release", "view", tag], capture_output=True).returncode != 0:
-        _gh("release", "create", tag, "--title", f"Benchmark data {v}", "--notes", f"Release files for benchmark {v}; see manifest.json")
+        _gh("release", "create", tag, "--title", f"Benchmark data {v}", "--notes", release_notes(v))
     _gh("release", "upload", tag, *map(str, assets), "--clobber")
     return assets
 

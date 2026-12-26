@@ -181,7 +181,7 @@ def verify_manifest(path: Path | str) -> dict[str, bool]:
     """Re-hash every file listed in the manifest; ``{file: matches}``."""
     path = Path(path)
     manifest = json.loads((path / MANIFEST_FILE).read_text(encoding="utf-8"))
-    return {f: sha256_file(path / f) == meta["sha256"] for f, meta in manifest["files"].items()}
+    return {f: (path / f).is_file() and sha256_file(path / f) == meta["sha256"] for f, meta in manifest["files"].items()}  # missing = False
 
 
 def main(argv: Sequence[str] | None = None) -> int:

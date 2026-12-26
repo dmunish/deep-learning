@@ -1,0 +1,196 @@
+{
+ "provenance": {
+  "INDICATION": {
+   "OPEN_TARGETS": 55378,
+   "DRUG_CENTRAL": 6021
+  },
+  "CONTRAINDICATION": {
+   "DRUG_CENTRAL": 19657
+  }
+ },
+ "drug_flags_vs_open_targets_26.06": {
+  "withdrawn": {
+   "optimuskg": 221,
+   "open_targets_in_optimuskg": 318,
+   "both": 220,
+   "precision_vs_ot": 0.995475113122172,
+   "recall_vs_ot": 0.6918238993710691
+  },
+  "warning_boxed": {
+   "optimuskg": 870,
+   "open_targets_in_optimuskg": 916,
+   "both": 851,
+   "precision_vs_ot": 0.9781609195402299,
+   "recall_vs_ot": 0.9290393013100436
+  }
+ },
+ "contraindication_vs_drugcentral": {
+  "n_pairs": 11379,
+  "n_drug_covered": 10369,
+  "n_agree": 10229,
+  "agreement": 0.986498215835664,
+  "ci95": [
+   0.9840897320241392,
+   0.988546348719637
+  ],
+  "mapping": {
+   "input_rows": 48883,
+   "mapped": 24543,
+   "unmapped_drug": 1790,
+   "unmapped_disease": 22550
+  },
+  "independent": false,
+  "note": "same upstream source as the labels: this is mapping consistency, not validation"
+ },
+ "indication_vs_drugcentral": {
+  "n_pairs": 45183,
+  "n_drug_covered": 22450,
+  "n_agree": 3887,
+  "agreement": 0.1731403118040089,
+  "ci95": [
+   0.16824682333451732,
+   0.178145644313424
+  ],
+  "mapping": {
+   "input_rows": 20496,
+   "mapped": 8412,
+   "unmapped_drug": 1120,
+   "unmapped_disease": 10964
+  },
+  "independent": true,
+  "note": ""
+ },
+ "sidekick": {
+  "rule_doc": "docs/label_validity.md",
+  "linking": {
+   "input_rows": 4485,
+   "mapped": 2655,
+   "unmapped_drug": 851,
+   "unmapped_disease": 979
+  },
+  "sidekick_pairs": 2644,
+  "sidekick_drugs": 580,
+  "sidekick_diseases": 714,
+  "labels_in_sidekick": {
+   "all": {
+    "strict": {
+     "k": 405,
+     "n": 11379,
+     "rate": 0.03559187977853941,
+     "ci95": [
+      0.03234142111142843,
+      0.03915580502936228
+     ]
+    },
+    "lenient": {
+     "k": 642,
+     "n": 11379,
+     "rate": 0.05641972053783285,
+     "ci95": [
+      0.05232805314071681,
+      0.06081079612518178
+     ]
+    }
+   },
+   "drug_covered": {
+    "strict": {
+     "k": 405,
+     "n": 4558,
+     "rate": 0.08885476086002633,
+     "ci95": [
+      0.08093677794539701,
+      0.09746520777896485
+     ]
+    },
+    "lenient": {
+     "k": 642,
+     "n": 4558,
+     "rate": 0.14085125054848618,
+     "ci95": [
+      0.13105430105377847,
+      0.1512530898911417
+     ]
+    }
+   },
+   "drug_and_disease_covered": {
+    "strict": {
+     "k": 405,
+     "n": 2759,
+     "rate": 0.14679231605654222,
+     "ci95": [
+      0.13407784894550528,
+      0.16048902017938413
+     ]
+    },
+    "lenient": {
+     "k": 515,
+     "n": 2759,
+     "rate": 0.1866618339978253,
+     "ci95": [
+      0.17256179446847042,
+      0.2016332371974782
+     ]
+    }
+   }
+  },
+  "consistency_with_release_sources": {
+   "checked": true,
+   "abs_pairs_whose_source_lists_sidekick": 405,
+   "strict_matches": 405,
+   "equal": true
+  },
+  "sidekick_pairs_in_optimuskg": {
+   "pairs": 2644,
+   "groups": {
+    "contraindicated_in_optimuskg": 405,
+    "conflict_strict": 170,
+    "contraindicated_lenient_only": 217,
+    "conflict_lenient_only": 180,
+    "new": 1672
+   },
+   "drug_has_optimuskg_contraindications": {
+    "pairs": 1871,
+    "groups": {
+     "contraindicated_in_optimuskg": 405,
+     "conflict_strict": 128,
+     "contraindicated_lenient_only": 217,
+     "conflict_lenient_only": 119,
+     "new": 1002
+    },
+    "found_strict": {
+     "k": 405,
+     "n": 1871,
+     "rate": 0.2164617851416355,
+     "ci95": [
+      0.1983916263463168,
+      0.23569389853215827
+     ]
+    },
+    "found_lenient": {
+     "k": 622,
+     "n": 1871,
+     "rate": 0.3324425440940673,
+     "ci95": [
+      0.31145873047645284,
+      0.354113017024776
+     ]
+    }
+   },
+   "strict_conflicts": {
+    "pairs": 170,
+    "optimuskg_itself_marks_both": 15,
+    "by_release_tier": {
+     "contraindication_rel": 15,
+     "dual_polarity_overlap": 155
+    },
+    "by_release_tier_when_optimuskg_marks_both": {
+     "contraindication_rel": 15
+    }
+   }
+  },
+  "reading": "every rate is a lower bound: a pair missing from SIDEKICK is not shown to be wrong"
+ },
+ "matching_rule_sha256": "19b3db71bb1e29f4160b96fb8d7ddd5b2923b60e7fc7a367dda20e806e9d0e60",
+ "clinically_validated": false,
+ "labels_are": "database assertions; no person has reviewed them (DEC-036)"
+}

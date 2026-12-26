@@ -1,5 +1,9 @@
 # External data sources: what each is, where it comes from, and its licence. Observed hashes live in
 # config/sources.lock.json (written by `python -m polarity.data.hub lock`, checked by `... verify`).
+# Files under data/ that stay on disk but are not locked (not read by any build; DEC-039). Glob patterns, relative to data/.
+lock_exclude:
+  - external/raw/CTD_chemicals_diseases.csv.gz
+
 sources:
   optimuskg:
     role: base graph (labels, structure, features)

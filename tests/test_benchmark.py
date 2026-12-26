@@ -310,3 +310,11 @@ def test_split_local_degree_counts_only_train_labels():
 def test_mock_raw_is_reproducible():
     a, b = make_mock_raw(5), make_mock_raw(5)
     assert a.edges.equals(b.edges) and a.nodes.equals(b.nodes)
+
+
+def test_a_file_missing_from_the_release_counts_as_not_matching(mock_dir, tmp_path):
+    copy = tmp_path / "copy"
+    shutil.copytree(mock_dir, copy)
+    (copy / "labels_safety.parquet").unlink()
+    res = build.verify_manifest(copy)
+    assert res["labels_safety.parquet"] is False and res["nodes.parquet"] is True

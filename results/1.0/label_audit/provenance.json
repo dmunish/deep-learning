@@ -1,0 +1,19 @@
+{
+  "release": "1.0",
+  "benchmark_version": "1.0",
+  "manifest_sha256": "74f05dc6a11c4cb689731e84de6277311be7a68912a0d2691585d14bc64aa644",
+  "runs": [
+    {
+      "command": "polarity.data.label_audit",
+      "git_commit": "7ec36e072f1666dfd72ecf8435bd71badb543cdd",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "1d2b7edd37af0f78",
+        "llm.yaml": "2da4b03e2e2f5295",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "9e120fcbf4335dbe",
+        "training.yaml": "91fd99a11f5bc31f"
+      }
+    }
+  ]
+}

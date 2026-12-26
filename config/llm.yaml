@@ -1,9 +1,8 @@
-# LLM probe: models, GPUs, prices and budget. Prices and throughput are PLACEHOLDERS until `modal_probe preflight`
-# has measured them; replace the values here, not in code.
-budget_cap_usd: 10.0
+# LLM probe: which models, what each needs, and how fast it runs. The speeds are PLACEHOLDERS until task L1 has timed a real
+# run (each run writes timing.json next to its predictions); replace the values here, not in code.
+load_overhead_min: 6.0      # minutes to load the weights, per model
 models:   # Q5, DEC-034. gemma4_e4b and medgemma2_e4b share one architecture and size: the pair isolates the effect of medical training.
-  qwen3_8b:       {hf_id: Qwen/Qwen3-8B,               gpu: L4, dtype: bf16, note: "the Phase 1 model and the workshop paper's model"}
-  gemma4_e4b:     {hf_id: google/gemma-4-E4B-it,        gpu: L4, dtype: bf16, note: "general model; Apache-2.0; needs transformers 5.10.1 or later"}
-  medgemma2_e4b:  {hf_id: google/medgemma-2-E4B-it,     gpu: L4, dtype: bf16, gated: true, note: "medical post-training of gemma4_e4b; terms must be accepted on the HF account first (read them)"}
-gpu_usd_per_hour: {L4: 0.80, A10G: 1.10, L40S: 1.95, A100-40GB: 2.10, A100-80GB: 2.50, H100: 3.95}
-throughput_prompts_per_s: {L4: 25.0, A10G: 30.0, L40S: 60.0, A100-40GB: 80.0, A100-80GB: 70.0, H100: 150.0}
+  qwen3_8b:       {hf_id: Qwen/Qwen3-8B,               dtype: bf16, min_vram_gb: 24, min_transformers: "4.51.0",  note: "the Phase 1 model and the workshop paper's model"}
+  gemma4_e4b:     {hf_id: google/gemma-4-E4B-it,        dtype: bf16, min_vram_gb: 24, min_transformers: "5.10.1",  note: "general model; Apache-2.0"}
+  medgemma2_e4b:  {hf_id: google/medgemma-2-E4B-it,     dtype: bf16, min_vram_gb: 24, min_transformers: "5.10.1", gated: true, note: "medical post-training of gemma4_e4b; terms must be accepted on the HF account first (read them)"}
+throughput_prompts_per_s: {qwen3_8b: 25.0, gemma4_e4b: 25.0, medgemma2_e4b: 25.0}   # placeholders

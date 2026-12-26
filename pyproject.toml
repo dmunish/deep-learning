@@ -24,7 +24,7 @@ splits = ["rdkit>=2023.9.0", "umap-learn>=0.5"]
 sources = ["rdflib>=7.0", "optimuskg>=0.1.0"]  # SIDEKICK parsing; raw OptimusKG download
 figures = ["matplotlib>=3.8"]
 paper = ["typst>=0.11.0"]
-llm = ["modal>=0.64", "huggingface_hub>=0.24"]
+llm = ["transformers>=5.10.1", "huggingface_hub>=0.24"]   # install the CUDA build of torch first; vllm is optional (Linux only)
 all = ["polarity[dev,kge,splits,sources,figures,paper,llm]"]
 
 [tool.setuptools.packages.find]

@@ -63,7 +63,7 @@ def test_notebooks_are_clean_valid_and_have_no_stored_output(name):
 ])
 def test_every_command_a_notebook_issues_is_accepted_by_that_commands_parser(name, edits, monkeypatch):
     log, _ = _replay(name, monkeypatch, edits)
-    assert log[0][0] == "preflight" and log[1][0] == "pull" and log[-1][0] == "pack"
+    assert log[0][0] == "pull" and log[1][0] == "preflight" and log[-1][0] == "pack"  # a fresh machine has no data to check until it pulls
     for module, args in log:
         if module in ("preflight", "pull", "pack"):
             continue

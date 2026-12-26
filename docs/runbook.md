@@ -48,13 +48,17 @@ Weights are deleted when a run finishes (`checkpoints.keep: none` in `config/tra
 the release it was computed on, and a folder never accepts results from a different release.
 
 ## 5. LLM probe
+One model per command; a stopped run is rerun with the same command and skips every regime that is finished.
 ```bash
-python -m polarity.models.llm.modal_probe preflight   # Hugging Face access, measured prices -> config/llm.yaml
-python -m polarity.models.llm.modal_probe run --dry-run
-python -m polarity.models.llm.modal_probe run
-python -m polarity.models.llm.modal_probe analyze
+python -m polarity.models.llm.probe check                          # GPU, libraries, Hugging Face access (accept MedGemma's terms first)
+python -m polarity.models.llm.probe plan --n-pairs 600             # prompts and GPU hours, from the speeds in config/llm.yaml
+python -m polarity.models.llm.probe run --models qwen3_8b --out-dir results/<release>/llm_probe
+python -m polarity.models.llm.probe analyze --out-dir results/<release>/llm_probe
 ```
-Prices and throughput in `config/llm.yaml` are placeholders until L1 has measured them. The probe script is being made to run on any single GPU machine (task E11); the commands below are replaced then.
+It loads each model on the local GPU with `transformers` and reads the exact Yes/No probabilities; `--engine vllm` (Linux only,
+installed separately) is faster but sees only the 20 likeliest tokens, so use one engine for every model in a table. On out of
+memory lower `--batch-size`. Each run writes `timing.json` (engine, GPU, prompts per second, prompts it could not score) next to
+its predictions: task L1 copies the speeds into `config/llm.yaml`, where they are placeholders until then.
 
 ## 6. After any run
 `make status` regenerates `docs/status/` from `plan/`; mark the task `done` in `plan/plan.yaml` with its evidence files.

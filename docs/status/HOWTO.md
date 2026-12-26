@@ -31,12 +31,12 @@ Hardware: one GPU with 24 GB; about 1 GPU hour of runs plus time to fix what bre
 
 Needs finished first: N1 (done), N2 (done), L1 (todo), A2 (todo)
 Decisions: Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q5 (settled: Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml.)
-Uses: `notebooks/kge.ipynb`, `notebooks/twotower.ipynb`, `polarity/models/llm/probe.py` (not built yet)
+Uses: `notebooks/kge.ipynb`, `notebooks/twotower.ipynb`, `polarity/models/llm/probe.py`
 
 Steps:
 1. Run notebooks/kge.ipynb with PRESET = 'smoke' and each section restricted to one cell: it must finish and pass the audit in its last cell
 2. Run notebooks/twotower.ipynb with EPOCHS = 1: same
-3. Run the probe script on 20 pairs with the smallest model from Q5 (command in L2): it must produce slice.parquet and a score file
+3. Run the probe script on 20 pairs with the smallest model from Q5 (command in L1): it must produce slice.parquet and a score file
 4. Anything that fails is fixed in the repository by whoever owns that file, then the failing step is rerun; do not work around it inside a notebook cell
 5. Send back one line per arm: ok, or the error and the fix
 
@@ -44,7 +44,7 @@ Steps:
 
 Owner any · CPU · about 1 hours · **WAITING**
 
-Needs finished first: A3 (todo), D7 (todo)
+Needs finished first: A3 (todo), D7 (done)
 
 Steps:
 1. `python -m polarity.check` on a clean working tree must say 'preflight ok'
@@ -58,7 +58,7 @@ Owner T1 · GPU · about 15 GPU hours · **WAITING**
 
 Hardware: one GPU, 8 GB or more; 12 GB RAM; 5 GB free disk. 26 runs (one seed, cold_drug_tanimoto only) x 25 to 50 minutes = 11 to 22 GPU hours at size 256; about 5 at size 128 with 30 epochs. Estimate from the pilot; A2 replaces it with a measurement
 
-Needs finished first: D7 (todo), A4 (todo)
+Needs finished first: D7 (done), A4 (todo)
 Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.), Q7 (open), Q8 (settled: Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits).)
 Uses: `notebooks/kge.ipynb`, `polarity/check.py`
 
@@ -96,7 +96,7 @@ Owner T1 · GPU · about 1.5 GPU hours · **WAITING**
 
 Hardware: one GPU, 8 GB or more; 8 GB RAM; 2 GB free disk. Estimate from the pilot (about 2.5 minutes per run): 18 runs, 1 to 1.5 GPU hours
 
-Needs finished first: D7 (todo), A4 (todo)
+Needs finished first: D7 (done), A4 (todo)
 Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.)
 Uses: `notebooks/twotower.ipynb`, `polarity/check.py`
 
@@ -110,23 +110,24 @@ Produces: `results/1.0/twotower/`
 
 ## L1: Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones
 
-Owner T3 · GPU · about 1.5 GPU hours · **WAITING**
+Owner T3 · GPU · about 1.5 GPU hours · **READY**
 
 Hardware: one GPU with 24 GB; 20 GB free disk for the model download; a Hugging Face account with access to the gated models
 
-Needs finished first: E11 (todo)
+Needs finished first: D7 (done), E11 (done)
 Decisions: Q5 (settled: Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml.)
-Uses: `polarity/models/llm/probe.py` (not built yet), `polarity/check.py`
+Uses: `polarity/models/llm/probe.py`, `polarity/check.py`
 
 Steps:
 1. Open https://huggingface.co/google/medgemma-2-E4B-it, read the Health AI Developer Foundations terms and accept them if they are acceptable to the team; create a read token on the machine that will run the probe (Qwen3-8B and Gemma 4 E4B need no acceptance)
-2. `python -m polarity.models.llm.probe preflight` must report every model as accessible (E11 fixes the exact command; keep this step in sync with it)
-3. Get the pilot release onto the machine: `python -m polarity.data.hub pull`
-4. Smoke: `python -m polarity.models.llm.probe run --bench-dir data/releases/pilot --models <the smallest model> --n-pairs 20 --out-dir results/pilot/llm_smoke`
-5. Note the measured prompts per second and GPU memory in use, replace the placeholder speeds in config/llm.yaml, and write the exact versions of vllm and transformers that ran into requirements/llm.txt
-6. Send back results/pilot/llm_smoke/, config/llm.yaml and requirements/llm.txt
+2. Get release 1.0 onto the machine: `python -m polarity.data.hub pull --version 1.0`
+3. `python -m polarity.models.llm.probe check` must end with 'probe check ok': it names the GPU, the transformers version and whether each model's files can be reached with your login
+4. Smoke, one command per model: `python -m polarity.models.llm.probe run --bench-dir data/releases/1.0 --models <key> --n-pairs 20 --out-dir results/1.0/llm_smoke`, for each key in config/llm.yaml (on out of memory add `--batch-size 8`)
+5. Open results/1.0/llm_smoke/timing.json: copy each model's prompts_per_s into throughput_prompts_per_s in config/llm.yaml, and check unscorable is 0 (a model whose Yes or No is not a single token fails here, which is what this step is for)
+6. Write the versions that ran into requirements/llm.txt (`pip freeze | grep -iE "^(torch|transformers|huggingface-hub|accelerate|vllm)="`)
+7. Send back results/1.0/llm_smoke/, config/llm.yaml and requirements/llm.txt
 
-Produces: `results/pilot/llm_smoke/slice.parquet`, `requirements/llm.txt`
+Produces: `results/1.0/llm_smoke/slice.parquet`, `results/1.0/llm_smoke/timing.json`, `requirements/llm.txt`
 
 ## L2: Run the probe: the models from Q5 x 6 regimes with the name-masked control, 600 pairs
 
@@ -134,15 +135,15 @@ Owner T3 · GPU · about 1.5 GPU hours · **WAITING**
 
 Hardware: one GPU with 24 GB (all three models are about 16 GB of weights); about 50 GB free disk for model weights. 14,400 prompts per model; estimate 0.3 to 0.5 GPU hours per model once loading is included, 1 to 1.5 in total, to be replaced by L1's measurement
 
-Needs finished first: L1 (todo), D7 (todo), A4 (todo)
+Needs finished first: L1 (todo), D7 (done), A4 (todo)
 Decisions: Q5 (settled: Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml.)
-Uses: `polarity/models/llm/probe.py` (not built yet), `polarity/check.py`
+Uses: `polarity/models/llm/probe.py`, `polarity/check.py`
 
 Steps:
 1. `python -m polarity.check --task L2 --device cuda` must end with 'preflight ok' on the machine that runs the job
-2. Get release 1.0: `python -m polarity.data.hub pull`
-3. `python -m polarity.models.llm.probe run --bench-dir data/releases/1.0 --split cold_drug_tanimoto --models <the models settled in Q5> --n-pairs 600 --out-dir results/1.0/llm_probe --dry-run`; the printed GPU-hour estimate must fit the budget in Q5
-4. Run the same command without --dry-run, then `python -m polarity.models.llm.probe analyze --out-dir results/1.0/llm_probe`
-5. Run `python -m polarity.core.provenance audit`, then send results/1.0/llm_probe/ back
+2. Get release 1.0: `python -m polarity.data.hub pull --version 1.0`, then `python -m polarity.models.llm.probe check`
+3. For each model key in config/llm.yaml, one command each: `python -m polarity.models.llm.probe run --bench-dir data/releases/1.0 --split cold_drug_tanimoto --models <key> --n-pairs 600 --out-dir results/1.0/llm_probe` (a stopped run is rerun with the same command and continues)
+4. `python -m polarity.models.llm.probe analyze --out-dir results/1.0/llm_probe`
+5. `python -m polarity.core.provenance audit`, then `python -m polarity.results pack --only llm_probe` and send the archive back with its sha256
 
 Produces: `results/1.0/llm_probe/analysis.json`

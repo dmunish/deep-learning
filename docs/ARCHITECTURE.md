@@ -21,7 +21,7 @@ on, so the data a number came from is part of its path.
 | `polarity.core` | `config` (YAML loader), `paths` (all locations, env overrides), `schemas` (the 7-file contract), `taxonomy` (edge classification rules) | nothing |
 | `polarity.data` | `hub` (CLI), `subgraph`, `sources` (fetchers), `inputs` (label join), `build`, `splits`, `matching`, `features`, `leakage`, `datasheet`, `label_audit`, `external_check`, `mock` | core |
 | `polarity.eval` | `harness` (per-tier, per-disease metrics), `shortcut` (matched and within-drug polarity), `stats` (bootstrap, permutation, BH), `decision_gate` (pre-registered), `predictions` (JSONL schema), `cli` | core |
-| `polarity.models` | `kge` (RotatE/ComplEx, negative sampling, losses, trainer, grid), `twotower`, `symbolic` (KEGG signed paths), `llm` (masking, regimes, scoring, Modal probe) | core, eval |
+| `polarity.models` | `kge` (RotatE/ComplEx, negative sampling, losses, trainer, grid), `twotower`, `symbolic` (KEGG signed paths), `llm` (masking, regimes, scoring, probe script) | core, eval |
 | `polarity.experiments` | one module per study: baselines, symbolic, temporal test (CPU and deep), mechanism, Phase 1 audit | core, data, eval, models |
 | `polarity.reporting` | figures and tables from result files | core |
 | `polarity.tracking` | renders `plan/` into `docs/status/` and validates it | core |

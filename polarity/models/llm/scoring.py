@@ -81,10 +81,18 @@ def run_probe(
     split_id: str = "probe",
     out_dir: Path | None = None,
     seed: int = 42,
+    skip_existing: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Render every regime's prompts, score them, and (optionally) write M3 prediction JSONLs."""
+    """Render every regime's prompts, score them, and (optionally) write M3 prediction JSONLs.
+
+    With ``skip_existing`` a regime whose predictions file is already in ``out_dir`` is read back instead of scored again
+    (a regime's file is written only when all of its prompts are scored, so a stopped run never leaves half of one)."""
     result: dict[str, list[dict[str, Any]]] = {}
     for regime in regimes:
+        done = Path(out_dir) / model_tag / f"{regime}.jsonl" if out_dir is not None else None
+        if skip_existing and done is not None and done.exists():
+            result[regime] = [json.loads(line) for line in done.read_text(encoding="utf-8").splitlines() if line]
+            continue
         items = R.pairs_to_prompts(ctx, slice_df, regime, template=template, seed=seed)
         leaked = [i for i in items if i["leaks"]]
         if leaked:

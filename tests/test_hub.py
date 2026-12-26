@@ -303,3 +303,33 @@ def test_publish_includes_the_snapshots_when_they_are_locked(data_root, monkeypa
     monkeypatch.setattr(hub.subprocess, "run", lambda cmd, **kw: types.SimpleNamespace(returncode=0))
     assets = hub.publish_release(yes=True)
     assert [a.name for a in assets] == ["release-t1.tar.gz", "ot-snapshots-t1.tar.gz", "subgraph-t1.tar.gz"]
+
+
+def test_lock_skips_files_named_in_lock_exclude(data_root):
+    ext = paths.external_dir()
+    (ext / "raw").mkdir(parents=True)
+    (ext / "a.csv").write_text("x\n1\n")
+    (ext / "raw" / "unused.csv.gz").write_bytes(b"explored, not adopted")
+    f = data_root / "config" / "sources.yaml"
+    f.write_text(f.read_text(encoding="utf-8").replace("external/raw/CTD_chemicals_diseases.csv.gz", "external/raw/unused.*"), encoding="utf-8")
+    config.reload()
+    assert sorted(hub.lock_sources()["files"]) == ["external/a.csv"]
+    (ext / "raw" / "unused.csv.gz").unlink()  # another machine does not have it: nothing is reported missing
+    assert set(hub.verify_sources().values()) == {"ok"}
+
+
+def test_release_notes_carry_the_licence_and_the_sources_the_release_used(data_root):
+    _release_with_subgraph()
+    notes = hub.release_notes("t1")
+    assert "CC BY-NC-SA 4.0" in notes and "non-commercial" in notes and "release-t1.tar.gz" in notes and "ot-snapshots-t1" in notes
+    assert "- open_targets: CC0" in notes and "- optimuskg:" in notes
+    assert "sidekick" not in notes  # only the sources this release was built with are listed (the mock enables none)
+
+
+def test_publish_creates_the_release_with_those_notes(data_root, monkeypatch):
+    _release_with_subgraph()
+    calls = []
+    monkeypatch.setattr(hub.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or types.SimpleNamespace(returncode=1 if cmd[:3] == ["gh", "release", "view"] else 0))
+    hub.publish_release(yes=True)
+    create = next(c for c in calls if c[:3] == ["gh", "release", "create"])
+    assert create[create.index("--notes") + 1] == hub.release_notes("t1")

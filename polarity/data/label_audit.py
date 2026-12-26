@@ -1,30 +1,34 @@
-"""Label-quality audit: cross-source agreement and an expert-review sample (answers DEC-016 as far as code can).
+"""Label-quality audit: what can be checked about the harm labels without a human reviewer (DEC-016, DEC-036).
+
+The matching rule is fixed in ``docs/label_validity.md`` before any run; its hash is written into the output.
 
 0. **Provenance first.** Agreement with a reference is only evidence if the reference is independent of the labels. Every
    OptimusKG ``CONTRAINDICATION`` edge is sourced from DrugCentral, so agreement with DrugCentral measures _identifier-mapping
    consistency_, not correctness; the audit therefore reports provenance counts and marks DrugCentral agreement
    ``independent: false``. The independent check is the drug-level flags vs Open Targets warnings (``flag_agreement``).
-1. **Agreement with DrugCentral.** For benchmark labels from OptimusKG, how often does an independent curated
-   resource (DrugCentral ``omop_relationship``) carry the same (drug, disease) relation? Agreement is conditioned on
-   *coverage*: only pairs whose drug has at least one DrugCentral row of that relation type count, otherwise absence
-   from DrugCentral says nothing. Reported with Wilson 95% intervals. This is a corroboration rate, not precision:
-   a pair absent from DrugCentral is not necessarily wrong.
-2. **Expert-review sample.** A stratified, seeded sample per tier with blank ``verdict`` columns for a clinician.
-   Until it is filled the labels are *not* clinically validated, and the paper must say so.
+1. **Agreement with DrugCentral.** For benchmark labels from OptimusKG, how often does DrugCentral carry the same (drug,
+   disease) relation, conditioned on the drug having any row of that type. Wilson 95% intervals. A corroboration rate, not
+   precision: a pair absent from the reference is not necessarily wrong.
+2. **SIDEKICK check (D6).** Both directions, strict and lenient disease matching, three coverage levels, and the pairs where
+   SIDEKICK says harmful and OptimusKG says the drug treats the disease (``sidekick_check``). Two extraction pipelines over the
+   same FDA label text: corroboration, not a second opinion, and every rate is a lower bound.
+Nothing here changes a label. The labels remain database assertions, not clinically validated.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-from polarity.core import paths, provenance
 import polars as pl
 
-from polarity.core.taxonomy import parse_properties
+from polarity.core import config, paths, provenance
+
+from polarity.core.taxonomy import has_indication_contraindication_conflict, parse_properties
 from polarity.data.inputs import map_external_labels
 
 
@@ -86,23 +90,110 @@ def flag_agreement(nodes: pl.DataFrame, ot_warnings: pl.DataFrame) -> dict[str, 
     return out
 
 
-def review_sample(labels: pl.DataFrame, nodes: pl.DataFrame, per_tier: int = 40, seed: int = 42) -> pl.DataFrame:
-    names = {str(i): (parse_properties(p).get("name") or str(i)) for i, p in nodes.select("id", "properties").iter_rows()}
-    rng = np.random.default_rng(seed)
-    out = []
-    for tier in ("indication", "contraindication_abs", "contraindication_rel", "warning_boxed", "withdrawn", "dual_polarity_overlap"):
-        sub = labels.filter(pl.col("tier") == tier)
-        if sub.height == 0:
-            continue
-        idx = rng.choice(sub.height, size=min(per_tier, sub.height), replace=False)
-        for r in sub[idx.tolist()].iter_rows(named=True):
-            out.append({"tier": tier, "drug_id": r["drug_id"], "drug_name": names.get(r["drug_id"]),
-                        "disease_id": r["disease_id"], "disease_name": names.get(r["disease_id"]),
-                        "source": r.get("source", ""), "verdict": "", "rationale": ""})
-    return pl.DataFrame(out)
+RULE_DOC = config.ROOT / "docs" / "label_validity.md"
+NEW_GROUPS = ("contraindicated_in_optimuskg", "conflict_strict", "contraindicated_lenient_only", "conflict_lenient_only", "new")
 
 
-def run(bench: Path, subgraph_dir: Path, ext_dir: Path, out_dir: Path, per_tier: int = 40) -> dict[str, Any]:
+def rule_sha256(path: Path = RULE_DOC) -> str:
+    """Hash of the written matching rule (line endings normalised, so Windows and Linux checkouts agree)."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _rate(k: int, n: int) -> dict[str, Any]:
+    return {"k": k, "n": n, "rate": (k / n) if n else None, "ci95": wilson(k, n)}
+
+
+def disease_neighbours(edges: pl.DataFrame) -> dict[str, set[str]]:
+    """One step in the disease hierarchy, parent or child (``PARENT`` edges between diseases)."""
+    nb: dict[str, set[str]] = defaultdict(set)
+    for a, b in edges.filter((pl.col("label") == "DIS-DIS") & (pl.col("relation") == "PARENT")).select("from", "to").iter_rows():
+        nb[a].add(b)
+        nb[b].add(a)
+    return nb
+
+
+def _by_drug(edges: pl.DataFrame, relation: str) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = defaultdict(set)
+    for d, x in edges.filter((pl.col("label") == "DRG-DIS") & (pl.col("relation") == relation)).select("from", "to").iter_rows():
+        out[d].add(x)
+    return out
+
+
+def sidekick_check(labels: pl.DataFrame, nodes: pl.DataFrame, edges: pl.DataFrame, sidekick_raw: pl.DataFrame) -> tuple[dict[str, Any], pl.DataFrame]:
+    """The D6 check as written in ``docs/label_validity.md``; returns ``(numbers, strict conflicts)``."""
+    mapped, link = map_external_labels(sidekick_raw, nodes, source="SIDEKICK", tier="contraindication_rel")
+    pairs = set(mapped.select("drug_id", "disease_id").iter_rows())
+    sk_by_drug: dict[str, set[str]] = defaultdict(set)
+    for d, x in pairs:
+        sk_by_drug[d].add(x)
+    sk_diseases = {x for _, x in pairs}
+    nb = disease_neighbours(edges)
+
+    def near(x: str) -> set[str]:
+        return {x} | nb.get(x, set())
+
+    # direction 1: our contraindication_abs pairs in SIDEKICK
+    abs_rows = labels.filter(pl.col("tier") == "contraindication_abs")
+    abs_pairs = list(abs_rows.select("drug_id", "disease_id").iter_rows())
+    levels = {"all": abs_pairs,
+              "drug_covered": [p for p in abs_pairs if p[0] in sk_by_drug],
+              "drug_and_disease_covered": [p for p in abs_pairs if p[0] in sk_by_drug and p[1] in sk_diseases]}
+    d1 = {name: {"strict": _rate(sum(p in pairs for p in ps), len(ps)),
+                 "lenient": _rate(sum(bool(sk_by_drug.get(d, set()) & near(x)) for d, x in ps), len(ps))}
+          for name, ps in levels.items()}
+    in_source = abs_rows.filter(pl.col("source").str.contains("SIDEKICK")).height
+    strict_all = d1["all"]["strict"]["k"]
+    consistency: dict[str, Any] = {"checked": in_source > 0}
+    if in_source:
+        consistency |= {"abs_pairs_whose_source_lists_sidekick": in_source, "strict_matches": strict_all, "equal": in_source == strict_all}
+        if in_source != strict_all:
+            raise AssertionError(f"the release lists SIDEKICK as source of {in_source} contraindication_abs pairs but the check finds {strict_all}")
+    else:
+        consistency["reason"] = "no contraindication_abs pair lists SIDEKICK as a source (this release was built without it)"
+
+    # direction 2: SIDEKICK's pairs in OptimusKG's own edges
+    contra, ind = _by_drug(edges, "CONTRAINDICATION"), _by_drug(edges, "INDICATION")
+
+    def group(d: str, x: str) -> str:
+        c, i = contra.get(d, set()), ind.get(d, set())
+        if x in c:
+            return NEW_GROUPS[0]
+        if x in i:
+            return NEW_GROUPS[1]
+        if c & near(x):
+            return NEW_GROUPS[2]
+        return NEW_GROUPS[3] if i & near(x) else NEW_GROUPS[4]
+
+    grouped = {p: group(*p) for p in sorted(pairs)}
+    counts = {g: sum(v == g for v in grouped.values()) for g in NEW_GROUPS}
+    covered = [p for p in grouped if p[0] in contra]
+    cov_counts = {g: sum(grouped[p] == g for p in covered) for g in NEW_GROUPS}
+    d2 = {"pairs": len(pairs), "groups": counts,
+          "drug_has_optimuskg_contraindications": {"pairs": len(covered), "groups": cov_counts,
+              "found_strict": _rate(cov_counts[NEW_GROUPS[0]], len(covered)),
+              "found_lenient": _rate(cov_counts[NEW_GROUPS[0]] + cov_counts[NEW_GROUPS[2]], len(covered))}}
+    tier_of = {(d, x): t for d, x, t in labels.select("drug_id", "disease_id", "tier").iter_rows()}
+    name = {str(i): (parse_properties(pr).get("name") or str(i)) for i, pr in nodes.select("id", "properties").iter_rows()}
+    # OptimusKG marks some indication edges as also asserting a contraindication (relation_conflict); the build drops those pairs
+    own_conflict = {(d, x) for d, x, pr in edges.filter((pl.col("label") == "DRG-DIS") & (pl.col("relation") == "INDICATION"))
+                    .select("from", "to", "properties").iter_rows() if has_indication_contraindication_conflict(parse_properties(pr))}
+    rows = [{"drug_id": d, "drug_name": name.get(d), "disease_id": x, "disease_name": name.get(x), "release_tier": tier_of.get((d, x), ""),
+             "optimuskg_marks_both": str((d, x) in own_conflict).lower()}
+            for (d, x), g in grouped.items() if g == NEW_GROUPS[1]]
+    conflicts = pl.DataFrame(rows, schema={c: pl.Utf8 for c in ("drug_id", "drug_name", "disease_id", "disease_name", "release_tier", "optimuskg_marks_both")}, orient="row")
+    d2["strict_conflicts"] = {"pairs": conflicts.height,
+                              "optimuskg_itself_marks_both": int((conflicts["optimuskg_marks_both"] == "true").sum()),
+                              "by_release_tier": {r["release_tier"] or "(not in release)": r["len"] for r in conflicts.group_by("release_tier").len().iter_rows(named=True)},
+                              "by_release_tier_when_optimuskg_marks_both": {r["release_tier"] or "(not in release)": r["len"] for r in
+                                  conflicts.filter(pl.col("optimuskg_marks_both") == "true").group_by("release_tier").len().iter_rows(named=True)}}
+    out = {"rule_doc": str(RULE_DOC.relative_to(config.ROOT).as_posix()), "linking": link,
+           "sidekick_pairs": len(pairs), "sidekick_drugs": len(sk_by_drug), "sidekick_diseases": len(sk_diseases),
+           "labels_in_sidekick": d1, "consistency_with_release_sources": consistency, "sidekick_pairs_in_optimuskg": d2,
+           "reading": "every rate is a lower bound: a pair missing from SIDEKICK is not shown to be wrong"}
+    return out, conflicts
+
+
+def run(bench: Path, subgraph_dir: Path, ext_dir: Path, out_dir: Path) -> dict[str, Any]:
     labels = pl.read_parquet(bench / "labels_safety.parquet")
     nodes = pl.read_parquet(subgraph_dir / "nodes.parquet")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -122,10 +213,15 @@ def run(bench: Path, subgraph_dir: Path, ext_dir: Path, out_dir: Path, per_tier:
         only_dc = res["provenance"]["CONTRAINDICATION" if "contra" in name else "INDICATION"].keys() == {"DRUG_CENTRAL"}
         res[name] = {**agreement(labels, mapped, tiers), "mapping": stats, "independent": not only_dc,
                      "note": "same upstream source as the labels: this is mapping consistency, not validation" if only_dc else ""}
-    sample = review_sample(labels, nodes, per_tier)
-    sample.write_csv(out_dir / "expert_review_sample.csv")
-    res["expert_review_sample_rows"] = sample.height
+    sk = ext_dir / "sidekick.csv"
+    if sk.exists():
+        res["sidekick"], conflicts = sidekick_check(labels, nodes, edges, pl.read_csv(sk))
+        conflicts.write_csv(out_dir / "sidekick_conflicts.csv")
+    else:
+        res["sidekick"] = {"status": "missing sidekick.csv"}
+    res["matching_rule_sha256"] = rule_sha256()
     res["clinically_validated"] = False
+    res["labels_are"] = "database assertions; no person has reviewed them (DEC-036)"
     (out_dir / "label_audit.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
     return res
 

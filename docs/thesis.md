@@ -177,9 +177,9 @@ shortcut. That feature is now opt-in and reported as a separate, explicitly leak
 Signed-path composition over KEGG pathways: `effect(u,d) = Σ_g a(u,g) Σ_h w(d,h) Σ_paths ∏signs · decay^len`; score = −effect.
 Pairs with no path are omitted (coverage), never scored 0.
 
-### 6.5 LLM probe (`llm/`) — **[pending Modal]**
+### 6.5 LLM probe (`llm/`) — **[script built; waiting for its GPU run, tasks L1 and L2]**
 Six context regimes (zero-shot, undirected, signed, shuffled, random text, name-masked) × three templates; yes/no logit
-score; a masked prompt that still leaks the drug name aborts the run. Modal/vLLM backend with a hard cost cap.
+score; a masked prompt that still leaks the drug name aborts the run. One script runs on any single GPU (`transformers`, or `vllm` if installed).
 
 ---
 
@@ -261,7 +261,7 @@ carries information beyond the presence of graph text but not beyond a model's o
 `results/pilot/label_audit/label_audit.json`: all 19,657 OptimusKG `CONTRAINDICATION` edges are sourced from DrugCentral and 55,378 of 61,399
 `INDICATION` edges from Open Targets, so agreement with DrugCentral (98.6% on covered drugs) is mapping consistency, not validation
 (DEC-024). OptimusKG drug flags vs Open Targets: withdrawn precision 0.995 / recall 0.692, boxed warning 0.978 / 0.929 (both trace to
-ChEMBL). A 240-pair stratified sample (`expert_review_sample.csv`) is ready for a clinician; clinical validation is **not** done.
+ChEMBL). No clinician or annotator is available (DEC-036), so the labels are database assertions and are **not** clinically validated. Release 1.0 is checked against SIDEKICK instead, by a rule fixed beforehand in [label_validity.md](label_validity.md) (`results/1.0/label_audit/label_audit.json`; numbers in the paper come from that file).
 
 ### 9.3b Prospective test on the CPU models (`results/pilot/prospective_cpu/summary.json`)
 92 newly withdrawn + 59 newly boxed-warning drugs (not flagged in the benchmark) → 6,908 future-harm pairs, 40,938 queries including
@@ -315,7 +315,7 @@ python -m polarity.experiments.prospective_cpu                      # prospectiv
 python -m polarity.experiments.symbolic_cpu                         # KEGG signed-path baseline on the real benchmark
 python -m pytest tests                                # full suite
 ```
-GPU/Colab/Modal: [gpu_runbook.md](gpu_runbook.md).
+GPU machines: [runbook.md](runbook.md).
 
 | Module | Role |
 |---|---|
@@ -326,7 +326,7 @@ GPU/Colab/Modal: [gpu_runbook.md](gpu_runbook.md).
 | `kge/` | models, data, losses, sampling, trainer, grid, diagnostics, cli |
 | `twotower.py` | two-tower model, tabular check, CLI |
 | `symbolic.py` | KEGG signed-path baseline |
-| `llm/` | masking, regimes, scoring, Modal probe |
+| `llm/` | masking, regimes, scoring, probe script |
 | `decision_gate.py` | pre-registered win rule |
 | `prospective.py`, `prospective_cpu.py`, `prospective_models.py` | temporal test: delta, controls, CPU models, deep-model scoring |
 | `symbolic_cpu.py` | KEGG baseline on the real benchmark |

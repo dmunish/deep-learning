@@ -30,9 +30,15 @@ def _release_checks(release: str | None) -> list[tuple[str, str, str]]:
     if not (rel / "manifest.json").exists():
         return [(f"release {rel.name}", FAIL, f"{rel} has no manifest.json: run `python -m polarity.data.hub pull`")]
     bad = [f for f, ok in hub.verify_release(release).items() if not ok]
+    absent = [f for f in bad if not (rel / f).is_file()]
     stamp = provenance.release_stamp(rel)
-    out = [(f"release {rel.name}", FAIL if bad else OK,
-            f"files that do not match the manifest: {bad}" if bad else f"all files match manifest {stamp['manifest_sha256'][:12]}")]
+    if absent:
+        detail = f"{len(absent)} of the release's files are not on this machine: run `python -m polarity.data.hub pull`"
+    elif bad:
+        detail = f"files that do not match the manifest: {bad}"
+    else:
+        detail = f"all files match manifest {stamp['manifest_sha256'][:12]}"
+    out = [(f"release {rel.name}", FAIL if bad else OK, detail)]
     import json
 
     leak = json.loads((rel / "manifest.json").read_text(encoding="utf-8")).get("leakage_all_pass")
