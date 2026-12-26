@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import gzip
 import json
 import math
 
@@ -77,10 +78,11 @@ def test_run_cell_persists_and_skips_completed(bench, tmp_path):
     logs: list[str] = []
     res = grid.run_cell(g, "c1", tiny(), tmp_path, heads=("ind", "diff", "dual"), log=logs.append)
     d = tmp_path / "c1_s42"
-    for f in ("result.json", "history.csv", "preds_test.jsonl", "preds_cal.jsonl"):
+    for f in ("result.json", "history.csv", "preds_test.jsonl.gz", "preds_cal.jsonl.gz"):
         assert (d / f).exists(), f
     assert set(res["heads"]) == {"ind", "diff", "dual"}
-    row0 = json.loads((d / "preds_test.jsonl").read_text().splitlines()[0])
+    with gzip.open(d / "preds_test.jsonl.gz", "rt", encoding="utf-8") as fh:
+        row0 = json.loads(fh.readline())
     assert {"disease_id", "drug_id", "score", "model_name", "split_id"} <= set(row0)
     again = grid.run_cell(g, "c1", tiny(), tmp_path, log=logs.append)
     assert any("[skip]" in m for m in logs) and again["best"] == res["best"]
@@ -91,7 +93,7 @@ def test_predictions_pass_phase1_validator(bench, tmp_path):
 
     g = load_graph(bench, "cold_drug_tanimoto")
     grid.run_cell(g, "v", tiny(), tmp_path, log=lambda *_: None)
-    errors, _ = validate_file(tmp_path / "v_s42" / "preds_test.jsonl")
+    errors, _ = validate_file(tmp_path / "v_s42" / "preds_test.jsonl.gz")
     assert errors == []
 
 

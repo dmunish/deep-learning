@@ -80,4 +80,4 @@ def test_twotower_cli_gbdt_and_train(bench, tmp_path, capsys):
     assert rc == 0
     cell = tmp_path / "decoupled_cold_drug_tanimoto_s42"
     res = json.loads((cell / "result.json").read_text())
-    assert "sc_within_drug" in res["metrics"]["test"] and (cell / "preds_test.jsonl").exists()
+    assert "sc_within_drug" in res["metrics"]["test"] and (cell / "preds_test.jsonl.gz").exists()

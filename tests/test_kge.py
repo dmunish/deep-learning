@@ -225,6 +225,41 @@ def test_checkpoint_resume_is_bit_identical(graph, tmp_path):
     assert [r["loss"] for r in full.history] == [r["loss"] for r in resumed.history]
 
 
+def test_resume_from_a_save_made_every_few_epochs_is_still_bit_identical(graph, tmp_path):
+    cfg = tiny(epochs=6, checkpoint_every=2, neg=NegConfig(strategy="contra", alpha=0.5, schedule="curriculum", ramp_epochs=3))
+    full = Trainer(graph, cfg, tmp_path / "full")
+    full.fit()
+
+    class Boom(Exception):
+        pass
+
+    def stop_after_3(row):
+        if row["epoch"] == 3:
+            raise Boom
+
+    part = Trainer(graph, cfg, tmp_path / "part")
+    with pytest.raises(Boom):
+        part.fit(on_epoch=stop_after_3)
+    assert torch.load(tmp_path / "part" / "last.pt", weights_only=False)["epoch"] == 2  # epoch 3 was not saved: two epochs of work are redone
+    resumed = Trainer(graph, cfg, tmp_path / "part")
+    resumed.fit(resume=True)
+    assert resumed.epoch == 6
+    for (k, a), (_, b) in zip(full.model.state_dict().items(), resumed.model.state_dict().items()):
+        assert torch.equal(a, b), k
+    assert [r["loss"] for r in full.history] == [r["loss"] for r in resumed.history]
+
+
+def test_each_epoch_says_where_its_time_went_and_saves_only_when_due(graph, tmp_path):
+    tr = Trainer(graph, tiny(epochs=5, eval_every=2, checkpoint_every=2), tmp_path / "c")
+    saves = []
+    real = tr.save_checkpoint
+    tr.save_checkpoint = lambda: (saves.append(tr.epoch), real())[1]
+    tr.fit()
+    assert saves == [2, 4, 5]  # every second epoch, and the last one
+    for r in tr.history:
+        assert r["seconds"] > 0 and r["eval_seconds"] >= 0 and r["save_seconds"] >= 0
+
+
 def test_checkpoint_holds_optimizer_scheduler_and_rng(graph, tmp_path):
     Trainer(graph, tiny(epochs=2), tmp_path / "c").fit()
     s = torch.load(tmp_path / "c" / "last.pt", weights_only=False)

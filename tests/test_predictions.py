@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
+
 from polarity.eval.predictions import load_pool, main, validate_file
 
 
@@ -115,3 +117,52 @@ class TestValidatePredictions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ----------------------------------------------------------------------------- compressed score files (task E15)
+
+
+def _rows(n_diseases: int = 40, n_drugs: int = 60) -> list[dict]:
+    return [{"disease_id": f"d{i}", "drug_id": f"u{j}", "score": ((i * 31 + j * 17) % 97) / 7.0 - 5.0, "model_name": "m_s42", "split_id": "cold_cal"}
+            for i in range(n_diseases) for j in range(n_drugs)]
+
+
+def test_a_compressed_score_file_reads_back_the_same_rows_and_validates(tmp_path):
+    import polars as pl
+
+    from polarity.eval.predictions import load_validated_predictions, open_text, write_predictions_jsonl
+
+    rows = _rows()
+    plain, packed = tmp_path / "preds.jsonl", tmp_path / "preds.jsonl.gz"
+    assert write_predictions_jsonl(rows, plain) == write_predictions_jsonl(rows, packed) == len(rows)
+    with open_text(plain) as a, open_text(packed) as b:
+        assert a.read() == b.read()
+    assert validate_file(packed)[0] == [] and validate_file(packed)[1] == validate_file(plain)[1]
+    assert load_validated_predictions([packed]).equals(load_validated_predictions([plain]))
+    both = load_validated_predictions([plain, packed])  # old and new files can be mixed
+    assert both.height == 2 * len(rows) and isinstance(both, pl.DataFrame)
+
+
+def test_compressed_score_files_are_smaller_and_byte_identical_when_rewritten(tmp_path):
+    from polarity.eval.predictions import write_predictions_jsonl
+
+    rows = _rows()
+    a, b, plain = tmp_path / "a.jsonl.gz", tmp_path / "b.jsonl.gz", tmp_path / "p.jsonl"
+    write_predictions_jsonl(rows, a)
+    write_predictions_jsonl(rows, b)
+    write_predictions_jsonl(rows, plain)
+    assert a.read_bytes() == b.read_bytes()  # a fixed timestamp: the same rows always give the same file
+    assert a.stat().st_size * 4 < plain.stat().st_size
+
+
+def test_a_cut_off_compressed_file_is_reported_not_silently_accepted(tmp_path):
+    import gzip
+
+    from polarity.eval.predictions import write_predictions_jsonl
+
+    good = tmp_path / "g.jsonl.gz"
+    write_predictions_jsonl(_rows(5, 5), good)
+    cut = tmp_path / "cut.jsonl.gz"
+    cut.write_bytes(good.read_bytes()[:-20])
+    with pytest.raises((EOFError, gzip.BadGzipFile, OSError)):
+        validate_file(cut)

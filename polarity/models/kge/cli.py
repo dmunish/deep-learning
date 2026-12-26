@@ -34,7 +34,7 @@ def _base(args: argparse.Namespace) -> TrainConfig:
         if v is not None:
             p[k] = v
     return TrainConfig(dim=p["dim"], epochs=p["epochs"], batch_bg=p["batch"], device=args.device,
-                       patience=p["patience"], eval_every=p["eval_every"])
+                       patience=p["patience"], eval_every=p["eval_every"], checkpoint_every=p.get("checkpoint_every", 1))
 
 
 def _stage_name(name: str, split: str) -> str:

@@ -468,7 +468,7 @@ def main(argv=None) -> int:
         for part in ("cal", "test"):
             write_predictions_jsonl(
                 ({"disease_id": d, "drug_id": u, "score": s, "model_name": cell.name, "split_id": f"{a.split}_{part}"}
-                 for d, row in res["scores"][part].items() for u, s in row.items()), cell / f"preds_{part}.jsonl")
+                 for d, row in res["scores"][part].items() for u, s in row.items()), cell / f"preds_{part}.jsonl.gz")
         if temporal is not None:
             prospective.write_temporal(cell, cell.name, temporal, tr.score(prospective.query_eval_set(temporal.queries)))
         slim = {k: v for k, v in res.items() if k != "scores"}

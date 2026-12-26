@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import argparse
+import gzip
+import io
 import json
 import math
 import sys
@@ -9,6 +11,20 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 REQUIRED_KEYS = {"disease_id", "drug_id", "score", "model_name", "split_id"}
+
+
+def open_text(path: Path, mode: str = "r") -> Any:
+    """Open a prediction file as text; a name ending in ``.gz`` is compressed (about 12 times smaller).
+
+    Compressed files are written with a fixed timestamp, so the same rows always give the same bytes.
+    """
+    path = Path(path)
+    if path.suffix != ".gz":
+        return path.open(mode, encoding="utf-8")
+    if mode == "w":
+        raw = path.open("wb")
+        return io.TextIOWrapper(gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=6, mtime=0, filename=""), encoding="utf-8", write_through=False)
+    return gzip.open(path, "rt", encoding="utf-8")
 
 
 def validate_file(
@@ -22,7 +38,7 @@ def validate_file(
     drugs_by_disease: dict[str, set[str]] = defaultdict(set)
     n_rows = 0
 
-    with pred_path.open("r", encoding="utf-8") as fh:
+    with open_text(pred_path) as fh:
         for line_no, raw in enumerate(fh, start=1):
             line = raw.strip()
             if not line:
@@ -89,7 +105,7 @@ def write_predictions_jsonl(
     """Write M3 prediction rows to JSONL, skipping any non-finite scores."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
-    with out_path.open("w", encoding="utf-8") as fh:
+    with open_text(out_path, "w") as fh:
         for row in rows:
             score = float(row["score"])  # type: ignore[arg-type]
             if not math.isfinite(score):
@@ -115,7 +131,7 @@ def load_validated_predictions(
         errs, _ = validate_file(path, candidate_pool=candidate_pool, strict_pool=strict_pool)
         if errs:
             raise ValueError(f"{path} failed {error_label}: {errs[:5]}")
-    frames = [pl.read_ndjson(path) for path in pred_paths]
+    frames = [pl.read_ndjson(io.BytesIO(gzip.open(path).read()) if Path(path).suffix == ".gz" else path) for path in pred_paths]
     return pl.concat(frames, how="vertical_relaxed") if len(frames) > 1 else frames[0]
 
 

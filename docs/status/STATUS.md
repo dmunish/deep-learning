@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 25, todo 21, blocked 1, deferred 1.
+Updated 2026-12-26. done 27, todo 19, blocked 1, deferred 1.
 
 ## Gates
 
@@ -34,8 +34,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **E15** Write each run's score files compressed (preds_*.jsonl.gz) and read both forms: a KGE run writes 340 MB of them, 28 GB for the 82 runs of X1 and X2, which does not fit on a Google Drive and cannot go in git (any, ~1.5 h, cpu)
-- **E16** Find where the 24 of every 43 minutes of a size-256 KGE run go (A2: 19.5 minutes of training, the rest outside it) and remove what is avoidable, before X1 and X2 spend about 59 GPU hours (T1, ~1.5 h, gpu)
+- **A3** Smoke run of the KGE and two-tower arms on a real GPU using the notebooks; fix what breaks (T1, ~1 h, gpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **L1** Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones (T3, ~1.5 h, gpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -52,8 +51,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | E6 | Stamp every result folder with the release manifest hash (provenance.json), refuse mixing releases, and fail tests when a result is unstamped | any | DONE | 2 | cpu | E3 |  |
 | E7 | Retire the old branches; open the PR that replaces main with this tree | any | TODO | 1 | cpu | E4 |  |
 | E8 | Host the subgraph with the release (hub publish and pull --subgraph, hash-checked) so the pipeline does not depend on Harvard Dataverse | any | DONE | 0 | cpu |  |  |
-| E15 | Write each run's score files compressed (preds_*.jsonl.gz) and read both forms: a KGE run writes 340 MB of them, 28 GB for the 82 runs of X1 and X2, which does not fit on a Google Drive and cannot go in git | any | TODO | 1.5 | cpu | E9 |  |
-| E16 | Find where the 24 of every 43 minutes of a size-256 KGE run go (A2: 19.5 minutes of training, the rest outside it) and remove what is avoidable, before X1 and X2 spend about 59 GPU hours | T1 | TODO | 1.5 | gpu | A2 |  |
+| E15 | Write each run's score files compressed (preds_*.jsonl.gz) and read both forms: a KGE run writes 340 MB of them, 28 GB for the 82 runs of X1 and X2, which does not fit on a Google Drive and cannot go in git | any | DONE | 1.5 | cpu | E9 |  |
+| E16 | Find where the 24 of every 43 minutes of a size-256 KGE run go (A2: 19.5 minutes of training, the rest outside it) and remove what is avoidable, before X1 and X2 spend about 59 GPU hours | T1 | DONE | 1.5 | gpu | A2 |  |
 
 ## Hand-off
 
@@ -91,8 +90,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |  |
-| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 19 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7, Q8 |
-| X2 | Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs) | T1 | TODO | 40 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
+| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 10 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7, Q8 |
+| X2 | Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs) | T1 | TODO | 21 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | TODO | 0.3 | cpu | X2 |  |
 | X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | TODO | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
 | X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | DONE | 1.5 | cpu | D7 |  |
@@ -118,4 +117,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 24.8 on a CPU (work and short jobs), 66 GPU hours.
+Estimated hours still open: 23.3 on a CPU (work and short jobs), 36.5 GPU hours.

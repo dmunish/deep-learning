@@ -52,6 +52,7 @@ class TrainConfig:
     scheduler: str = "cosine"  # cosine | none
     eval_every: int = 1
     patience: int = 5
+    checkpoint_every: int = 1  # epochs between resume-file saves (about 590 MB at size 256); the last epoch and a stop always save
     min_delta: float = 1e-4
     select: str = "sum"  # sum (hits+auroc) | hits | auroc
     device: str = "cpu"
@@ -328,7 +329,8 @@ class Trainer:
             row = self.train_epoch()
             self.epoch += 1  # epochs completed; checkpoints store the next epoch to run
             row["epoch"] = self.epoch
-            row["seconds"] = time.time() - te
+            row["seconds"] = time.time() - te  # training only; the next two columns say where the rest of the epoch went
+            tv = time.time()
             if self.epoch % self.cfg.eval_every == 0 or self.epoch == self.cfg.epochs:
                 m = self.evaluate_val()
                 if m is not None:
@@ -343,11 +345,16 @@ class Trainer:
                             torch.save(self.model.state_dict(), self.ckpt_dir / "best.pt")
                     else:
                         self.bad_evals += 1
+            row["eval_seconds"] = time.time() - tv
             self.history.append(row)
-            self.save_checkpoint()
+            stop = self.bad_evals >= self.cfg.patience
+            ts = time.time()
+            if self.epoch % self.cfg.checkpoint_every == 0 or self.epoch == self.cfg.epochs or stop:
+                self.save_checkpoint()
+            row["save_seconds"] = time.time() - ts
             if on_epoch:
                 on_epoch(row)
-            if self.bad_evals >= self.cfg.patience:
+            if stop:
                 break
         return self.finalize(time.time() - t0)
 

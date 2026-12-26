@@ -144,7 +144,7 @@ def run_cell(
         write_predictions_jsonl(
             ({"disease_id": d, "drug_id": u, "score": s, "model_name": f"{name}_s{cfg.seed}",
               "split_id": f"{graph.split_name}_{part}"} for d, row in res["scores"][part].items() for u, s in row.items()),
-            cell_dir / f"preds_{part}.jsonl",
+            cell_dir / f"preds_{part}.jsonl.gz",
         )
     if temporal is not None:
         from polarity.models.kge.trainer import score_partition
