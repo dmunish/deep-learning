@@ -25,7 +25,7 @@ def _code(name):
     return ["".join(c["source"]) for c in _doc(name)["cells"] if c["cell_type"] == "code"]
 
 
-def _replay(name, monkeypatch, edits=()):
+def _replay(name, monkeypatch, edits=(), skip=None):
     """Run the notebook's code cells with every helper replaced by a recorder; returns what it would have done."""
     log = []
     monkeypatch.setattr(NB, "use_release", lambda release: paths.release_dir(release))
@@ -35,6 +35,8 @@ def _replay(name, monkeypatch, edits=()):
     monkeypatch.setattr(NB, "pack", lambda release, only=None: log.append(("pack", [release, *(only or [])])))
     ns: dict = {}
     for i, src in enumerate(_code(name)):
+        if skip and skip in src:  # a cell that reads results the replay does not produce
+            continue
         for old, new in edits:
             src = src.replace(old, new)
         exec(compile(src, f"{name}[{i}]", "exec"), ns)  # noqa: S102 - our own notebook
@@ -45,7 +47,7 @@ def _parse(module, args):
     importlib.import_module(module).build_parser().parse_args(args)  # exits (SystemExit) on an unknown or missing option
 
 
-@pytest.mark.parametrize("name", ["kge", "twotower"])
+@pytest.mark.parametrize("name", ["kge", "twotower", "a2"])
 def test_notebooks_are_clean_valid_and_have_no_stored_output(name):
     doc = _doc(name)
     assert doc["nbformat"] == 4 and doc["cells"][0]["cell_type"] == "markdown"
@@ -96,10 +98,10 @@ def test_smoke_runs_never_write_into_the_real_results_folders(monkeypatch):
     log, ns = _replay("kge", monkeypatch, [("PRESET = None  ", 'PRESET = "smoke"  '), ("ONLY = None  ", 'ONLY = ["uniform_joint"]  ')])
     outs = {a[a.index("--out") + 1] for m, a in log if m == "polarity.models.kge.cli"}
     assert all("trial_kge" in o for o in outs) and not any(m == "polarity.eval.decision_gate" for m, _ in log)
-    assert ("preflight", ["A3", "cuda"]) in log and ns["ONLY"] == ["uniform_joint"]
+    assert ("preflight", [None, "cuda"]) in log and ns["ONLY"] == ["uniform_joint"]  # a smoke run checks the machine, not task A3's dependencies
     assert "uniform_joint" in [c[0] for c in grid.neg_sampling_grid(TrainConfig())]
     log2, _ = _replay("twotower", monkeypatch, [("EPOCHS = None  ", "EPOCHS = 1  ")])
-    assert ("preflight", ["A3", "cuda"]) in log2 and all("trial_twotower" in a[a.index("--out") + 1] for m, a in log2 if m == "polarity.models.twotower")
+    assert ("preflight", [None, "cuda"]) in log2 and all("trial_twotower" in a[a.index("--out") + 1] for m, a in log2 if m == "polarity.models.twotower")
 
 
 def test_the_kge_notebook_refuses_the_pilot_budget_for_a_real_run(monkeypatch):
@@ -120,10 +122,28 @@ def test_twotower_notebook_covers_every_variant_and_split(monkeypatch):
 def test_plan_tasks_point_at_notebooks_that_exist_and_preflight_names_real_tasks(monkeypatch):
     plan = yaml.safe_load((config.ROOT / "plan" / "plan.yaml").read_text(encoding="utf-8"))
     tasks = {t["id"]: t for t in plan["tasks"]}
-    for tid in ("X1", "X2", "X4", "A3"):
+    for tid in ("X1", "X2", "X4", "A3", "A2"):
         for u in tasks[tid]["uses"]:
             if u.startswith("notebooks/"):
                 assert (config.ROOT / u).exists(), f"{tid} uses {u}, which does not exist"
     for name, tid_in_log in (("kge", {"X1", "A3"}), ("twotower", {"X4", "A3"})):
         log, _ = _replay(name, monkeypatch, [("PRESET = None  ", 'PRESET = "full"  ')] if name == "kge" else [])
         assert {a[0] for m, a in log if m == "preflight"} <= set(tasks) and any(a[0] in tid_in_log for m, a in log if m == "preflight")
+
+
+def test_the_a2_notebook_measures_what_the_plan_says_and_nothing_else(monkeypatch):
+    log, ns = _replay("a2", monkeypatch, skip="epoch_bench.json")  # its summary cell reads the results of the two runs above it
+    assert [m for m, _ in log[:2]] == ["pull", "preflight"] and ("preflight", ["A2", "cuda"]) in log
+    assert log[-1] == ("pack", ["1.0", "a2_epoch_bench", "a2_convergence"])
+    cli = [a for m, a in log if m == "polarity.models.kge.cli"]
+    assert [a[0] for a in cli] == ["epoch-bench", "grid"]
+    for a in cli:
+        _parse("polarity.models.kge.cli", a)
+        assert "--no-temporal" in a and a[a.index("--preset") + 1] == "full" and "1.0" in a[a.index("--bench") + 1]
+    assert "a2_epoch_bench" in cli[0][cli[0].index("--out") + 1]
+    run = cli[1]
+    assert run[run.index("--only") + 1] == "uniform_joint" and run[run.index("--epochs") + 1] == "40" and "a2_convergence" in run[run.index("--out") + 1]
+    plan = yaml.safe_load((config.ROOT / "plan" / "plan.yaml").read_text(encoding="utf-8"))
+    a2 = next(t for t in plan["tasks"] if t["id"] == "A2")
+    assert "notebooks/a2.ipynb" in a2["uses"]
+    assert all(f"results/1.0/{x}" in " ".join(a2["produces"]) for x in ("a2_epoch_bench", "a2_convergence"))

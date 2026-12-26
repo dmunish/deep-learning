@@ -333,3 +333,42 @@ def test_publish_creates_the_release_with_those_notes(data_root, monkeypatch):
     hub.publish_release(yes=True)
     create = next(c for c in calls if c[:3] == ["gh", "release", "create"])
     assert create[create.index("--notes") + 1] == hub.release_notes("t1")
+
+
+# ----------------------------------------------------------------------------- downloading without `gh` (a fresh Colab machine has none)
+
+
+def test_download_is_a_plain_public_download_and_needs_neither_gh_nor_a_login(data_root, monkeypatch):
+    got = []
+    monkeypatch.setattr(hub, "_fetch", lambda url, dest, **kw: got.append(url) or dest.write_bytes(b"archive"))
+    monkeypatch.setattr(hub, "_gh", lambda *a: pytest.fail("gh must not be needed for a public release"))
+    monkeypatch.setattr(hub.shutil, "which", lambda name: None)  # no gh on this machine
+    path = hub._download("t1", hub.ASSET_FMT)
+    assert path.name == "release-t1.tar.gz" and path.read_bytes() == b"archive"
+    assert got == ["https://github.com/dmunish/deep-learning/releases/download/data-t1/release-t1.tar.gz"]
+
+
+def test_download_falls_back_to_gh_when_the_repository_is_private(data_root, monkeypatch):
+    def refused(url, dest, **kw):
+        raise OSError("HTTP Error 404: Not Found")
+
+    calls = []
+    monkeypatch.setattr(hub, "_fetch", refused)
+    monkeypatch.setattr(hub.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(hub, "_gh", lambda *a: calls.append(a))
+    path = hub._download("t1", hub.OT_ASSET_FMT)
+    assert path.name == "ot-snapshots-t1.tar.gz"
+    (cmd,) = calls
+    assert cmd[:2] == ("release", "download") and "data-t1" in cmd and cmd[cmd.index("--repo") + 1] == hub.REPO
+
+
+def test_download_failure_says_what_to_do_when_there_is_no_gh_either(data_root, monkeypatch):
+    def refused(url, dest, **kw):
+        raise OSError("name resolution failed")
+
+    monkeypatch.setattr(hub, "_fetch", refused)
+    monkeypatch.setattr(hub.shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit) as err:
+        hub._download("t1", hub.ASSET_FMT)
+    msg = str(err.value)
+    assert "release-t1.tar.gz" in msg and "name resolution failed" in msg and "gh auth login" in msg

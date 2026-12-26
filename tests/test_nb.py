@@ -31,6 +31,17 @@ def test_preflight_needs_the_ok_line(monkeypatch):
         nb.preflight("X4", "cuda")
 
 
+def test_a_smoke_preflight_has_no_task_and_so_no_dependency_gate(monkeypatch):
+    def fake(module, *args, check=True):
+        fake.last = (module, args)
+        nb.run.last_output = "preflight ok\n"
+        return 0
+
+    monkeypatch.setattr(nb, "run", fake)
+    nb.preflight(None, "cuda")
+    assert fake.last == ("polarity.check", ("--device", "cuda"))
+
+
 def test_use_release_sets_the_active_release(monkeypatch):
     monkeypatch.delenv(paths.ENV_VERSION, raising=False)
     try:

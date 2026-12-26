@@ -34,7 +34,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **A2** Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
+- **A2** Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **L1** Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones (T3, ~1.5 h, gpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -64,7 +64,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | E14 | Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release | any | DONE | 1.5 | cpu | E6 |  |
 | N1 | Notebook for the KGE arm (notebooks/kge.ipynb): preflight, epoch benchmark, stage 1, stage 2, proposed loss, heads, decision gate, pack results; every section resumable | any | DONE | 3 | cpu | E9, E10, E14, E13 | Q1, Q3, Q4, Q8, Q6 |
 | N2 | Notebook for the two-tower arm (notebooks/twotower.ipynb): preflight, three variants, three seeds, warm and cold, pack results | any | DONE | 1.5 | cpu | E9, E10, E14 | Q1, Q3, Q6 |
-| A2 | Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | TODO | 1 | gpu | E6, E10 |  |
+| A2 | Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | TODO | 1 | gpu | E6, E10 |  |
 | A3 | Smoke run of every arm on a real GPU (KGE smoke preset, two-tower, a small LLM) using the notebooks and the probe script; fix what breaks | T1 | TODO | 2 | gpu | N1, N2, L1, A2 | Q3, Q4, Q5 |
 | A4 | Freeze the hand-off: tag the commit, publish release 1.0 and its subgraph, send each person their section of docs/status/HOWTO.md | any | TODO | 1 | cpu | A3, D7 |  |
 

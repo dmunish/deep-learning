@@ -4,24 +4,23 @@
 
 Start a task only when its section says READY. If it says WAITING, do not begin: the decision or the tooling is missing, and work started now would have to be redone.
 
-## A2: Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7
+## A2: Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7
 
 Owner T1 · GPU · about 1 GPU hours · **READY**
 
 Hardware: one GPU, 8 GB or more (the run records its peak memory); 12 GB RAM; 3 GB free disk. Estimate: 1 epoch about 1 minute, the 40-epoch cell about 30 to 50 minutes
 
 Needs finished first: E6 (done), E10 (done)
-Uses: `polarity/check.py`, `polarity/models/kge/cli.py`
+Uses: `notebooks/a2.ipynb`, `polarity/check.py`, `polarity/models/kge/cli.py`
 
 Steps:
-1. On the GPU machine: clone the repository, install the requirements (the GPU build of torch first), and get the pilot release: `python -m polarity.data.hub pull`, or copy data/releases/pilot and run `python -m polarity.data.hub verify`
-2. `python -m polarity.check --task A2 --device cuda` must end with 'preflight ok'; if it does not, stop and send the output
-3. `python -m polarity.models.kge.cli epoch-bench --preset full --device cuda --no-temporal --out results/pilot/a2_epoch_bench` (add `--cu-per-hour <rate>` if you are billed in compute units)
-4. `python -m polarity.models.kge.cli grid --stage 1 --only uniform_joint --preset full --epochs 40 --device cuda --no-temporal --out results/pilot/a2_convergence`
-5. Open results/pilot/a2_convergence/stage1/uniform_joint_s42/history.csv and note the epoch after which val_hits_at_10 and val_polarity_auroc stop improving
-6. Send back results/pilot/a2_epoch_bench/ and results/pilot/a2_convergence/ (keep the folder names), plus the epoch you read from history.csv
+1. Open notebooks/a2.ipynb on the GPU machine (on Google Colab: File > Open notebook > GitHub, repository dmunish/deep-learning, branch phase-3); run the cells from the top. On Colab the first cell puts the repository and every result on Google Drive and installs it
+2. The preflight cell must end with 'preflight ok'; if it does not, stop and send its output
+3. The next two cells time one epoch and train one cell for up to 40 epochs (set the compute-unit rate in the second cell if you are billed in compute units)
+4. Paste back the output of the summary cell: it names the GPU, the seconds per epoch, the peak memory and the epoch after which validation stops improving
+5. The last cell packs the results into an archive and prints its sha256; send the archive back (a Drive link is enough)
 
-Produces: `results/pilot/a2_epoch_bench/epoch_bench.json`, `results/pilot/a2_convergence/stage1/uniform_joint_s42/history.csv`
+Produces: `results/1.0/a2_epoch_bench/epoch_bench.json`, `results/1.0/a2_convergence/stage1/uniform_joint_s42/history.csv`
 
 ## A3: Smoke run of every arm on a real GPU (KGE smoke preset, two-tower, a small LLM) using the notebooks and the probe script; fix what breaks
 
@@ -34,7 +33,7 @@ Decisions: Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_um
 Uses: `notebooks/kge.ipynb`, `notebooks/twotower.ipynb`, `polarity/models/llm/probe.py`
 
 Steps:
-1. Run notebooks/kge.ipynb with PRESET = 'smoke' and each section restricted to one cell: it must finish and pass the audit in its last cell
+1. Run notebooks/kge.ipynb with PRESET = 'smoke' and ONLY = ['uniform_joint'] (set in its first cell): it must finish and pass the audit in its last cell. A smoke run checks the machine without waiting on this task's dependencies, which include L1 because of the probe step
 2. Run notebooks/twotower.ipynb with EPOCHS = 1: same
 3. Run the probe script on 20 pairs with the smallest model from Q5 (command in L1): it must produce slice.parquet and a score file
 4. Anything that fails is fixed in the repository by whoever owns that file, then the failing step is rerun; do not work around it inside a notebook cell
@@ -63,7 +62,7 @@ Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier co
 Uses: `notebooks/kge.ipynb`, `polarity/check.py`
 
 Steps:
-1. On the GPU machine open notebooks/kge.ipynb
+1. On the GPU machine open notebooks/kge.ipynb (on Google Colab: File > Open notebook > GitHub, repository dmunish/deep-learning, branch phase-3), and run its first cells: on Colab they put the repository and every result on Google Drive and install it
 2. Leave the first cell as it is (RELEASE = '1.0', PRESET = None: the budget is whatever config/training.yaml says, decision Q7); run the cells top to bottom
 3. The preflight cell must print 'preflight ok'; if it does not, stop and send its output
 4. Stage 1 writes results/1.0/neg_sampling_grid/stage1/, one folder per cell; if the session is interrupted, rerun the same cell and finished cells are skipped
@@ -101,7 +100,7 @@ Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier co
 Uses: `notebooks/twotower.ipynb`, `polarity/check.py`
 
 Steps:
-1. On the GPU machine open notebooks/twotower.ipynb
+1. On the GPU machine open notebooks/twotower.ipynb (on Google Colab: File > Open notebook > GitHub, repository dmunish/deep-learning, branch phase-3), and run its first cells: on Colab they put the repository and every result on Google Drive and install it
 2. Set RELEASE = '1.0'; run the cells top to bottom (three variants, three seeds, warm and cold)
 3. The preflight cell must print 'preflight ok'; if it does not, stop and send its output
 4. Pack and send back as in X1

@@ -47,11 +47,15 @@ def run(module: str, *args: str | Path | int, check: bool = True) -> int:
     return code
 
 
-def preflight(task: str, device: str) -> None:
-    """Run ``polarity.check --task`` and require it to end with 'preflight ok'."""
-    run("polarity.check", "--task", task, "--device", device)
+def preflight(task: str | None, device: str) -> None:
+    """Run ``polarity.check`` (for ``task`` if one is given) and require it to end with 'preflight ok'.
+
+    A smoke run passes no task: it checks the machine, the release and the config, but does not wait on the plan's
+    dependencies (the plan's smoke task also covers the LLM probe, which needs things the notebook's runner does not).
+    """
+    run("polarity.check", *(["--task", task] if task else []), "--device", device)
     if PREFLIGHT_OK not in getattr(run, "last_output", ""):
-        raise StepFailed(f"the preflight for {task} did not say {PREFLIGHT_OK!r}. Stop here and send the output.")
+        raise StepFailed(f"the preflight for {task or 'this machine'} did not say {PREFLIGHT_OK!r}. Stop here and send the output.")
 
 
 def pull(release: str) -> None:

@@ -60,6 +60,16 @@ installed separately) is faster but sees only the 20 likeliest tokens, so use on
 memory lower `--batch-size`. Each run writes `timing.json` (engine, GPU, prompts per second, prompts it could not score) next to
 its predictions: task L1 copies the speeds into `config/llm.yaml`, where they are placeholders until then.
 
+## Optional: running a notebook on Google Colab
+The notebooks in `notebooks/` run on Colab with no set-up beyond opening them: File > Open notebook > GitHub, repository
+`dmunish/deep-learning`, the branch or tag you were told to use, then the notebook. Choose a GPU runtime (Runtime > Change
+runtime type) and run the cells from the top.
+- The first code cell (set-up) mounts Google Drive, clones the repository into `My Drive/polarity`, and installs it. Colab wipes its own disk when a session ends and keeps Drive, so the repository, the downloaded data and every result live there, and a rerun carries on where the last one stopped. The clone stays at the commit it was made at; to change it, delete the folder or ask whoever gave you the notebook.
+- The data comes from the public GitHub release `data-1.0` with a plain download (no `gh`, no login), and is checked against its hashes.
+- Colab disconnects idle sessions and ends long ones. Rerun the notebook from the top after a reconnect: finished runs are skipped. A run that was cut off mid-way restarts from its last saved epoch.
+- Send results back as a link to the archive the last cell prints (it is in `My Drive/polarity/`), with its sha256. The preflight cell prints the GPU's name; say which one you had, because the speeds depend on it.
+- Run the cells in this order: `a2.ipynb` first (it measures speed and settles the training budget), then a smoke run of `kge.ipynb` and `twotower.ipynb` (set `PRESET = "smoke"` / `EPOCHS = 1` in their first cell). `kge.ipynb` refuses a full run until the budget is settled.
+
 ## Optional: running a task on Modal
 `tools/modal_run.py` runs a task on a rented GPU and brings the results back; nothing else in the repository depends on it. It
 clones the pushed branch at the commit you have checked out, pulls release 1.0 from GitHub and runs the commands above.

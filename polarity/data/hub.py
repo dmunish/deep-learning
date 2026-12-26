@@ -29,6 +29,7 @@ hashes in the committed ``config/sources.lock.json``, with the same never-replac
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import shutil
@@ -47,7 +48,9 @@ from polarity.data import inputs, sources
 from polarity.data import subgraph as subgraph_mod
 
 LOCK_FILE = "sources.lock.json"
+REPO = "dmunish/deep-learning"
 TAG_FMT = "data-{version}"
+ASSET_URL = "https://github.com/{repo}/releases/download/{tag}/{asset}"
 ASSET_FMT = "release-{version}.tar.gz"
 SUBGRAPH_ASSET_FMT = "subgraph-{version}.tar.gz"
 OT_ASSET_FMT = "ot-snapshots-{version}.tar.gz"
@@ -273,12 +276,46 @@ def _gh(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["gh", *args], check=True, text=True)
 
 
-def _download(version: str | None, asset_fmt: str) -> Path:  # pragma: no cover - network
+def _fetch(url: str, dest: Path, tries: int = 3) -> None:  # pragma: no cover - network
+    """Download ``url`` to ``dest``: the file appears whole or not at all, and a dropped connection is retried."""
+    import time
+    import urllib.error
+    import urllib.request
+
+    part = dest.with_name(dest.name + ".part")
+    for attempt in range(1, tries + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "polarity-hub"})
+            with urllib.request.urlopen(req, timeout=60) as resp, open(part, "wb") as out:
+                shutil.copyfileobj(resp, out, 1 << 20)
+            part.replace(dest)
+            return
+        except (OSError, http.client.HTTPException) as err:  # URLError and HTTPError are OSErrors
+            denied = isinstance(err, urllib.error.HTTPError) and err.code in (401, 403, 404)
+            if denied or attempt == tries:
+                raise
+            time.sleep(2 * attempt)
+
+
+def _download(version: str | None, asset_fmt: str) -> Path:
+    """Get one release asset. The release is public, so a plain download works anywhere (no login, no ``gh``);
+    ``gh`` is the fallback for a private repository."""
     v = paths.release_dir(version).name
     dest = paths.release_dir(version).parent
     dest.mkdir(parents=True, exist_ok=True)
-    _gh("release", "download", TAG_FMT.format(version=v), "--pattern", asset_fmt.format(version=v), "--dir", str(dest), "--clobber")
-    return dest / asset_fmt.format(version=v)
+    name, tag = asset_fmt.format(version=v), TAG_FMT.format(version=v)
+    url = ASSET_URL.format(repo=REPO, tag=tag, asset=name)
+    print(f"downloading {name}", flush=True)
+    try:
+        _fetch(url, dest / name)
+        return dest / name
+    except (OSError, http.client.HTTPException) as err:
+        reason = f"{url}: {err}"
+    if shutil.which("gh"):
+        _gh("release", "download", tag, "--repo", REPO, "--pattern", name, "--dir", str(dest), "--clobber")
+        return dest / name
+    raise SystemExit(f"could not download {name} ({reason}). If the repository is private, install the GitHub CLI and run "
+                     f"`gh auth login`; otherwise check the network, or download the file by hand into {dest}")
 
 
 def pull_release(version: str | None = None) -> dict[str, bool]:  # pragma: no cover - network
