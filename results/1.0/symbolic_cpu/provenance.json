@@ -1,0 +1,34 @@
+{
+  "release": "1.0",
+  "benchmark_version": "1.0",
+  "manifest_sha256": "99974903c5466c9aab9a4de15f70dec844847ed1b501b417bca9d2d2787540ec",
+  "runs": [
+    {
+      "command": "polarity.experiments.symbolic_cpu",
+      "git_commit": "42ae59b727c1991a1fcd77c09836e44eb5323394",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "1d2b7edd37af0f78",
+        "llm.yaml": "2da4b03e2e2f5295",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "9e120fcbf4335dbe",
+        "training.yaml": "91fd99a11f5bc31f"
+      },
+      "edges": "kegg_signed_edges.csv"
+    },
+    {
+      "command": "polarity.experiments.symbolic_cpu",
+      "git_commit": "42ae59b727c1991a1fcd77c09836e44eb5323394",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "1d2b7edd37af0f78",
+        "llm.yaml": "2da4b03e2e2f5295",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "9e120fcbf4335dbe",
+        "training.yaml": "91fd99a11f5bc31f"
+      },
+      "edges": "kegg_signed_edges.csv"
+    }
+  ],
+  "manifest_hash_migrated": "line endings normalised"
+}

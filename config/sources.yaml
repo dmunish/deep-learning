@@ -3,6 +3,7 @@
 # Files under data/ that stay on disk but are not locked (not read by any build; DEC-039). Glob patterns, relative to data/.
 lock_exclude:
   - external/raw/CTD_chemicals_diseases.csv.gz
+  - external/raw/openfda/*   # fetched label text for D9: it changes as labels change, so it is not an input to lock
 
 sources:
   optimuskg:

@@ -34,3 +34,4 @@ archive/phase1/results/preds/*.jsonl
 !archive/phase1/results/preds/probe/
 archive/phase1/results/preds_baselines/
 archive/phase1/data/train_subgraph/
+modal_results/

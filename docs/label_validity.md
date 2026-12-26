@@ -79,12 +79,53 @@ fails loudly if they differ.
 extracted separately from FDA labels; the rest are not shown to be wrong." It may not say the labels are validated, accurate or
 clinically reviewed. The number of conflicts is reported as it is.
 
-## Second check, FDA label text (task D9)
+## Second check: the drug's current US label (task D9)
 
-The text rule for D9 (what counts as the label *stating* a contraindication: stated, not stated, no US label; strict and
-lenient wording) is added to this file as its own section **before D9 is run**, and the output of D9 records the hash of this
-file the same way. D9 reads the same FDA text that SIDEKICK and DrugCentral were extracted from, so it widens coverage; it is
-not a second opinion either.
+Question: does the current FDA label of the drug state the harm for that disease? This reads the same label text that
+SIDEKICK and DrugCentral were extracted from, so it widens coverage; it is not a second opinion. This section was written
+before D9 was first run; later changes go in the amendments list at the bottom.
+
+**Pairs.** Seeded (seed 42), all pair-level, three groups, each pair in the first group that claims it:
+1. `conflict`: every strict conflict of direction 2 (`sidekick_conflicts.csv`);
+2. `contraindication_abs`: 300 pairs drawn at random from that tier;
+3. `contraindication_rel`: 150 pairs drawn at random from that tier.
+Drug-level tiers (`withdrawn`, `warning_boxed`) are not checked: a label text cannot say which disease they apply to.
+
+**Labels.** One look-up per drug, by name, in the openFDA drug-label data (`api.fda.gov/drug/label.json`,
+`openfda.substance_name`, newest first). Only drug names are sent. A label is kept when its product type is `HUMAN
+PRESCRIPTION DRUG` and it has exactly one substance, which equals the drug's name once salt words ("hydrochloride",
+"sodium", and so on, `polarity.models.llm.masking.desalted`) are removed: a combination product also carries its partner's
+contraindications and is left out. The five newest kept labels are used and their text is pooled, so a statement in any of
+them counts. No kept label: status `no_us_label`, left out of the rates and counted. The fetched text is cached in
+`data/external/raw/openfda/` so a rerun reads the same text; the output records every label's `set_id` and `effective_time`
+and the fetch date, because labels change.
+
+**Text.** Four sections of a label: `contraindications` (the *strict* text), and `contraindications`, `boxed_warning`,
+`warnings` and `warnings_and_cautions` together (the *lenient* text).
+
+**Disease phrases.** Everything is normalised the same way, for phrases and text: lower case, anything that is not a letter or
+digit becomes a space, runs of spaces become one, and a word of more than three letters that ends in "s" but not "ss" loses
+that "s". A phrase counts only if it has at least four characters and is not made entirely of these generic words: disease,
+disorder, syndrome, condition, cancer, neoplasm, infection, injury, abnormality, symptom, sign. A phrase matches when its
+words appear in the text next to each other, in order.
+* *strict phrases*: the disease's name and its exact synonyms (from the OptimusKG disease record);
+* *lenient phrases*: the strict phrases, the disease's related, narrow and broad synonyms, and the name and exact synonyms of
+  the diseases one step above and below it in the hierarchy.
+
+**Status.** `stated_strict`: a strict phrase is in the strict text. `stated_lenient_only`: not that, but a lenient phrase is in
+the lenient text. `not_stated`: a label exists and neither holds. `no_us_label`.
+
+**Yardstick.** A phrase match means little without knowing how often the rule matches by chance (common words such as
+"hypertension" appear in many labels). So every checked pair gets three **control** pairs: the same drug with a disease drawn at
+random (seeded) from the diseases that appear in some `contraindication_abs` pair of the release, excluding any disease the
+release pairs with that drug in any tier. They are tested exactly like the real pairs. The paper quotes a harm-pair rate only
+next to its control rate.
+
+**Rates.** Among pairs whose drug has a label: strict rate = `stated_strict` / pairs; lenient rate = (`stated_strict` +
+`stated_lenient_only`) / pairs; each with a 95% Wilson interval, per group and for the controls. A rate is a lower bound: the
+label may use other words, or the statement may sit in text this rule does not read. `not_stated` is never read as "wrong", and
+`stated_*` means the words are there, not that the statement was read in context. No pair is adjudicated and no label is
+changed.
 
 ## Files
 
@@ -92,6 +133,8 @@ not a second opinion either.
 |---|---|
 | `results/<release>/label_audit/label_audit.json` | `python -m polarity.data.label_audit`: every number above, plus the hash of this rule |
 | `results/<release>/label_audit/sidekick_conflicts.csv` | the strict conflicts of direction 2, with names |
+| `results/<release>/label_audit/fda_label_check.json` | `python -m polarity.data.fda_label_check`: the rates of the second check, the controls, the labels used, the rule hash |
+| `results/<release>/label_audit/fda_label_check_pairs.csv` | one row per checked pair and control: status, matched phrase, section |
 
 ## Amendments
 

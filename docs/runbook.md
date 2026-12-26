@@ -60,5 +60,18 @@ installed separately) is faster but sees only the 20 likeliest tokens, so use on
 memory lower `--batch-size`. Each run writes `timing.json` (engine, GPU, prompts per second, prompts it could not score) next to
 its predictions: task L1 copies the speeds into `config/llm.yaml`, where they are placeholders until then.
 
+## Optional: running a task on Modal
+`tools/modal_run.py` runs a task on a rented GPU and brings the results back; nothing else in the repository depends on it. It
+clones the pushed branch at the commit you have checked out, pulls release 1.0 from GitHub and runs the commands above.
+```bash
+modal run tools/modal_run.py --task plan        # worst-case cost of each task; no cloud call
+modal run tools/modal_run.py --task selftest    # CPU only: build the image, pull the data, preflight (cents)
+modal run tools/modal_run.py --task bench       # one epoch at the full preset on five GPU types: seconds and dollars per epoch
+modal run tools/modal_run.py --task a2 --gpus L4
+python -m polarity.results unpack modal_results/<archive>
+```
+Each task has a hard time limit and `--max-usd` refuses a task whose worst case costs more. Push before running: the container
+sees only what is on the remote.
+
 ## 6. After any run
 `make status` regenerates `docs/status/` from `plan/`; mark the task `done` in `plan/plan.yaml` with its evidence files.

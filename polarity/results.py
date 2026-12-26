@@ -148,7 +148,7 @@ def unpack(archive: Path | str, *, force: bool = False) -> dict[str, Any]:
         manifest = paths.release_dir(release) / MANIFEST_FILE
         if not manifest.exists():
             raise PackError(f"this machine has no release {release!r} (pull or build it first: python -m polarity.data.hub pull)")
-        local = provenance._sha256(manifest)
+        local = provenance.text_sha256(manifest)
         if local != meta["manifest_sha256"]:
             raise PackError(f"the pack was made on a different build of release {release!r} "
                             f"(manifest {meta['manifest_sha256'][:12]}, this machine has {local[:12]})")

@@ -1,7 +1,7 @@
 {
   "release": "1.0",
   "benchmark_version": "1.0",
-  "manifest_sha256": "74f05dc6a11c4cb689731e84de6277311be7a68912a0d2691585d14bc64aa644",
+  "manifest_sha256": "99974903c5466c9aab9a4de15f70dec844847ed1b501b417bca9d2d2787540ec",
   "runs": [
     {
       "command": "polarity.data.label_audit",
@@ -14,6 +14,37 @@
         "sources.yaml": "9e120fcbf4335dbe",
         "training.yaml": "91fd99a11f5bc31f"
       }
+    },
+    {
+      "command": "polarity.data.fda_label_check",
+      "git_commit": "42ae59b727c1991a1fcd77c09836e44eb5323394",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "1d2b7edd37af0f78",
+        "llm.yaml": "2da4b03e2e2f5295",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "9e120fcbf4335dbe",
+        "training.yaml": "91fd99a11f5bc31f"
+      },
+      "seed": 42,
+      "n_abs": 300,
+      "n_rel": 150
+    },
+    {
+      "command": "polarity.data.fda_label_check",
+      "git_commit": "42ae59b727c1991a1fcd77c09836e44eb5323394",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "9e3e137f7725d5f1",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "3c337f8493a89e89",
+        "training.yaml": "e60440091dc552ae"
+      },
+      "seed": 42,
+      "n_abs": 300,
+      "n_rel": 150
     }
-  ]
+  ],
+  "manifest_hash_migrated": "line endings normalised"
 }

@@ -1,7 +1,7 @@
 {
   "release": "pilot",
   "benchmark_version": "2.0",
-  "manifest_sha256": "8d8e378a106d8ba9a59cc4094fabc2591cdf379f490cec4351cb429f3d26889d",
+  "manifest_sha256": "5a6e3ba0fd56a9fea189e6880059b96c936fc6db76c1421af2e0c93e2e30adea",
   "runs": [
     {
       "command": "polarity.data.source_coverage",
@@ -15,5 +15,6 @@
         "training.yaml": "0b1f245af7482794"
       }
     }
-  ]
+  ],
+  "manifest_hash_migrated": "line endings normalised"
 }

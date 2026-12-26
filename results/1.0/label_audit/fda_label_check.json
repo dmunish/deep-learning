@@ -1,0 +1,5934 @@
+{
+ "rule_doc": "docs/label_validity.md",
+ "matching_rule_sha256": "270e0959b3c8e361ee20f49dcc003d24146a2feb0e57ff3a060966e4ff06336e",
+ "seed": 42,
+ "sample": {
+  "conflict": 170,
+  "contraindication_abs": 300,
+  "contraindication_rel": 150
+ },
+ "controls_per_pair": 3,
+ "pairs": {
+  "all": {
+   "pairs": 620,
+   "counts": {
+    "stated_strict": 60,
+    "stated_lenient_only": 136,
+    "not_stated": 285,
+    "no_us_label": 139
+   },
+   "strict": {
+    "k": 60,
+    "n": 481,
+    "rate": 0.12474012474012475,
+    "ci95": [
+     0.09815134033538855,
+     0.1572755867269757
+    ]
+   },
+   "lenient": {
+    "k": 196,
+    "n": 481,
+    "rate": 0.4074844074844075,
+    "ci95": [
+     0.364473042264385,
+     0.45196185111110104
+    ]
+   }
+  },
+  "conflict": {
+   "pairs": 170,
+   "counts": {
+    "stated_strict": 39,
+    "stated_lenient_only": 60,
+    "not_stated": 64,
+    "no_us_label": 7
+   },
+   "strict": {
+    "k": 39,
+    "n": 163,
+    "rate": 0.2392638036809816,
+    "ci95": [
+     0.18025156511864232,
+     0.31028316962377206
+    ]
+   },
+   "lenient": {
+    "k": 99,
+    "n": 163,
+    "rate": 0.6073619631901841,
+    "ci95": [
+     0.5307477168701047,
+     0.6790320982359601
+    ]
+   }
+  },
+  "contraindication_abs": {
+   "pairs": 300,
+   "counts": {
+    "stated_strict": 8,
+    "stated_lenient_only": 49,
+    "not_stated": 125,
+    "no_us_label": 118
+   },
+   "strict": {
+    "k": 8,
+    "n": 182,
+    "rate": 0.04395604395604396,
+    "ci95": [
+     0.022438613577560693,
+     0.08432757870662112
+    ]
+   },
+   "lenient": {
+    "k": 57,
+    "n": 182,
+    "rate": 0.3131868131868132,
+    "ci95": [
+     0.25025522685906876,
+     0.38384176757059607
+    ]
+   }
+  },
+  "contraindication_rel": {
+   "pairs": 150,
+   "counts": {
+    "stated_strict": 13,
+    "stated_lenient_only": 27,
+    "not_stated": 96,
+    "no_us_label": 14
+   },
+   "strict": {
+    "k": 13,
+    "n": 136,
+    "rate": 0.09558823529411764,
+    "ci95": [
+     0.056714569243698325,
+     0.15668115849397055
+    ]
+   },
+   "lenient": {
+    "k": 40,
+    "n": 136,
+    "rate": 0.29411764705882354,
+    "ci95": [
+     0.22404151668585542,
+     0.37550539925332144
+    ]
+   }
+  }
+ },
+ "controls": {
+  "all": {
+   "pairs": 1860,
+   "counts": {
+    "stated_strict": 2,
+    "stated_lenient_only": 61,
+    "not_stated": 1380,
+    "no_us_label": 417
+   },
+   "strict": {
+    "k": 2,
+    "n": 1443,
+    "rate": 0.001386001386001386,
+    "ci95": [
+     0.0003801659357486448,
+     0.005039639521877123
+    ]
+   },
+   "lenient": {
+    "k": 63,
+    "n": 1443,
+    "rate": 0.04365904365904366,
+    "ci95": [
+     0.03427216793095611,
+     0.05546923845382022
+    ]
+   }
+  },
+  "conflict": {
+   "pairs": 510,
+   "counts": {
+    "stated_strict": 0,
+    "stated_lenient_only": 27,
+    "not_stated": 462,
+    "no_us_label": 21
+   },
+   "strict": {
+    "k": 0,
+    "n": 489,
+    "rate": 0.0,
+    "ci95": [
+     -8.606008297114718e-19,
+     0.007794796543148954
+    ]
+   },
+   "lenient": {
+    "k": 27,
+    "n": 489,
+    "rate": 0.05521472392638037,
+    "ci95": [
+     0.038220943533958246,
+     0.07914252578356688
+    ]
+   }
+  },
+  "contraindication_abs": {
+   "pairs": 900,
+   "counts": {
+    "stated_strict": 0,
+    "stated_lenient_only": 23,
+    "not_stated": 523,
+    "no_us_label": 354
+   },
+   "strict": {
+    "k": 0,
+    "n": 546,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.006986739453689934
+    ]
+   },
+   "lenient": {
+    "k": 23,
+    "n": 546,
+    "rate": 0.04212454212454213,
+    "ci95": [
+     0.02823122156992955,
+     0.06241597573198432
+    ]
+   }
+  },
+  "contraindication_rel": {
+   "pairs": 450,
+   "counts": {
+    "stated_strict": 2,
+    "stated_lenient_only": 11,
+    "not_stated": 395,
+    "no_us_label": 42
+   },
+   "strict": {
+    "k": 2,
+    "n": 408,
+    "rate": 0.004901960784313725,
+    "ci95": [
+     0.001345297212787522,
+     0.01769503285586023
+    ]
+   },
+   "lenient": {
+    "k": 13,
+    "n": 408,
+    "rate": 0.031862745098039214,
+    "ci95": [
+     0.018713486668649935,
+     0.05374543928734868
+    ]
+   }
+  }
+ },
+ "drugs": {
+  "looked_up": 397,
+  "with_label": 294,
+  "without_label": 103,
+  "no_us_label": [
+   "HYDROXYPROGESTERONE",
+   "INOSITOL NIACINATE",
+   "BIPERIDEN",
+   "SAQUINAVIR",
+   "AMINOSALICYLIC ACID",
+   "SULFAMETHIZOLE",
+   "PHENIRAMINE",
+   "PRAMOXINE",
+   "OXANDROLONE",
+   "BACITRACIN",
+   "SODIUM CHLORIDE",
+   "NORGESTIMATE",
+   "MESTRANOL",
+   "QUINESTROL",
+   "LEVOCETIRIZINE",
+   "LISDEXAMFETAMINE",
+   "ISOPROPAMIDE",
+   "CARBIDOPA ANHYDROUS",
+   "DEXBROMPHENIRAMINE",
+   "DIFENOXIN",
+   "DIENOGEST",
+   "ROSIGLITAZONE",
+   "MECLOCYCLINE",
+   "SALMETEROL",
+   "PHENYL SALICYLATE",
+   "SODIUM ACETATE",
+   "PYRIDOXINE",
+   "(1R,2S)-PHENYLPROPANOLAMINE",
+   "GUAIACOL",
+   "PROGUANIL",
+   "ESTRONE",
+   "PHENOL",
+   "FLUOXYMESTERONE",
+   "TRIAMCINOLONE",
+   "HYDROCODONE",
+   "DIDANOSINE",
+   "DESOGESTREL",
+   "METHYCLOTHIAZIDE",
+   "PHENACETIN",
+   "HOMATROPINE",
+   "ALISKIREN",
+   "BENDROFLUMETHIAZIDE",
+   "PERAZINE",
+   "ISOMETHEPTENE",
+   "ETHOHEPTAZINE",
+   "DYPHYLLINE",
+   "CLOPIDOGREL",
+   "SODIUM MONOFLUOROPHOSPHATE",
+   "AZILSARTAN MEDOXOMIL",
+   "MAGNESIUM TRISILICATE",
+   "CABOZANTINIB",
+   "TROLNITRATE",
+   "MAPROTILINE",
+   "CHLORCYCLIZINE",
+   "MAGNESIUM CHLORIDE ANHYDROUS",
+   "NEOSTIGMINE",
+   "BENZOCAINE",
+   "LEUCINE",
+   "MAGNESIUM CHLORIDE",
+   "CHEMBL3188292",
+   "CHEMBL3306201",
+   "LEMBOREXANT",
+   "TELBIVUDINE",
+   "FUSIDIC ACID",
+   "ZINC GLUCONATE",
+   "ALUMINUM CHLORIDE",
+   "DIETHYLSTILBESTROL",
+   "SALICYLIC ACID",
+   "BUTABARBITAL",
+   "BUTALBITAL",
+   "KETOROLAC",
+   "CHLORPHENIRAMINE",
+   "MECLOFENAMIC ACID",
+   "PYRILAMINE",
+   "MEPENZOLATE",
+   "DEXTROMETHORPHAN",
+   "CEFTIZOXIME",
+   "PERGOLIDE",
+   "BENZOIC ACID",
+   "PENTAMIDINE",
+   "CYCLIZINE",
+   "ETHINYL ESTRADIOL",
+   "SUXAMETHONIUM",
+   "NAPHAZOLINE",
+   "OXYMETAZOLINE",
+   "TEGASEROD",
+   "GUANETHIDINE",
+   "TOLBUTAMIDE",
+   "METHYLPROMAZINE",
+   "RIZATRIPTAN",
+   "ZOLEDRONIC ACID ANHYDROUS",
+   "PHYSOSTIGMINE",
+   "CESAMET",
+   "GUAIFENESIN",
+   "Pentazocine",
+   "Clidinium",
+   "Choline magnesium trisalicylate",
+   "Parnaparin",
+   "Secale cereale pollen",
+   "Polyethylene glycol 400",
+   "Polyethylene glycol 300",
+   "Ferrous fumarate",
+   "OCTODRINE"
+  ]
+ },
+ "labels_used": {
+  "TELMISARTAN": [
+   {
+    "set_id": "623bb557-096f-84cc-e063-6294a90ae90b",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "623b8ad8-f676-a8c9-e063-6394a90a49f6",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "623837fa-c63b-a492-e063-6394a90a0723",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "beaaf383-730f-4411-b5e7-15c32b53a338",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "56a72ddf-c2a2-45ce-91b1-1fcfbff52c10",
+    "effective_time": "20261102"
+   }
+  ],
+  "BEXAROTENE": [
+   {
+    "set_id": "2d1eb4bd-51f9-4c9b-9fb1-0be5e30a3dc5",
+    "effective_time": "20260515"
+   },
+   {
+    "set_id": "f9514265-6e2c-9030-e053-6394a90aa04b",
+    "effective_time": "20251013"
+   },
+   {
+    "set_id": "e713c60d-f623-4260-b0ca-db07e1365fd2",
+    "effective_time": "20250912"
+   },
+   {
+    "set_id": "374c42b1-3d7f-4ca3-9d3a-2a111286f7ca",
+    "effective_time": "20250120"
+   },
+   {
+    "set_id": "3292c63c-052f-4f28-b739-530a86e660bf",
+    "effective_time": "20240229"
+   }
+  ],
+  "PROGESTERONE": [
+   {
+    "set_id": "602a2330-88b8-46b3-abef-58493f07af81",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "c768aead-153b-42f3-bb4d-b06e30ebad80",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "4884017f-3314-cd26-e063-6294a90a4e7e",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "312db3af-9dd2-d5e4-e063-6394a90af999",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "0ae219fe-c608-3442-e063-6394a90a7268",
+    "effective_time": "20261204"
+   }
+  ],
+  "CHLORTHALIDONE": [
+   {
+    "set_id": "d61367af-530b-4e5e-8e71-11c93f75ecf1",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "648f005f-1eae-4718-bc3a-2587d706fae2",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "08b7ee65-53a5-ffbb-e063-6294a90ad4ee",
+    "effective_time": "20261030"
+   },
+   {
+    "set_id": "36ef8d83-45f2-4873-b7cb-1be096d14d18",
+    "effective_time": "20261026"
+   },
+   {
+    "set_id": "645734ab-d6aa-4368-9a5a-b550e2717770",
+    "effective_time": "20261023"
+   }
+  ],
+  "HYDROXYPROGESTERONE": [],
+  "SIMVASTATIN": [
+   {
+    "set_id": "472f9334-6ee9-4dc1-b48d-9d74bad7e712",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "0376351b-f1a0-43e5-a0b4-533072c49f39",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "871251c0-36a1-4a32-9eab-ff6c1e925ca9",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "d053fee4-b797-4a82-8865-0b4d08b14990",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "f71f71db-e0dd-6609-e053-6294a90a4450",
+    "effective_time": "20261111"
+   }
+  ],
+  "VALSARTAN": [
+   {
+    "set_id": "d2ea1058-9947-4bd6-95aa-fab098d3c4f0",
+    "effective_time": "20261213"
+   },
+   {
+    "set_id": "506ab3dd-c5eb-4755-ad10-bc116f4443c7",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "7d15c40a-4b01-4b80-ac75-784017545066",
+    "effective_time": "20261115"
+   },
+   {
+    "set_id": "7ea2fdf1-4fda-47a7-8110-62fb6468c989",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "5afd7c3d-c66b-479c-bfd0-6c04658b157d",
+    "effective_time": "20261027"
+   }
+  ],
+  "OXAPROZIN": [
+   {
+    "set_id": "e881dca6-004e-1c3e-e053-2a95a90a02ab",
+    "effective_time": "20260522"
+   },
+   {
+    "set_id": "450f5941-7f10-42fe-e063-6394a90a4803",
+    "effective_time": "20251203"
+   },
+   {
+    "set_id": "e3fbea8c-bc0d-4dcd-a14e-a4575dceeea6",
+    "effective_time": "20251201"
+   },
+   {
+    "set_id": "918127f0-9f2a-4edf-a2f7-07c01aa52bb5",
+    "effective_time": "20251020"
+   },
+   {
+    "set_id": "da457b34-ca08-60df-045b-1ae80d2f7e71",
+    "effective_time": "20250501"
+   }
+  ],
+  "GLIPIZIDE": [
+   {
+    "set_id": "62d69e20-16fb-f437-e063-6294a90aa52e",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "c38c3c72-0ef2-4c06-8c67-a3f428ad172b",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "abab5b07-08eb-4416-ae03-3656a078caa2",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "4995328f-287c-4d4a-9b5f-9d354cc530fb",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "861609da-6f69-43cf-a6a3-9f45a1d9eb23",
+    "effective_time": "20261209"
+   }
+  ],
+  "PHENELZINE": [
+   {
+    "set_id": "40483372-448f-4284-976c-8462ef256661",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "513a41d0-37d4-4355-8a6d-a2c643bce6fa",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "fa041652-fdde-4794-a8d2-279dd309e075",
+    "effective_time": "20260521"
+   }
+  ],
+  "OPICAPONE": [
+   {
+    "set_id": "a511a531-112e-43f8-a43f-5334b0efe979",
+    "effective_time": "20251104"
+   }
+  ],
+  "VALPROIC ACID": [
+   {
+    "set_id": "453444b6-1f50-49de-ab3c-1e429c83bffa",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "65c1589e-c591-4b79-b75e-884c0d609ae8",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "ec41025a-ed7d-48c8-9005-08e3a9417f30",
+    "effective_time": "20260921"
+   },
+   {
+    "set_id": "1edd220d-d151-4177-9a29-9fee36489fb7",
+    "effective_time": "20260903"
+   },
+   {
+    "set_id": "cef3e335-5891-412f-89c4-79fcd2f145b7",
+    "effective_time": "20260901"
+   }
+  ],
+  "HYDROCORTISONE ACETATE": [
+   {
+    "set_id": "fe42cde7-b3ac-2014-e053-6394a90a0f67",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "7c1d2c8c-26e2-432f-b983-505f259665a9",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "20508a94-01bc-4f1d-a42b-122a31402aaf",
+    "effective_time": "20261208"
+   }
+  ],
+  "INOSITOL NIACINATE": [],
+  "EPLERENONE": [
+   {
+    "set_id": "3a3047f2-0155-4a07-955f-839a312cf879",
+    "effective_time": "20260828"
+   },
+   {
+    "set_id": "bcd7595f-700f-48ba-bf83-05a995ce0731",
+    "effective_time": "20260624"
+   },
+   {
+    "set_id": "b0886e4e-5710-4053-9270-4d7de34068e7",
+    "effective_time": "20260401"
+   },
+   {
+    "set_id": "e2a51c12-bdc2-4b3b-8e9e-bf363c2817ed",
+    "effective_time": "20260317"
+   },
+   {
+    "set_id": "d953457e-0aff-6c38-e053-2995a90a7d32",
+    "effective_time": "20260114"
+   }
+  ],
+  "BUPIVACAINE": [
+   {
+    "set_id": "ffecf450-1f01-4721-8e10-251385852612",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "62123738-5b99-c2b5-e063-6294a90a4019",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "bb5a9e59-0f51-11df-8a39-0800200c9a66",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "78c6789d-773e-4b26-90bd-34a6b6d730ce",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "2046d833-2974-42fd-a29e-7fc1dc7166cc",
+    "effective_time": "20261109"
+   }
+  ],
+  "BIPERIDEN": [],
+  "ALOSETRON": [
+   {
+    "set_id": "35cbb9d5-639b-207a-e054-00144ff88e88",
+    "effective_time": "20260630"
+   },
+   {
+    "set_id": "da94d161-0bf0-48fe-90f4-8e38ae18e1ca",
+    "effective_time": "20260401"
+   },
+   {
+    "set_id": "38f5341f-5ae3-46bf-8bfc-30dff2068477",
+    "effective_time": "20260401"
+   },
+   {
+    "set_id": "c216e967-436f-475a-8e6a-2ad11adc63af",
+    "effective_time": "20260323"
+   },
+   {
+    "set_id": "d62b2c5a-1693-4e67-96d5-197e1fdc8694",
+    "effective_time": "20251003"
+   }
+  ],
+  "AMBRISENTAN": [
+   {
+    "set_id": "725d4e73-6c83-477a-adc6-0ae4a133a844",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "4396bab5-2851-62ef-e063-6294a90af76e",
+    "effective_time": "20260921"
+   },
+   {
+    "set_id": "291a782a-77e1-8a8e-e1c8-2626f305c2b7",
+    "effective_time": "20260903"
+   },
+   {
+    "set_id": "37af3191-0ed3-4783-8747-065f1462f2d2",
+    "effective_time": "20260715"
+   },
+   {
+    "set_id": "6fc6032f-94dc-4067-8b24-01990ec99db0",
+    "effective_time": "20260105"
+   }
+  ],
+  "ARIPIPRAZOLE": [
+   {
+    "set_id": "4894031e-639e-49d8-927a-76d684bf6655",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "34127431-6ad7-402f-bc22-1429c55d921c",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "fcabd777-dcb7-452c-821c-575a5991c90a",
+    "effective_time": "20261126"
+   },
+   {
+    "set_id": "80e079f0-faf5-4c0c-b1a8-9bc3cc2cde00",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "a280fe6a-18c7-48d1-bbfb-b6d7c7b58cf3",
+    "effective_time": "20261123"
+   }
+  ],
+  "CAFFEINE": [
+   {
+    "set_id": "b4fb7c77-1e82-48b7-83c5-dd04ec7c5c4e",
+    "effective_time": "20261203"
+   }
+  ],
+  "SAQUINAVIR": [],
+  "POTASSIUM IODIDE": [
+   {
+    "set_id": "0bdf305f-ed4a-49d1-8901-edaed8d67850",
+    "effective_time": "20260825"
+   }
+  ],
+  "MOMETASONE FUROATE": [
+   {
+    "set_id": "dae3eaea-fc17-48a2-ae30-2a68f7811bce",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "5eda1256-001a-4f40-b3ca-15349d532033",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "c3053a64-9044-496e-9005-12b4440d46e8",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "45c9512b-9463-4684-bfdb-742644d77cc3",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "43a91066-1d85-4f67-9856-a11c1bb2b22b",
+    "effective_time": "20261118"
+   }
+  ],
+  "NORETHINDRONE": [
+   {
+    "set_id": "2f39b608-cc62-4ff0-a52a-bc3343275269",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "e31dee3e-beee-4e4e-ab15-50298c030de6",
+    "effective_time": "20261122"
+   },
+   {
+    "set_id": "121fbf86-1d76-4579-be2f-be9a957b23ab",
+    "effective_time": "20261115"
+   },
+   {
+    "set_id": "26130af6-221b-2349-81b6-0c0132d6e524",
+    "effective_time": "20260627"
+   },
+   {
+    "set_id": "6e9f61a1-93ff-291a-bea8-9307a3b0378e",
+    "effective_time": "20260604"
+   }
+  ],
+  "MOEXIPRIL": [
+   {
+    "set_id": "baac91ad-f8ee-4694-89f8-5c47a8eda39a",
+    "effective_time": "20260123"
+   },
+   {
+    "set_id": "5c24072c-9769-4cb5-b8da-bf814d21391d",
+    "effective_time": "20250310"
+   },
+   {
+    "set_id": "5d4078f3-b621-475f-a4e6-005de2e62b32",
+    "effective_time": "20150801"
+   }
+  ],
+  "AMINOSALICYLIC ACID": [],
+  "PRUCALOPRIDE": [
+   {
+    "set_id": "01dcea95-b391-79da-bbfe-412f39022e9a",
+    "effective_time": "20260928"
+   },
+   {
+    "set_id": "a537fb70-eb4e-4498-aaef-9944ff390009",
+    "effective_time": "20260731"
+   },
+   {
+    "set_id": "89a7bdb1-e1cd-4986-bab9-a939dc764faa",
+    "effective_time": "20260731"
+   },
+   {
+    "set_id": "6d82dfbd-f171-4045-9f7a-268e189a658a",
+    "effective_time": "20260722"
+   },
+   {
+    "set_id": "c9d7152d-b117-4346-b60c-dc87b59ead09",
+    "effective_time": "20260324"
+   }
+  ],
+  "CHLOROPROCAINE": [
+   {
+    "set_id": "ea3b2d2c-8b33-d199-e053-2995a90a699c",
+    "effective_time": "20260324"
+   },
+   {
+    "set_id": "4305ab6b-6038-9daa-e063-6294a90a018e",
+    "effective_time": "20251218"
+   },
+   {
+    "set_id": "94d13f48-fbca-67b4-e053-2995a90a791b",
+    "effective_time": "20240129"
+   },
+   {
+    "set_id": "9611d194-b6dd-93f4-e053-2a95a90a1816",
+    "effective_time": "20240128"
+   },
+   {
+    "set_id": "94d13f48-fbc6-67b4-e053-2995a90a791b",
+    "effective_time": "20240122"
+   }
+  ],
+  "CELECOXIB": [
+   {
+    "set_id": "ce61a585-5ac0-4185-99eb-a9511cd25a98",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "408b30d6-f5c2-4239-b993-d8f77a8e160b",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "76f9bcb7-0e94-485f-816d-61d4e1ed24e0",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "62346331-f383-9b4c-e063-6394a90a4ddf",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "7de31e90-2eaf-46cd-a058-3946b029d88c",
+    "effective_time": "20261207"
+   }
+  ],
+  "ZOLMITRIPTAN": [
+   {
+    "set_id": "e6628b7a-0b63-4e6f-a5e7-2fa195265235",
+    "effective_time": "20260416"
+   },
+   {
+    "set_id": "a734b368-6008-441c-ab44-5634e46be9a4",
+    "effective_time": "20260129"
+   },
+   {
+    "set_id": "333caafc-2e63-49f8-a0c6-534e528d228d",
+    "effective_time": "20260129"
+   },
+   {
+    "set_id": "b5c5cb44-7581-4856-8324-13c02a6101dd",
+    "effective_time": "20251105"
+   },
+   {
+    "set_id": "7a6924da-37a0-4e43-b57d-410b5179361b",
+    "effective_time": "20251024"
+   }
+  ],
+  "UMECLIDINIUM": [
+   {
+    "set_id": "763388a5-cc89-4c25-8562-521df679b7e8",
+    "effective_time": "20251106"
+   },
+   {
+    "set_id": "dbb64747-1505-49d7-9a33-99dd402e96d3",
+    "effective_time": "20231213"
+   }
+  ],
+  "SULFAMETHIZOLE": [],
+  "PHENIRAMINE": [],
+  "PRILOCAINE": [
+   {
+    "set_id": "db23a56f-1e41-4843-9220-1b2e3059db41",
+    "effective_time": "20211110"
+   }
+  ],
+  "PRAMOXINE": [],
+  "DIAZEPAM": [
+   {
+    "set_id": "260e2041-2bb3-482f-850e-b5d47a7bdbe6",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "554baee5-b171-4452-a50a-41a0946f956c",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "c2768add-5e01-4ff4-afa3-230380d59a1f",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "84cecab3-d0e6-436b-996b-0b598e972308",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "2483426d-3782-432a-8b8d-86c06ef0de4a",
+    "effective_time": "20261112"
+   }
+  ],
+  "SODIUM TETRADECYL SULFATE": [
+   {
+    "set_id": "997394e1-ec1f-4093-e053-2a95a90a0ea0",
+    "effective_time": "20240626"
+   }
+  ],
+  "OXANDROLONE": [],
+  "QUAZEPAM": [
+   {
+    "set_id": "f7d63f3f-5303-48ab-bce2-35fd62c45799",
+    "effective_time": "20261209"
+   }
+  ],
+  "BECLOMETHASONE DIPROPIONATE": [
+   {
+    "set_id": "a27795ec-4309-4a40-8dc2-12d0ec5bf12b",
+    "effective_time": "20260915"
+   },
+   {
+    "set_id": "cada897a-264e-450d-ae00-36e7fe747080",
+    "effective_time": "20250930"
+   },
+   {
+    "set_id": "ccd3aaec-4892-40d0-ad60-3e570178fbe1",
+    "effective_time": "20240625"
+   },
+   {
+    "set_id": "6c19254b-6333-46fa-835b-16b48df57bdd",
+    "effective_time": "20230921"
+   },
+   {
+    "set_id": "2814cf81-392e-4dd4-9816-ae7e6e5ec84f",
+    "effective_time": "20230920"
+   }
+  ],
+  "BACITRACIN": [],
+  "SODIUM CHLORIDE": [],
+  "FLUOROMETHOLONE": [
+   {
+    "set_id": "e7988a3b-e432-4d42-a8d2-63ca017e6a01",
+    "effective_time": "20260812"
+   },
+   {
+    "set_id": "c9cbf06e-5413-4c3c-9ded-174c856a4ce1",
+    "effective_time": "20260512"
+   },
+   {
+    "set_id": "f060dec4-09dc-4266-ab4c-a6ed49cd8126",
+    "effective_time": "20250331"
+   },
+   {
+    "set_id": "b810b4c3-ac7a-4ba5-85bf-ebfaf3b1dabf",
+    "effective_time": "20250213"
+   },
+   {
+    "set_id": "19918ea5-8568-44d6-b8ee-7b2197cee85c",
+    "effective_time": "20250117"
+   }
+  ],
+  "CALCIPOTRIENE": [
+   {
+    "set_id": "6f8a3f8c-6646-4ffe-af10-d7c253087c59",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "7ec750f6-26ea-46bc-aa7b-174fd25253a2",
+    "effective_time": "20261007"
+   },
+   {
+    "set_id": "a882ef4f-603e-4421-97ae-2c78822c767a",
+    "effective_time": "20261006"
+   },
+   {
+    "set_id": "fe7cd92a-f066-4c4a-80c8-e3f929ad4181",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "377eafda-737c-4ba2-9ec5-61209b8814ed",
+    "effective_time": "20260806"
+   }
+  ],
+  "SELENIUM SULFIDE": [
+   {
+    "set_id": "d9165c56-4c78-8d5a-e053-2995a90a6b2e",
+    "effective_time": "20251218"
+   },
+   {
+    "set_id": "dc6609b4-1757-3a13-e053-2995a90ac172",
+    "effective_time": "20251106"
+   },
+   {
+    "set_id": "a72001ce-42a2-4708-e053-2995a90a7593",
+    "effective_time": "20251106"
+   },
+   {
+    "set_id": "3999e3e3-1c1b-bcf7-e063-6394a90aed50",
+    "effective_time": "20250710"
+   },
+   {
+    "set_id": "28b84e3c-ae44-40bb-93c4-2625e19f7e61",
+    "effective_time": "20250531"
+   }
+  ],
+  "SODIUM OXYBATE": [
+   {
+    "set_id": "5dcf9a5c-312b-420b-82f3-42177d8f9ee4",
+    "effective_time": "20260928"
+   },
+   {
+    "set_id": "10e5e40c-52f3-4c73-8a34-2c29c690a934",
+    "effective_time": "20260908"
+   },
+   {
+    "set_id": "c0fb2620-7247-464d-a37a-8b516ce7d563",
+    "effective_time": "20260106"
+   },
+   {
+    "set_id": "926eb076-a4a8-45e4-91ef-411f0aa4f3ca",
+    "effective_time": "20250701"
+   },
+   {
+    "set_id": "5a9e9045-f04d-46eb-8396-2495c6090a31",
+    "effective_time": "20250519"
+   }
+  ],
+  "PIMECROLIMUS": [
+   {
+    "set_id": "6601e43e-ce7d-446a-8568-8e7b24b86f06",
+    "effective_time": "20260430"
+   },
+   {
+    "set_id": "dc8708ec-16be-4c27-8a5e-bf84723408fe",
+    "effective_time": "20251110"
+   },
+   {
+    "set_id": "ac52a235-1b6f-47a2-b3d9-8d538eeae02f",
+    "effective_time": "20251028"
+   },
+   {
+    "set_id": "d5b0403a-065f-42e3-96d6-7dcb9ab127d3",
+    "effective_time": "20180507"
+   }
+  ],
+  "POTASSIUM CHLORIDE": [
+   {
+    "set_id": "1373321f-533a-4ab4-8bcd-8bde15371a09",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "87f369cf-40e5-4f91-aa42-ae986fce6544",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "e61a4522-b91d-400a-952c-6f035e4610dd",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "b17d54ca-5885-48d3-96e9-b29ad14f8d76",
+    "effective_time": "20261214"
+   }
+  ],
+  "DESFLURANE": [
+   {
+    "set_id": "80883017-6797-43b2-a500-36843e7e1aff",
+    "effective_time": "20261127"
+   },
+   {
+    "set_id": "efbb228b-7b38-4176-8bae-826103178c35",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "7f977eb6-c7c4-4dc5-ab3b-07414dbe5da5",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "3fe3d468-d283-4dd0-a1a7-29291a9b2d0b",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "a3e4c8e5-bff0-4a8f-8401-e9866c846ee2",
+    "effective_time": "20260715"
+   }
+  ],
+  "HALCINONIDE": [
+   {
+    "set_id": "484c3224-edd1-db3e-e063-6294a90abc25",
+    "effective_time": "20260115"
+   },
+   {
+    "set_id": "42dc0904-1800-5f3b-e063-6294a90a2ad2",
+    "effective_time": "20251105"
+   },
+   {
+    "set_id": "aed461bb-e49e-44c4-b42f-b5b261c072a0",
+    "effective_time": "20251015"
+   },
+   {
+    "set_id": "debd165b-118b-4ef0-af7d-3b90a8fd8ded",
+    "effective_time": "20250129"
+   },
+   {
+    "set_id": "b7d78c72-a683-4208-b7dd-5523502c036c",
+    "effective_time": "20190830"
+   }
+  ],
+  "LOTEPREDNOL ETABONATE": [
+   {
+    "set_id": "36cfd5b8-c892-44e1-aaed-fb32d7aeca7c",
+    "effective_time": "20260713"
+   },
+   {
+    "set_id": "ed9f004b-f910-4d75-b205-e96b6254946e",
+    "effective_time": "20260709"
+   },
+   {
+    "set_id": "63372922-4d41-4d81-8d9b-eebaf44acabf",
+    "effective_time": "20260531"
+   },
+   {
+    "set_id": "f210d817-409f-4e69-b8d0-58883c0b43d3",
+    "effective_time": "20260417"
+   },
+   {
+    "set_id": "4faa8cbe-2004-e8b5-e063-6394a90a3550",
+    "effective_time": "20260417"
+   }
+  ],
+  "NORGESTIMATE": [],
+  "THIOTHIXENE": [
+   {
+    "set_id": "9480a406-c85b-ba06-e053-2a95a90a0912",
+    "effective_time": "20250411"
+   },
+   {
+    "set_id": "313e893c-a6d0-46ae-e063-6294a90a6025",
+    "effective_time": "20250326"
+   },
+   {
+    "set_id": "b067b400-66cd-422d-a631-9ce0c935d2b2",
+    "effective_time": "20250225"
+   },
+   {
+    "set_id": "81c40311-7dc4-4332-8920-a39a8466aea6",
+    "effective_time": "20241116"
+   }
+  ],
+  "CABERGOLINE": [
+   {
+    "set_id": "566c9972-90a1-4c9c-95a5-4ec9b5bfcffe",
+    "effective_time": "20261213"
+   },
+   {
+    "set_id": "8562f94f-a59a-4893-aefc-ea6547b01e92",
+    "effective_time": "20261117"
+   },
+   {
+    "set_id": "e497366b-a124-4d7f-bd45-a883c392d4bb",
+    "effective_time": "20260630"
+   },
+   {
+    "set_id": "c9f0b576-d5e5-4e3e-bb5c-3574d75d9907",
+    "effective_time": "20260319"
+   },
+   {
+    "set_id": "275a6a25-c3c9-4258-a610-0b00752517f7",
+    "effective_time": "20251208"
+   }
+  ],
+  "DESONIDE": [
+   {
+    "set_id": "af607c32-3da9-4fbe-99e7-4934a5c8d8f0",
+    "effective_time": "20260714"
+   },
+   {
+    "set_id": "d5fb23d8-a39e-4cf9-9a89-2de9dfafbb4d",
+    "effective_time": "20260616"
+   },
+   {
+    "set_id": "569d363a-85d3-430f-b528-55ddb4b8fbae",
+    "effective_time": "20260528"
+   },
+   {
+    "set_id": "1d796425-8fd6-4024-888d-0056627f7190",
+    "effective_time": "20260528"
+   },
+   {
+    "set_id": "9eade7ae-effc-49b5-af7d-8caa183ff252",
+    "effective_time": "20260417"
+   }
+  ],
+  "DECITABINE": [
+   {
+    "set_id": "62e459cf-42db-4671-b627-c63446cc4473",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "5975fa81-1e29-4d56-e063-6394a90a9cd5",
+    "effective_time": "20261103"
+   },
+   {
+    "set_id": "749f8d8c-e378-42a1-b94a-136b606dadb4",
+    "effective_time": "20260806"
+   },
+   {
+    "set_id": "c731a9f0-46ee-41c3-8f89-179cab13bdd2",
+    "effective_time": "20260506"
+   },
+   {
+    "set_id": "4e1f4eb4-19b2-eee8-3402-bd2ccf622791",
+    "effective_time": "20260325"
+   }
+  ],
+  "LUBIPROSTONE": [
+   {
+    "set_id": "f4d506e0-1322-4fc4-e053-2995a90ac880",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "f06d76d2-028a-629f-e053-2995a90a80f5",
+    "effective_time": "20260714"
+   },
+   {
+    "set_id": "cdf79a5a-6857-4a32-8c54-8c435d1a7535",
+    "effective_time": "20260710"
+   },
+   {
+    "set_id": "9d958b58-6c4f-4bb1-8660-cf5eac256440",
+    "effective_time": "20260710"
+   },
+   {
+    "set_id": "164a2b47-0a52-4bb4-9e71-5342c2e951f4",
+    "effective_time": "20260710"
+   }
+  ],
+  "MESTRANOL": [],
+  "QUINESTROL": [],
+  "LEVOCETIRIZINE": [],
+  "LEUPROLIDE": [
+   {
+    "set_id": "b7b679a9-6823-4ef8-8d31-3ab5058ffcfc",
+    "effective_time": "20260430"
+   },
+   {
+    "set_id": "008776cc-83f1-4f8c-819b-6471425da15f",
+    "effective_time": "20260430"
+   },
+   {
+    "set_id": "d7a8761a-d953-413a-e053-2a95a90a60ee",
+    "effective_time": "20260218"
+   },
+   {
+    "set_id": "2c311700-edf4-4f2a-a468-9875489a6cc7",
+    "effective_time": "20250925"
+   },
+   {
+    "set_id": "5fc04a39-4024-4d95-a32c-b8ea6cd6f223",
+    "effective_time": "20250808"
+   }
+  ],
+  "METHAMPHETAMINE": [
+   {
+    "set_id": "d0905e2c-a02f-ec4f-59a3-6f7ad0acbbf6",
+    "effective_time": "20251107"
+   },
+   {
+    "set_id": "90c02ac6-e5e2-4c97-8c68-81e4e389a195",
+    "effective_time": "20240930"
+   },
+   {
+    "set_id": "f31f580f-1f08-4a0f-b078-0b9e3308f712",
+    "effective_time": "20230705"
+   }
+  ],
+  "MIDODRINE": [
+   {
+    "set_id": "c41f7ec2-a3d7-4ff0-b51d-feda49717e7b",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "2cb4b70f-70c1-42ec-aa94-09c803094cb3",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "5e2443c2-f714-4b1d-bf2d-22742f411961",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "99d4aa03-81f7-4b43-a7b4-4ecc5ad13304",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "17b24a0b-03e4-4b58-87ab-3d66fec30226",
+    "effective_time": "20261204"
+   }
+  ],
+  "LISDEXAMFETAMINE": [],
+  "ISOPROPAMIDE": [],
+  "CARBIDOPA ANHYDROUS": [],
+  "CINACALCET": [
+   {
+    "set_id": "6bad4e06-c0a1-4123-83c2-67d3b081e8a9",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "1c78bfff-7a82-4d1d-bc61-718c3ff3aa92",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "44b548ef-1679-4d15-86ad-0d9636b48a45",
+    "effective_time": "20260828"
+   },
+   {
+    "set_id": "f1cfc943-5b70-4451-a1fc-61e45e669d84",
+    "effective_time": "20260616"
+   },
+   {
+    "set_id": "79b64bbb-3682-4b31-9bb6-03e2c5ac5a2c",
+    "effective_time": "20260616"
+   }
+  ],
+  "DEXBROMPHENIRAMINE": [],
+  "DIFENOXIN": [],
+  "GLYCOPYRRONIUM": [
+   {
+    "set_id": "5b372650-e56e-47a5-93e2-c0c292017059",
+    "effective_time": "20260521"
+   }
+  ],
+  "DEXCHLORPHENIRAMINE": [
+   {
+    "set_id": "4694616b-4ef4-28a4-e063-6394a90ac5f6",
+    "effective_time": "20261015"
+   },
+   {
+    "set_id": "aa4f80c9-e600-4bc0-8528-02a8162a36f0",
+    "effective_time": "20240108"
+   }
+  ],
+  "MOMETASONE": [
+   {
+    "set_id": "e30ca373-d9c0-4cad-b5c3-3be9c299dddc",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "48f7ba0d-33e0-163b-2fa0-f85062768fd5",
+    "effective_time": "20260914"
+   }
+  ],
+  "DIFLUPREDNATE": [
+   {
+    "set_id": "ce8c1d56-771e-45da-8a19-5f881f993738",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "bfc27bfe-b05e-4531-b724-7727a46f6f8a",
+    "effective_time": "20260827"
+   },
+   {
+    "set_id": "3612ff2a-c4bf-4322-b5bc-e7b867575321",
+    "effective_time": "20260825"
+   },
+   {
+    "set_id": "ea520a27-f569-4b31-8bad-a25ad54b2caa",
+    "effective_time": "20260818"
+   },
+   {
+    "set_id": "0f60b857-7898-4a9e-935c-a9ddf0eb9194",
+    "effective_time": "20260818"
+   }
+  ],
+  "PITAVASTATIN": [
+   {
+    "set_id": "fac09182-dcf2-1770-e053-6394a90af50c",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "2d5a1b78-4aa6-537b-e063-6394a90a522f",
+    "effective_time": "20260917"
+   },
+   {
+    "set_id": "9ad1ecb9-822d-47c1-9f6f-6f771fa0f924",
+    "effective_time": "20260608"
+   },
+   {
+    "set_id": "44dcbf97-99ec-427c-ba50-207e0069d6d2",
+    "effective_time": "20260331"
+   },
+   {
+    "set_id": "0f11ee80-871e-4f13-e063-6394a90af19d",
+    "effective_time": "20260116"
+   }
+  ],
+  "RUFINAMIDE": [
+   {
+    "set_id": "e2ba061a-49f0-4330-b0f0-00f2c3725625",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "d9ffc833-d902-41cb-8e8e-6bbba8e65b9e",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "444544f0-7622-4eef-b218-f241bd50d4af",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "1a0b80de-754d-4e60-b5a9-b6daa323bf58",
+    "effective_time": "20260904"
+   },
+   {
+    "set_id": "a02ca527-bd8f-49ef-89fa-91fac154bffe",
+    "effective_time": "20260807"
+   }
+  ],
+  "FESOTERODINE": [
+   {
+    "set_id": "e5e6e146-d39a-471c-e053-2995a90a7538",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "b1abd9cb-c480-437b-8531-e2de3e188363",
+    "effective_time": "20260716"
+   },
+   {
+    "set_id": "5be745f0-8ae7-4c3c-9962-37d6263326f1",
+    "effective_time": "20260407"
+   },
+   {
+    "set_id": "5c5d2a97-9029-744f-c410-a4bbbe9761a8",
+    "effective_time": "20250901"
+   },
+   {
+    "set_id": "299db62d-9658-4796-b449-657fa859c5cd",
+    "effective_time": "20250617"
+   }
+  ],
+  "PRASUGREL": [
+   {
+    "set_id": "944c195a-de24-a44c-8baa-84b624b5ddcb",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "f51e64e0-f556-65d0-a876-fb709aaeefea",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "35aa7f3e-bbd8-4eae-b61f-29d1abca2224",
+    "effective_time": "20250302"
+   },
+   {
+    "set_id": "9c3994da-da45-43ce-9727-a842a43c5693",
+    "effective_time": "20241125"
+   },
+   {
+    "set_id": "bb78f952-69a5-1620-e053-2a95a90afe97",
+    "effective_time": "20240820"
+   }
+  ],
+  "TAPENTADOL": [
+   {
+    "set_id": "5b769a76-5ca5-b2e9-e063-6394a90a1b1b",
+    "effective_time": "20260914"
+   },
+   {
+    "set_id": "d4c5938a-68f0-46d2-9bad-8988d5724b09",
+    "effective_time": "20260903"
+   },
+   {
+    "set_id": "e0ecb809-6a55-4afe-b981-b8f174e5c344",
+    "effective_time": "20260727"
+   },
+   {
+    "set_id": "863f3fd3-1e8d-41b0-855f-8f9a29237cda",
+    "effective_time": "20260226"
+   },
+   {
+    "set_id": "38de863e-56ff-4c43-9ab8-9b3e1ba82858",
+    "effective_time": "20260226"
+   }
+  ],
+  "DIENOGEST": [],
+  "ROSIGLITAZONE": [],
+  "PHENYLEPHRINE": [
+   {
+    "set_id": "a4d3fe20-f063-11e0-ac29-0002a5d5c51b",
+    "effective_time": "20261218"
+   }
+  ],
+  "OSELTAMIVIR": [
+   {
+    "set_id": "16fcbcb4-609c-4d4e-a134-013823207dc7",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "613c8c4d-e647-4a4b-ac9b-c39aaa781ace",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "339778ee-0b6f-6d81-e063-6394a90a2d32",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "5f6fb925-cecb-506a-e063-6294a90abf74",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "b015d73a-f3b6-4258-8972-6fc4a043aed8",
+    "effective_time": "20261012"
+   }
+  ],
+  "VEMURAFENIB": [
+   {
+    "set_id": "38eea320-7e0c-485a-bc30-98c3c45e2763",
+    "effective_time": "20260828"
+   }
+  ],
+  "CARBON DIOXIDE": [
+   {
+    "set_id": "c597a931-93ae-4386-b843-6f2415f601ae",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "62c5cb68-cb3e-be47-e063-6294a90a896b",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "4977f187-5caa-bc76-e063-6394a90a0637",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "17e17c13-df95-e175-e063-6394a90afd2e",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "749bdd9d-2efb-41d1-b2a4-e24cdb6657c9",
+    "effective_time": "20261202"
+   }
+  ],
+  "NITROUS OXIDE": [
+   {
+    "set_id": "b550ebb2-e617-4913-8f75-1a07662e87e5",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "5c05dbd2-fd6b-462f-957a-b7ecf66ab27e",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "17e334cc-a3af-d4f0-e063-6294a90ae41e",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "d7eb457a-6cf5-c4d5-e053-2a95a90a90a3",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "044d220f-99fc-49ba-b4ad-18ff54d805f1",
+    "effective_time": "20261202"
+   }
+  ],
+  "OXYGEN": [
+   {
+    "set_id": "eed9ed38-3eba-4aac-b2e8-fbfaa4549dba",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "96c94d8b-64d0-fb2b-e053-2995a90adc50",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "83d89fcc-0fb0-26e9-e053-2991aa0aece8",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "7cd8a34e-177d-4f91-e053-2991aa0a5b88",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "7bc0b0ba-a979-0218-e053-2991aa0a446d",
+    "effective_time": "20261221"
+   }
+  ],
+  "LURASIDONE": [
+   {
+    "set_id": "9cb5e275-1029-407a-8c93-ec5cde2d323b",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "36b6bacd-ac11-493b-a8a4-8dad448ed9d5",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "d8b9ba36-fb02-4f52-b0ed-7fdd81d50c4c",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "b3e9cc86-0c5c-444f-ab57-f4d1a6865035",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "083a1a52-5a13-4e28-8ef2-127ac4ce5b2d",
+    "effective_time": "20261016"
+   }
+  ],
+  "MECLOCYCLINE": [],
+  "FORMOTEROL": [
+   {
+    "set_id": "303479a7-80fb-1f6d-e063-6394a90abbda",
+    "effective_time": "20261205"
+   },
+   {
+    "set_id": "07afdf7e-c480-4806-b469-a6a460522bc0",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "4dbb9620-5731-40d9-8258-2977ecc781c4",
+    "effective_time": "20260501"
+   },
+   {
+    "set_id": "35538d89-a984-4335-acdf-85a893f51eee",
+    "effective_time": "20260501"
+   },
+   {
+    "set_id": "2d9bf685-8886-4865-834b-2748af124b79",
+    "effective_time": "20251210"
+   }
+  ],
+  "LINEZOLID": [
+   {
+    "set_id": "870c9600-04d5-4b44-a5b5-02252a310f22",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "ca930576-62ab-4af5-ac3e-27ca376baca6",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "3e0d868d-f419-47e8-a3bc-41ececac468b",
+    "effective_time": "20261127"
+   },
+   {
+    "set_id": "3e5e9975-6f36-42e4-ab46-0e75dda83592",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "83a84897-ccca-42a1-ab1a-bbf1d43a982b",
+    "effective_time": "20261124"
+   }
+  ],
+  "SALMETEROL": [],
+  "EDOXABAN": [
+   {
+    "set_id": "e77d3400-56ad-11e3-949a-0800200c9a66",
+    "effective_time": "20250710"
+   }
+  ],
+  "MIFEPRISTONE": [
+   {
+    "set_id": "b63fad9b-7f12-4400-9019-b0586054e534",
+    "effective_time": "20260606"
+   },
+   {
+    "set_id": "839d7a7d-de19-42bd-8810-132b3c2a5daf",
+    "effective_time": "20251112"
+   },
+   {
+    "set_id": "63c068cd-9370-460f-829b-70e8c7ebe91e",
+    "effective_time": "20250925"
+   },
+   {
+    "set_id": "542f3fae-8bc8-4f00-9228-e4b66c9ad6a9",
+    "effective_time": "20250925"
+   },
+   {
+    "set_id": "5e09acc0-fd26-4722-b8b3-46e560390d47",
+    "effective_time": "20220201"
+   }
+  ],
+  "FROVATRIPTAN": [
+   {
+    "set_id": "92c91060-c06e-4a8a-b586-a3fb25c33433",
+    "effective_time": "20261117"
+   },
+   {
+    "set_id": "d303af88-e0c1-4fb2-ba8e-83b7e6d163cd",
+    "effective_time": "20260627"
+   },
+   {
+    "set_id": "03a58215-dba7-4f63-8b98-d74d054a574a",
+    "effective_time": "20260128"
+   },
+   {
+    "set_id": "94b996dc-ddc4-41ce-9a9f-3d91cb187473",
+    "effective_time": "20190930"
+   }
+  ],
+  "SUMATRIPTAN": [
+   {
+    "set_id": "3eb49807-fa9d-4a0d-9a3c-76de5b23b01b",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "f235152e-dd8d-4679-9d9f-404fe5ff4fba",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "1bf70380-8272-4c0d-8841-d39ef2772351",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "d9f682f0-d50a-4fe6-ab1b-e5a7ec27b3a5",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "7a5f3bb3-147c-49b4-bd62-fdb4af775f8a",
+    "effective_time": "20261009"
+   }
+  ],
+  "ZIDOVUDINE": [
+   {
+    "set_id": "e7c8ddef-005d-4f1c-8c1a-ea84044ab4d4",
+    "effective_time": "20261008"
+   },
+   {
+    "set_id": "9907acb2-e4a0-46f9-93c0-a8d7b7ce98cf",
+    "effective_time": "20261008"
+   },
+   {
+    "set_id": "51abd2ce-6be1-412d-b806-5f24935ac5e3",
+    "effective_time": "20260923"
+   },
+   {
+    "set_id": "437f55b2-f6d9-0065-e063-6294a90ab929",
+    "effective_time": "20260119"
+   },
+   {
+    "set_id": "6df09f15-b102-431c-adde-d7aeef6f5d84",
+    "effective_time": "20241113"
+   }
+  ],
+  "QUINIDINE": [
+   {
+    "set_id": "b0d6341b-d880-4f0b-8844-bc788c03004a",
+    "effective_time": "20231108"
+   }
+  ],
+  "METOPROLOL": [
+   {
+    "set_id": "afa6c1f5-0c8e-496f-930a-1ade1f69646b",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "2f7730bb-74ac-488b-965a-7dcdaac9d6e4",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "2ef668c8-7279-4f61-b6af-9c4ccb3b90d0",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "ef628c06-756b-4f17-9960-439eaf715444",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "52496331-174e-4ae3-9763-6b9a4072befd",
+    "effective_time": "20261222"
+   }
+  ],
+  "PREDNISOLONE": [
+   {
+    "set_id": "7262fc84-3db2-4475-8ae4-6bec4477cb81",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "95208441-1700-5d3f-e053-2a95a90a7da2",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "9318c0a1-6871-45b2-86b1-953ac88a915f",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "96de9cad-2fb7-4947-87ae-4db57563a83a",
+    "effective_time": "20260904"
+   },
+   {
+    "set_id": "4f83514d-5342-4748-a0d3-b0306ca303c8",
+    "effective_time": "20260902"
+   }
+  ],
+  "DARUNAVIR": [
+   {
+    "set_id": "632293b0-d220-444e-8a5b-2ee8c225b66d",
+    "effective_time": "20260915"
+   },
+   {
+    "set_id": "e80e44f8-1987-4b78-a63d-a4e4d5122ddb",
+    "effective_time": "20260311"
+   },
+   {
+    "set_id": "bf99d8b8-c4e0-4cb4-924e-8cdcfd8d1aa1",
+    "effective_time": "20250605"
+   },
+   {
+    "set_id": "49606d5e-f45f-45eb-9ab8-15aa6a233875",
+    "effective_time": "20250319"
+   },
+   {
+    "set_id": "6a029063-b14c-4eee-9958-0d9eecb27726",
+    "effective_time": "20240429"
+   }
+  ],
+  "HYOSCYAMINE": [
+   {
+    "set_id": "56910c34-cf78-4dcd-a594-6efec255e695",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "cd79f902-2a7b-4f3f-ac17-beaa254adfbc",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "84be0ac5-f56f-4a06-a923-ca25252c5fef",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "9429898d-301f-4ebc-8b1d-60595f76f1e3",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "fc7566e6-c043-fcd4-e053-6294a90a77e5",
+    "effective_time": "20261111"
+   }
+  ],
+  "SORAFENIB": [
+   {
+    "set_id": "68aa4b7f-3f13-4e73-b572-aa6c11a8429c",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "06f442d6-071e-4081-b7f7-40f3b803ab3f",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "faa9d847-2cd5-6538-e053-6394a90aa92b",
+    "effective_time": "20260728"
+   },
+   {
+    "set_id": "b7919013-1511-44f0-a759-3fa78a9fa178",
+    "effective_time": "20260318"
+   },
+   {
+    "set_id": "b5305e23-7bc6-44d8-b177-930c47d1653a",
+    "effective_time": "20260211"
+   }
+  ],
+  "PHENYL SALICYLATE": [],
+  "ESTRADIOL": [
+   {
+    "set_id": "0c8a07a4-5762-eaf4-e063-6394a90a54ff",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "72fbd5a8-9c34-4790-84ed-79f5bd3ae0f0",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "bf185599-2138-4083-9c52-2b95dce09ae0",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "6c5c47ab-28ee-11e1-bfc2-0800200c9a66",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "b80834aa-414f-4f50-805e-af3f71a46142",
+    "effective_time": "20261209"
+   }
+  ],
+  "SODIUM ACETATE": [],
+  "ARFORMOTEROL": [
+   {
+    "set_id": "6a498c49-042f-481f-bc5c-a2fc00dc5668",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "9572582e-8cc2-4d3d-b9dc-c2b8159d71d8",
+    "effective_time": "20261205"
+   },
+   {
+    "set_id": "f2feda53-54b9-4e40-8a01-9e7b45cb3d8c",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "dc1e77b8-de28-498f-8aa4-6ee0fbd4a2e1",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "bb1a6643-f280-4f02-a824-0428a2b82d3c",
+    "effective_time": "20260820"
+   }
+  ],
+  "PYRIDOXINE": [],
+  "(1R,2S)-PHENYLPROPANOLAMINE": [],
+  "METRONIDAZOLE": [
+   {
+    "set_id": "60689b96-cb58-925a-e053-2a91aa0a32a3",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "53918705-d2fe-4c6b-9501-a619a8ad3991",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "7a235c58-49af-48c2-86c9-d3a876148e6b",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "0b6f6fbd-0292-4c48-a4ae-c24b5f0c8f74",
+    "effective_time": "20261127"
+   },
+   {
+    "set_id": "c239f6e3-6fde-47a9-801e-9d5be2b83de3",
+    "effective_time": "20261124"
+   }
+  ],
+  "BUDESONIDE": [
+   {
+    "set_id": "263303c2-8e4f-7b6c-e063-6394a90aef9e",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "ae1105cd-69fc-4c15-937f-c535304341c2",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "10f2ae5b-a6fb-4804-9111-0cd067c2b1b2",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "e7aca8d1-159e-4aac-b92d-3a69a8edceec",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "3235e2a4-8e12-2d58-e063-6294a90a4936",
+    "effective_time": "20260716"
+   }
+  ],
+  "MODAFINIL": [
+   {
+    "set_id": "63604fef-0b80-40ce-8dbf-3384f1aee395",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "0391f182-1958-9fef-a944-53b229ce99e7",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "3b8d1c32-dac9-50e6-e063-6394a90aa5a5",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "3f733d7f-1213-4534-9433-0eb99a5abc2c",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "4a7ab52b-db31-4774-a06a-b11f2bb60662",
+    "effective_time": "20261117"
+   }
+  ],
+  "GUAIACOL": [],
+  "PROGUANIL": [],
+  "LEVONORGESTREL": [
+   {
+    "set_id": "9f44ff35-e052-49cd-a1c2-0bfd87d49309",
+    "effective_time": "20260304"
+   }
+  ],
+  "DICLOFENAC": [
+   {
+    "set_id": "81bfeada-6589-4528-bea5-059ab0fabb43",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "6d5243ae-4a1a-4583-9337-085520e1f14a",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "4f482f98-ef10-45d7-8e9f-9cf291d93092",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "31b56330-6870-48b7-a8c4-0639e0766b25",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "4ecb7bdc-4a5e-7444-e054-00144ff88e88",
+    "effective_time": "20261217"
+   }
+  ],
+  "SPIRONOLACTONE": [
+   {
+    "set_id": "b68235bb-0940-4810-bbf4-2a7a0881de68",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "0347c155-4164-46bb-a554-2d5b96489b6f",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "4239da9e-dd0c-9af0-e063-6394a90a3cbb",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "8f0291a9-c8a6-4298-a540-23abc01fae09",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "0fed2822-3a03-4b64-9857-c682fcd462bc",
+    "effective_time": "20261118"
+   }
+  ],
+  "ESTRONE": [],
+  "PHENOL": [],
+  "PRALIDOXIME": [
+   {
+    "set_id": "2741d8fd-51c2-46be-880b-99f2b20a6137",
+    "effective_time": "20260401"
+   }
+  ],
+  "SITAGLIPTIN": [
+   {
+    "set_id": "dffdbe34-f323-46f8-a8e4-3e25b292e0c2",
+    "effective_time": "20261126"
+   },
+   {
+    "set_id": "327a798d-fb6b-4045-b9df-24acb130efb8",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "b0f50576-96ae-4f39-9c95-3bee66faa583",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "9d558f96-24a5-4788-8933-38256c17384b",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "39253ddd-0245-43b1-ad28-d5923983afb4",
+    "effective_time": "20261124"
+   }
+  ],
+  "NITROGEN": [
+   {
+    "set_id": "86565775-ba7a-4e84-a9d9-72806a871b59",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "7fd42cc1-8e1e-43b3-981b-d0d6cf454f5a",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "f49fbee2-8a80-477a-969b-f891ee601dc3",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "e7dbcaac-b7b7-4c52-9aa4-dfb2465d17f3",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "c4c1b8a0-d957-44f8-a7d1-aefe9b251b66",
+    "effective_time": "20261204"
+   }
+  ],
+  "PENICILLAMINE": [
+   {
+    "set_id": "f658b20a-269f-4e78-a79b-a56a5ed8dc1b",
+    "effective_time": "20261008"
+   },
+   {
+    "set_id": "1320f46b-e243-4e93-b9c9-ad8eb7828de5",
+    "effective_time": "20260814"
+   },
+   {
+    "set_id": "72ee469c-f9ef-4bb4-922f-5d71276664a5",
+    "effective_time": "20260731"
+   },
+   {
+    "set_id": "01e79d8f-8c74-4f48-b761-9f225fabf93d",
+    "effective_time": "20260723"
+   },
+   {
+    "set_id": "80e736d3-2017-4d68-94b4-38255c3c59c6",
+    "effective_time": "20260126"
+   }
+  ],
+  "METFORMIN": [
+   {
+    "set_id": "e55ee270-5eb9-4848-8529-9af2a79669c0",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "0f251f2c-97f3-4048-84f2-81fea03685aa",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "5ba1c159-5e1d-68ab-e063-6294a90a9139",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "b857eccf-b9ff-45ba-8241-f47f5caada2a",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "6d6ee6f8-9650-ff4f-e053-2991aa0acf19",
+    "effective_time": "20261216"
+   }
+  ],
+  "FLUOXYMESTERONE": [],
+  "TRIAMCINOLONE": [],
+  "HYDROCODONE": [],
+  "DIDANOSINE": [],
+  "WARFARIN": [
+   {
+    "set_id": "694e258d-86bd-440c-870b-a7d27fb1c467",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "ba65ae56-ca3b-4895-9938-1dde2c3d34bf",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "3f1c3083-91d1-488c-ad07-b198fda21da6",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "bd6ea120-5d1c-4815-94f2-81e28dc6b7a9",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "ba8b4ead-d080-91e7-e053-2995a90a82fe",
+    "effective_time": "20261208"
+   }
+  ],
+  "FLUTICASONE PROPIONATE": [
+   {
+    "set_id": "534d78c5-4ba0-4ab1-e063-6294a90a8ff7",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "44fcea33-8cfa-3a5c-e063-6394a90aafb2",
+    "effective_time": "20261023"
+   },
+   {
+    "set_id": "db857d81-4b1e-42b8-972a-5bb8735d60f8",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "d781dd49-ed8d-4204-99ac-a3b632d7640a",
+    "effective_time": "20260924"
+   },
+   {
+    "set_id": "3c7e3ae6-a78f-4023-a2d4-543615ae25b0",
+    "effective_time": "20260923"
+   }
+  ],
+  "FELODIPINE": [
+   {
+    "set_id": "fddebfce-70ed-4ee1-8598-bbb8f1ca9263",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "0bef7cf2-012b-4804-ac93-0a8b333035db",
+    "effective_time": "20260811"
+   },
+   {
+    "set_id": "924b2633-74bd-469f-b831-77f09dfebbf7",
+    "effective_time": "20260623"
+   },
+   {
+    "set_id": "e83f5688-55fd-492c-b0d6-e1028d12d618",
+    "effective_time": "20260610"
+   },
+   {
+    "set_id": "60fb803e-ccf7-46f2-b506-e157ce440f87",
+    "effective_time": "20260209"
+   }
+  ],
+  "BETHANECHOL": [
+   {
+    "set_id": "80393410-dd51-4cac-b27c-50ece00cca37",
+    "effective_time": "20260910"
+   },
+   {
+    "set_id": "16523451-cd3d-4c10-be06-d59a6f12ac68",
+    "effective_time": "20260129"
+   },
+   {
+    "set_id": "11ba3d38-a61b-4b03-ba03-4ccf2e450d1f",
+    "effective_time": "20251027"
+   },
+   {
+    "set_id": "da12a817-9f34-4f26-a7dc-e0e8f9be91c3",
+    "effective_time": "20241202"
+   },
+   {
+    "set_id": "45285692-de51-413e-8a51-7fb792eccc81",
+    "effective_time": "20241023"
+   }
+  ],
+  "ATORVASTATIN": [
+   {
+    "set_id": "6600f22e-d303-4fe3-8212-accd6fb06e62",
+    "effective_time": "20261120"
+   }
+  ],
+  "AMLODIPINE": [
+   {
+    "set_id": "c6b1a481-670f-423a-9262-8b7fd8d595c7",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "b4cc6d7e-923b-e81c-e053-2995a90a0731",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "61bc49de-d4dd-8e71-e063-6394a90a801a",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "c1730a51-4383-4c61-a9a1-7e1326bd0abe",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "3e0fbf93-cc64-4fa5-b586-c2020614c884",
+    "effective_time": "20261119"
+   }
+  ],
+  "FLUOCINONIDE": [
+   {
+    "set_id": "f5f39a14-005a-4124-9c00-500598e28012",
+    "effective_time": "20261009"
+   },
+   {
+    "set_id": "9bad56f2-6070-44fc-a39d-bb00280057f0",
+    "effective_time": "20260601"
+   },
+   {
+    "set_id": "38a36184-22b4-4e97-83e1-fdd984ef6ccb",
+    "effective_time": "20260514"
+   },
+   {
+    "set_id": "20f8e9a2-a63d-4bee-bc14-b9f04087d87b",
+    "effective_time": "20260511"
+   },
+   {
+    "set_id": "80b72854-3fae-4cc7-bc41-2bdeb3e2cbe1",
+    "effective_time": "20260417"
+   }
+  ],
+  "ELETRIPTAN": [
+   {
+    "set_id": "49686c51-bbd9-45f0-92b1-8ffa81612e35",
+    "effective_time": "20260519"
+   },
+   {
+    "set_id": "7924b4fa-3e3d-4777-a59f-9320c6118196",
+    "effective_time": "20260204"
+   },
+   {
+    "set_id": "6d412c0d-c8bd-498d-b57c-6626fb33147a",
+    "effective_time": "20250830"
+   },
+   {
+    "set_id": "f6dc0893-b845-4f96-e053-6294a90a856f",
+    "effective_time": "20250122"
+   },
+   {
+    "set_id": "077134d1-427d-6235-e063-6394a90abcf6",
+    "effective_time": "20250122"
+   }
+  ],
+  "ESTRADIOL VALERATE": [
+   {
+    "set_id": "2e5c7559-7420-168d-6272-92bb4d20035d",
+    "effective_time": "20260706"
+   },
+   {
+    "set_id": "e8f94df9-0692-4462-a7f0-fe019a0a3f07",
+    "effective_time": "20260513"
+   },
+   {
+    "set_id": "66f40ab0-4432-4e85-b709-a0bc076868c6",
+    "effective_time": "20251110"
+   },
+   {
+    "set_id": "2984bce2-89bf-4768-a1ca-ccf03b1197be",
+    "effective_time": "20241025"
+   }
+  ],
+  "FLUNISOLIDE": [
+   {
+    "set_id": "f39cae46-c68f-47ef-82f3-4fd3dd46c74c",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "50d87523-e1fb-4342-825f-9dba972c6a25",
+    "effective_time": "20250502"
+   },
+   {
+    "set_id": "7c72c954-3758-40c3-9977-d03b25d71e0a",
+    "effective_time": "20250116"
+   }
+  ],
+  "IRBESARTAN": [
+   {
+    "set_id": "bc07bbf5-b1c6-4854-b6af-e06520c20728",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "44b72da1-4434-461f-8e3c-264ad46f85df",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "ed789dc1-0b39-4efc-990d-7b6b43a8b3ba",
+    "effective_time": "20260925"
+   },
+   {
+    "set_id": "7885b2a8-be4e-48ab-8113-4e6ab791eb98",
+    "effective_time": "20260824"
+   },
+   {
+    "set_id": "e8635a1c-ae06-4e23-99f7-e704f91d6f43",
+    "effective_time": "20260806"
+   }
+  ],
+  "VARDENAFIL": [
+   {
+    "set_id": "57a0c163-a5e8-4c6e-a4ea-114cb2668407",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "6d2859a7-6def-455f-856b-9db86b1fd355",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "083a3282-254f-4042-b0eb-70f76a279f10",
+    "effective_time": "20260827"
+   },
+   {
+    "set_id": "8791997d-3b86-45af-988f-808e259da506",
+    "effective_time": "20260826"
+   },
+   {
+    "set_id": "666a622b-2464-4c55-8c90-0f1cc85bc1e9",
+    "effective_time": "20260826"
+   }
+  ],
+  "SODIUM FLUORIDE": [
+   {
+    "set_id": "e2061541-bf1c-4ee3-afde-36894394dbea",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "35dcc144-130d-4ec7-a266-c084008ac70c",
+    "effective_time": "20261217"
+   }
+  ],
+  "ETONOGESTREL": [
+   {
+    "set_id": "487f8a62-e142-457c-97cc-2e398fde7594",
+    "effective_time": "20260528"
+   }
+  ],
+  "DESOGESTREL": [],
+  "HYDROXYCHLOROQUINE": [
+   {
+    "set_id": "a2d7be5a-98ee-4292-8715-46573dbe1c5b",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "96f613f3-bc73-45e9-8327-cabb54a40c0f",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "5ca218af-b3f4-512a-e063-6394a90a3ec6",
+    "effective_time": "20260929"
+   },
+   {
+    "set_id": "ebe00e35-ed3d-40f4-9a93-a37b0da01ddb",
+    "effective_time": "20260727"
+   },
+   {
+    "set_id": "da435181-0c5a-4188-8d59-51234116b005",
+    "effective_time": "20260629"
+   }
+  ],
+  "ERGOCALCIFEROL": [
+   {
+    "set_id": "3fe92511-0b4a-43f4-9c89-c8599469c1e2",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "5f4ef344-7880-3375-e053-2a91aa0a47b8",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "e58cfb46-f8a7-4327-bbe8-da4d4be2bd1d",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "26aba724-8990-def9-e063-6394a90a991d",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "ba2076ef-1650-45e1-b092-a4c449dd6210",
+    "effective_time": "20261102"
+   }
+  ],
+  "TENOFOVIR DISOPROXIL": [
+   {
+    "set_id": "33fd6418-fbdc-42ca-a50d-ce2a476a5418",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "da78a5d3-f5c6-47fe-b593-3252704c225d",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "890ee914-cfed-4c52-b041-0723d0948484",
+    "effective_time": "20261103"
+   },
+   {
+    "set_id": "08a30772-02fc-4f63-e063-6394a90afd43",
+    "effective_time": "20261030"
+   },
+   {
+    "set_id": "a75c6be8-3719-4bb3-8a9e-06e5254d2a82",
+    "effective_time": "20260923"
+   }
+  ],
+  "NAPROXEN": [
+   {
+    "set_id": "88a548d1-97c0-46d0-825a-75ef689d6470",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "727913f6-9542-4a2d-9318-4b7ff521bffd",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "6c5bb008-e66f-4ef0-bf84-aca7eb5983e9",
+    "effective_time": "20261203"
+   }
+  ],
+  "AZATHIOPRINE": [
+   {
+    "set_id": "8429e025-b79d-dae7-e053-2a91aa0a7fe5",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "ceab8e8b-d022-4d0c-a552-cc5782446248",
+    "effective_time": "20260921"
+   },
+   {
+    "set_id": "59f3219f-898f-4d05-a430-c2b3f5255af1",
+    "effective_time": "20260610"
+   },
+   {
+    "set_id": "5116b22b-1460-5535-e063-6394a90acbe5",
+    "effective_time": "20260505"
+   },
+   {
+    "set_id": "f251f372-c881-483e-8035-c6a8a6bfb4e8",
+    "effective_time": "20260413"
+   }
+  ],
+  "LIOTHYRONINE": [
+   {
+    "set_id": "76fa4eb6-fefa-4e97-9543-f81e465743e6",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "a8b39730-de19-497d-bde8-6594aa528403",
+    "effective_time": "20261102"
+   },
+   {
+    "set_id": "115a84c2-0126-4dd7-816e-1873875f1e49",
+    "effective_time": "20260604"
+   },
+   {
+    "set_id": "57744c7c-af44-4bc4-a5a8-79f05710f469",
+    "effective_time": "20260522"
+   },
+   {
+    "set_id": "51452b31-ff68-4e0c-b982-c15502ebf1d3",
+    "effective_time": "20260518"
+   }
+  ],
+  "PHYTONADIONE": [
+   {
+    "set_id": "3d571642-3d3a-41ae-855e-304ae4fff459",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "1cf90be3-a744-4db5-999d-a84c67372304",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "0d971993-466c-46dd-bdd6-2e300173621e",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "4eca41d2-467a-4d62-a206-36dee802d0b6",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "226c0a5c-3e04-65a9-01ac-e67aad9a430a",
+    "effective_time": "20260930"
+   }
+  ],
+  "METHYCLOTHIAZIDE": [],
+  "PHENYTOIN": [
+   {
+    "set_id": "6922f32f-8bed-4c09-8103-27987bcbd104",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "5362ea50-38a4-48b4-a85b-d634c3d8b91a",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "bf5f32e4-a721-43e5-9ac9-13ee267ceaa9",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "db8c69b0-4697-433e-98c7-b0b2d2c52a83",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "618272bb-eda8-8f65-e063-6394a90a9beb",
+    "effective_time": "20261130"
+   }
+  ],
+  "CYCLOSPORINE": [
+   {
+    "set_id": "7bb2078d-17c2-4e6a-9f61-26c7ecbce945",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "1952d4c7-a40e-4924-b669-c41400774cb9",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "c795cd2f-89da-78e3-e053-2a95a90a9422",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "aaf79e72-26bf-4152-9cd1-10d8c30fa4fe",
+    "effective_time": "20260918"
+   },
+   {
+    "set_id": "5baaf78c-90f6-abcf-52c8-814490f3cf9f",
+    "effective_time": "20260910"
+   }
+  ],
+  "PHENACETIN": [],
+  "HOMATROPINE": [],
+  "IPRATROPIUM": [
+   {
+    "set_id": "ec4c8c83-0335-544c-271e-4f27c06105ac",
+    "effective_time": "20260911"
+   },
+   {
+    "set_id": "ac641027-929e-694d-80cd-bf770dc51aa6",
+    "effective_time": "20260911"
+   },
+   {
+    "set_id": "6b730dd7-4d93-403a-bfd2-fa0efa298b75",
+    "effective_time": "20260724"
+   },
+   {
+    "set_id": "3249aea8-a395-f09f-e063-6294a90a2d8b",
+    "effective_time": "20260716"
+   },
+   {
+    "set_id": "7e8fdd92-1e55-47e2-aa85-e48cfebbb8d7",
+    "effective_time": "20260714"
+   }
+  ],
+  "LEVOTHYROXINE": [
+   {
+    "set_id": "7ade3f9e-e3d2-401b-a6b7-aa4c9d1c9861",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "a0ffe111-3574-4481-a732-b68a7d58ef71",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "884f9fa1-58aa-4ff7-934f-106a0470e747",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "609352a9-740f-4874-997b-60b58d0c2b8a",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "412fc3f4-d9e0-49c5-b042-a6010aea7e5e",
+    "effective_time": "20261218"
+   }
+  ],
+  "ALISKIREN": [],
+  "RIBAVIRIN": [
+   {
+    "set_id": "eee304d0-c2ea-44f4-97d9-92a414d31b6c",
+    "effective_time": "20240206"
+   },
+   {
+    "set_id": "35f99f76-f2ef-4a81-91ff-285419664be3",
+    "effective_time": "20240206"
+   },
+   {
+    "set_id": "d74aa4f3-0b7d-480d-b5bf-41ddf808b260",
+    "effective_time": "20190501"
+   }
+  ],
+  "TOREMIFENE": [
+   {
+    "set_id": "e897546b-4136-4cb5-a262-d94cf3fa3298",
+    "effective_time": "20250919"
+   },
+   {
+    "set_id": "dbde10d5-c689-428f-841d-b34aa5addf2d",
+    "effective_time": "20250716"
+   },
+   {
+    "set_id": "2cab8dd1-3a10-48e6-86ce-0e5275ed49e5",
+    "effective_time": "20241113"
+   }
+  ],
+  "LEUCOVORIN": [
+   {
+    "set_id": "d122b875-435e-4e00-b945-7a0546df95c2",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "4457d4e3-5942-1a73-e063-6394a90abb24",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "273407f5-0be2-435a-b7a8-f21be8ffbb3c",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "10431e74-3aa0-42b2-9df3-5de81c0011cd",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "82c445f5-4cb7-4457-af19-3b5b8a121b4f",
+    "effective_time": "20261015"
+   }
+  ],
+  "BENDROFLUMETHIAZIDE": [],
+  "PERAZINE": [],
+  "ISOMETHEPTENE": [],
+  "QUININE": [
+   {
+    "set_id": "b2f73c64-b92c-49bf-ad39-e32ac83e4d3d",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "1f32f05c-a215-40be-b951-e41a7b54a8a0",
+    "effective_time": "20251031"
+   },
+   {
+    "set_id": "e782283e-2608-4fd6-a8b2-6c30b9d5d3b0",
+    "effective_time": "20250415"
+   },
+   {
+    "set_id": "f567d5c7-ea5d-49a7-a035-b47208135f73",
+    "effective_time": "20241209"
+   }
+  ],
+  "ETHOHEPTAZINE": [],
+  "DIHYDROERGOTAMINE": [
+   {
+    "set_id": "4cb78f66-6ccf-4ac7-8599-e199f6995f05",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "b81397b0-910d-4eb4-8fee-a9a3c9d94d63",
+    "effective_time": "20260903"
+   },
+   {
+    "set_id": "0982a44a-dc0c-75c0-e063-6394a90a6d6c",
+    "effective_time": "20260622"
+   },
+   {
+    "set_id": "b464a64d-b150-4f6b-b3df-e486a41294d7",
+    "effective_time": "20260526"
+   },
+   {
+    "set_id": "c8ffdc19-a90d-453c-b094-2347e116b405",
+    "effective_time": "20260324"
+   }
+  ],
+  "CLARITHROMYCIN": [
+   {
+    "set_id": "dea5bd78-7f93-4bc4-a2e4-1b021f5fe098",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "ba216276-b0bd-420a-9e0d-090bdfcc2460",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "1d328f5d-73c1-4df7-a3df-71d0e0221181",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "1cb8a78a-0f07-49e8-a23e-a77628006209",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "0be243c6-de02-45dd-8210-cab1bbc8dfa7",
+    "effective_time": "20261109"
+   }
+  ],
+  "LANDIOLOL": [
+   {
+    "set_id": "27e7f20f-78a4-f1a9-e063-6394a90ae465",
+    "effective_time": "20261105"
+   }
+  ],
+  "TOBRAMYCIN": [
+   {
+    "set_id": "9d8b7b6c-3072-48e9-87c8-51160b9df9bc",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "c5a005b0-7b6f-4e30-df92-9a20b1ca66a1",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "b5b51665-c427-42b9-bd6e-6e3c06f650e1",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "5b66bba3-cf97-4a9c-b618-ba5f277f20f6",
+    "effective_time": "20261026"
+   },
+   {
+    "set_id": "634efd82-1a35-40cf-9893-50c27d661083",
+    "effective_time": "20261019"
+   }
+  ],
+  "DIGOXIN": [
+   {
+    "set_id": "5500ee2a-077d-486c-b56d-36e0c5e5c31d",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "dba3b3f7-3ff2-4996-8653-b0e54a398bf9",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "6d3b7200-37df-4879-ab38-85eccb8e9a71",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "51925501-ab5b-4e12-a67e-ec2b4b592e83",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "2620c791-109a-428b-ae10-0803d3be113a",
+    "effective_time": "20261119"
+   }
+  ],
+  "DYPHYLLINE": [],
+  "ORLISTAT": [
+   {
+    "set_id": "f81dfaeb-46d5-47ce-9ef6-19259f5ac61c",
+    "effective_time": "20260930"
+   },
+   {
+    "set_id": "6240792b-9224-2d10-e053-2a91aa0a2c3e",
+    "effective_time": "20260930"
+   }
+  ],
+  "FOSFOMYCIN": [
+   {
+    "set_id": "855574f2-39f8-43bc-a3d2-79dbb578cb94",
+    "effective_time": "20251104"
+   }
+  ],
+  "TERBUTALINE": [
+   {
+    "set_id": "d810a15b-3e10-4f6c-a36e-8ddecbaba9c3",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "859267c6-3d14-4123-9b9d-4fc248f09726",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "3a4e5046-293c-4616-8679-6da65f31626b",
+    "effective_time": "20250827"
+   },
+   {
+    "set_id": "382dcebb-6e41-4335-818d-b5822e3fb884",
+    "effective_time": "20250729"
+   },
+   {
+    "set_id": "9f4b177e-4d7d-4255-afeb-522c7d4594c6",
+    "effective_time": "20250716"
+   }
+  ],
+  "CLOPIDOGREL": [],
+  "CAPECITABINE": [
+   {
+    "set_id": "e702d84d-7162-4751-bf37-d724cc7e45a5",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "56441153-a1e5-4fdc-96d6-f21baa6b5fbe",
+    "effective_time": "20260708"
+   },
+   {
+    "set_id": "06a88b03-6c06-4dae-b3bc-1e8dd81c9067",
+    "effective_time": "20260617"
+   },
+   {
+    "set_id": "643a31d6-0e30-4602-a9b4-355fe944bfea",
+    "effective_time": "20260512"
+   },
+   {
+    "set_id": "3e7d6317-1439-4976-ae00-6f62619ec3dd",
+    "effective_time": "20260512"
+   }
+  ],
+  "LOFEXIDINE": [
+   {
+    "set_id": "2dcc8288-adbe-45c3-b7bd-4d274001332d",
+    "effective_time": "20261022"
+   },
+   {
+    "set_id": "77367dfa-434f-4d61-95fe-f0f1628457d1",
+    "effective_time": "20260814"
+   },
+   {
+    "set_id": "0a848cc2-4dda-40d9-8b01-d789fe8981ed",
+    "effective_time": "20260722"
+   },
+   {
+    "set_id": "b748f308-ba71-4fd9-84ec-ec7e0f210885",
+    "effective_time": "20260715"
+   },
+   {
+    "set_id": "ce4488e2-842c-45ba-aca7-075a900e2a1c",
+    "effective_time": "20260521"
+   }
+  ],
+  "RUXOLITINIB": [
+   {
+    "set_id": "24da5509-6631-4795-9d42-273faecd08e7",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "f1c82580-87ae-11e0-bc84-0002a5d5c51b",
+    "effective_time": "20261217"
+   }
+  ],
+  "HELIUM": [
+   {
+    "set_id": "153317bb-7f55-0964-e063-6394a90a2922",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "cb33fc07-e122-4f66-aa43-b659ee150150",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "5e036b6f-95cf-4c9b-883a-12675015d475",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "8bb1e27a-6855-a7c1-e053-2995a90a261e",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "554faa48-7fc2-4d1a-b223-82cf107b144f",
+    "effective_time": "20261123"
+   }
+  ],
+  "ACYCLOVIR": [
+   {
+    "set_id": "8fdabab2-bc93-48ab-9c13-d22ec90fdcfc",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "c0e41bf9-e141-404e-9952-aeeb705958b4",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "8cd22728-34b4-4e55-8339-580138fe46d8",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "83e82707-85b6-2fea-e053-2991aa0a99ef",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "331fe0bd-6bb2-4337-8faa-d0c82ff54dc7",
+    "effective_time": "20261030"
+   }
+  ],
+  "DRONEDARONE": [
+   {
+    "set_id": "3bd4006a-8bad-4909-ac6d-b6d84390155c",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "7fa41601-7fb5-4155-8e50-2ae903f0d2d6",
+    "effective_time": "20250529"
+   }
+  ],
+  "CEFEPIME": [
+   {
+    "set_id": "de477f37-40f6-4295-ae72-a2ee36a8922e",
+    "effective_time": "20260803"
+   },
+   {
+    "set_id": "be5f8ca6-7232-423a-a2d5-cccb7abe7921",
+    "effective_time": "20260625"
+   },
+   {
+    "set_id": "c654ef2e-1067-4026-8931-6a0dc2a17ad1",
+    "effective_time": "20260623"
+   },
+   {
+    "set_id": "5fd857e5-591f-44ca-80cf-fd903660b03c",
+    "effective_time": "20260623"
+   },
+   {
+    "set_id": "57517a0e-ec1b-4605-a7cc-7e3801158ec9",
+    "effective_time": "20260407"
+   }
+  ],
+  "MILRINONE": [
+   {
+    "set_id": "07dddead-22ed-004c-e063-6294a90a76fc",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "a2822b12-0560-49d6-ace5-2377c04425e8",
+    "effective_time": "20260625"
+   },
+   {
+    "set_id": "0fdaee3c-2144-4ca7-9868-54d251f468c0",
+    "effective_time": "20260613"
+   },
+   {
+    "set_id": "4c2f052b-7ba2-4122-a50b-37ef2a834d61",
+    "effective_time": "20260518"
+   },
+   {
+    "set_id": "27a19fc1-5e18-44e1-957d-d90f18dedc54",
+    "effective_time": "20260325"
+   }
+  ],
+  "THEOPHYLLINE": [
+   {
+    "set_id": "32b9780f-c46f-4e0f-9641-2cab60600e6e",
+    "effective_time": "20241119"
+   },
+   {
+    "set_id": "ac490ebf-24e1-47c4-a932-ad4dcafe7aad",
+    "effective_time": "20241007"
+   }
+  ],
+  "SODIUM MONOFLUOROPHOSPHATE": [],
+  "LOSARTAN": [
+   {
+    "set_id": "68ed9727-987e-4bb6-98b4-b98150bb6404",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "3585fdcc-d22a-b0a6-e063-6294a90a9b0c",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "3585b1d3-ccb7-747e-e063-6294a90a4b77",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "35856cd6-3fc7-2c03-e063-6294a90a2f69",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "372ba4ad-26ca-4675-8475-4b664fbecba9",
+    "effective_time": "20261124"
+   }
+  ],
+  "SILDENAFIL": [
+   {
+    "set_id": "5846bff2-6a93-46a7-a547-04459c590814",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "1bc081f2-399d-43fa-9e0f-9f8df0118e99",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "a17a970e-25a2-4807-9644-74e6d2bd2383",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "dc998a9c-0770-111b-e053-2a95a90a88a4",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "428bbcff-0faf-499c-81b2-6ac76c0687c0",
+    "effective_time": "20261214"
+   }
+  ],
+  "ASCORBIC ACID": [
+   {
+    "set_id": "388aad52-fc01-4784-9791-1dbc80c69306",
+    "effective_time": "20261117"
+   }
+  ],
+  "RIVAROXABAN": [
+   {
+    "set_id": "d0e105f6-28f3-45ee-83bd-7d458835242b",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "e98f6d83-5172-97a1-ee41-5d7d1d8ba2fd",
+    "effective_time": "20261021"
+   },
+   {
+    "set_id": "10db92f9-2300-4a80-836b-673e1ae91610",
+    "effective_time": "20260910"
+   },
+   {
+    "set_id": "481b7802-5093-43e7-bbd9-1532197eb6e6",
+    "effective_time": "20260904"
+   },
+   {
+    "set_id": "e8e4275c-6cbe-4976-8cae-f62baf954d27",
+    "effective_time": "20260812"
+   }
+  ],
+  "AZILSARTAN MEDOXOMIL": [],
+  "BRINCIDOFOVIR": [
+   {
+    "set_id": "0784838e-00bd-4b14-9b7e-653b7fbb7eea",
+    "effective_time": "20250723"
+   },
+   {
+    "set_id": "209aa94b-c613-4880-ad89-41be83d12c0a",
+    "effective_time": "20250701"
+   }
+  ],
+  "MAGNESIUM TRISILICATE": [],
+  "LITHIUM CITRATE": [
+   {
+    "set_id": "be1346df-4a39-45e8-874b-e2a496847fd5",
+    "effective_time": "20261023"
+   },
+   {
+    "set_id": "ff9baf45-830f-4a8a-8986-5caeaa1b38cf",
+    "effective_time": "20260911"
+   },
+   {
+    "set_id": "59d0e8e3-bc0b-0cc1-e063-6394a90a0a6d",
+    "effective_time": "20260824"
+   }
+  ],
+  "CABOZANTINIB": [],
+  "CALCIUM GLUCONATE": [
+   {
+    "set_id": "3cbf6bf7-2415-4435-b3df-41855514a05d",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "d6db3a1c-ed02-48fc-9134-ea1d58acf42e",
+    "effective_time": "20260908"
+   },
+   {
+    "set_id": "0deed071-d89d-420e-b4b4-797dce0ad8f0",
+    "effective_time": "20260731"
+   },
+   {
+    "set_id": "e6d531ec-fcdc-49f6-b0c4-878d3952827f",
+    "effective_time": "20260630"
+   },
+   {
+    "set_id": "787603c6-3f50-473a-8e3b-71dcf6d86964",
+    "effective_time": "20260623"
+   }
+  ],
+  "DIMETHYL FUMARATE": [
+   {
+    "set_id": "b8e5184d-5d1d-0a89-e053-2995a90a2d6d",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "b856ac70-71cd-477b-95b1-0a6132c260e8",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "48f56f42-2247-41a9-a1e9-07c3af50e549",
+    "effective_time": "20261028"
+   },
+   {
+    "set_id": "5361d5c6-c3eb-88e6-e063-6294a90ac08c",
+    "effective_time": "20260603"
+   },
+   {
+    "set_id": "c2b19329-5c1d-4879-85a9-36ffec3ff5cb",
+    "effective_time": "20260113"
+   }
+  ],
+  "EMPAGLIFLOZIN": [
+   {
+    "set_id": "5777b8a8-ada6-4950-8548-43a1de11f075",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "942a82a4-cbbd-4e44-9965-8d03f767912b",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "faf3dd6a-9cd0-39c2-0d2e-232cb3f67565",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "59ed43d9-b4e0-72a2-e063-6394a90a327d",
+    "effective_time": "20260826"
+   },
+   {
+    "set_id": "334f1b3d-5670-6685-e063-6294a90a7e47",
+    "effective_time": "20260617"
+   }
+  ],
+  "TROLNITRATE": [],
+  "EPHEDRINE": [
+   {
+    "set_id": "7b29542f-3a32-4113-bb1c-1fbd280046e2",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "5fdf6df2-599c-537f-e063-6294a90a7558",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "9851cc1c-f267-4e18-b1ad-923fe9cded84",
+    "effective_time": "20260911"
+   },
+   {
+    "set_id": "d89dd8d5-7698-61db-e053-2a95a90a764b",
+    "effective_time": "20260810"
+   },
+   {
+    "set_id": "57b49792-7ea1-c5cc-e063-6394a90a5b2b",
+    "effective_time": "20260728"
+   }
+  ],
+  "MAPROTILINE": [],
+  "CHLORCYCLIZINE": [],
+  "MAGNESIUM CHLORIDE ANHYDROUS": [],
+  "PEMETREXED": [
+   {
+    "set_id": "9483f06f-d725-0928-32a7-63aa12426740",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "caef07ce-066b-4c48-98dc-974b05ebbbe0",
+    "effective_time": "20260831"
+   },
+   {
+    "set_id": "2308f4e8-21c8-49c1-a5b8-deb8610bac6a",
+    "effective_time": "20260220"
+   },
+   {
+    "set_id": "7ac04ab7-7f8c-46ce-ab56-a7a08cd02ab3",
+    "effective_time": "20251216"
+   },
+   {
+    "set_id": "9582c46c-d8b0-44b7-a2ee-9c86f5e9b7b1",
+    "effective_time": "20251008"
+   }
+  ],
+  "PRETOMANID": [
+   {
+    "set_id": "f1906fc9-cb3c-4e13-8a4a-da76100c1bf3",
+    "effective_time": "20241115"
+   }
+  ],
+  "DILTIAZEM": [
+   {
+    "set_id": "62c5c567-283c-df39-e063-6394a90a6aa3",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "3a620125-898a-47ba-9000-4295c3a3ad72",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "850566b1-0c8e-42bc-85fa-c8ee710f34ba",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "976d9dd0-4f11-4439-b84e-0c0f0e018d8b",
+    "effective_time": "20261021"
+   },
+   {
+    "set_id": "de304c9f-000b-4ac1-b812-a0f3a3e3df1a",
+    "effective_time": "20261020"
+   }
+  ],
+  "APIXABAN": [
+   {
+    "set_id": "7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "a454cd24-0c6d-46e8-b1e4-197388606175",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "41a133ef-e461-48ad-8221-b735bdd0ec25",
+    "effective_time": "20260924"
+   },
+   {
+    "set_id": "e9481622-7cc6-418a-acb6-c5450daae9b0",
+    "effective_time": "20260817"
+   },
+   {
+    "set_id": "1523ab32-2c2c-6501-e063-6394a90aa0b3",
+    "effective_time": "20250203"
+   }
+  ],
+  "ATENOLOL": [
+   {
+    "set_id": "cca517a3-e433-41b9-b9e5-c023b3547393",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "0f744371-94fa-419d-bfed-b22301dde8b8",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "8501f6c1-8157-4189-e053-2a91aa0ac4ef",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "2ae158bb-aa03-4b44-916b-1fcfc84b4fd0",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "62b3d7c9-0dc7-71cc-e063-6294a90ad398",
+    "effective_time": "20261211"
+   }
+  ],
+  "VANCOMYCIN": [
+   {
+    "set_id": "7125a7f5-88dd-4cc2-8e8b-25fad1fc366f",
+    "effective_time": "20261122"
+   },
+   {
+    "set_id": "fb999465-0e30-49b9-8452-aa94e1a140d3",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "1bda7fa4-fdee-410a-a216-02cfbf91632f",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "b79d9671-02dd-40e2-97fb-a6c7be85cda1",
+    "effective_time": "20261008"
+   },
+   {
+    "set_id": "06dcfd36-942f-4752-86ad-4c5a6fc3e48f",
+    "effective_time": "20261006"
+   }
+  ],
+  "PROPRANOLOL": [
+   {
+    "set_id": "360de855-b8be-409f-9ca6-d0a0368af174",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "9852f558-2b40-4640-813e-9b69ca0dcec1",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "d655fb2d-0cfd-4aad-8770-5decdcee10b2",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "b27ade81-8b41-4394-aec1-d23370bfa3b7",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "89331052-2648-46c6-8d4c-7934ab1ee683",
+    "effective_time": "20261208"
+   }
+  ],
+  "NEOSTIGMINE": [],
+  "BENZOCAINE": [],
+  "LEUCINE": [],
+  "FOSINOPRIL": [
+   {
+    "set_id": "aee04f17-8ee9-42f5-861f-b6ba17220ca4",
+    "effective_time": "20261012"
+   },
+   {
+    "set_id": "ff1323cc-7ad8-488d-94a7-a11555db78a7",
+    "effective_time": "20251010"
+   },
+   {
+    "set_id": "fc38f1bb-f175-4a81-8ed9-c8701efdea35",
+    "effective_time": "20231127"
+   },
+   {
+    "set_id": "3d521d4d-29f8-40d7-971b-0efb68dfbff2",
+    "effective_time": "20231127"
+   },
+   {
+    "set_id": "6562a532-b502-4515-88df-591d71293b56",
+    "effective_time": "20231019"
+   }
+  ],
+  "MAGNESIUM CHLORIDE": [],
+  "CHEMBL3188292": [],
+  "MOXIFLOXACIN": [
+   {
+    "set_id": "f9dff08a-edb2-86de-e053-6394a90a1043",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "cdc0b0eb-5f56-45c7-b9fd-364752a95ff1",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "815d71cf-02de-4190-9bd1-3fdc67ef0f06",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "5a6d3ff1-e853-a3d8-e063-6394a90a18f5",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "ab0c76cc-b4dd-49d1-b5c9-7af84b2ae5fa",
+    "effective_time": "20261031"
+   }
+  ],
+  "ENCORAFENIB": [
+   {
+    "set_id": "235dfc38-0f0b-4037-b501-7a9f4294740c",
+    "effective_time": "20260226"
+   }
+  ],
+  "CHEMBL3306201": [],
+  "METHOTREXATE": [
+   {
+    "set_id": "2609da8f-80dc-448e-8eba-35d11488ce7f",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "80bf0ef0-819d-478d-a846-cfa689a575bc",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "d0075461-0e7e-4967-9c9b-d6440e912c0e",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "8593f7fc-eabe-44ae-bb05-b3d7d408e4f7",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "757d6cef-6696-7a1c-8074-01258aaa8bdd",
+    "effective_time": "20261117"
+   }
+  ],
+  "ROMIDEPSIN": [
+   {
+    "set_id": "61894b77-f29c-4a81-ad85-bd3a698233a4",
+    "effective_time": "20250904"
+   }
+  ],
+  "ASENAPINE MALEATE": [
+   {
+    "set_id": "cf587c48-9cd2-4dc5-b0e9-21783c5633a6",
+    "effective_time": "20261026"
+   },
+   {
+    "set_id": "16e1cc9f-7699-49ea-b179-acb65e162304",
+    "effective_time": "20261022"
+   },
+   {
+    "set_id": "f5cd9abb-40e3-4cb5-a1b2-40cdba8a1c7e",
+    "effective_time": "20260717"
+   },
+   {
+    "set_id": "3512687b-d1c7-45c4-8822-3a2ad53575a5",
+    "effective_time": "20251125"
+   },
+   {
+    "set_id": "5429f134-839f-4ffc-9944-55f51238def8",
+    "effective_time": "20250131"
+   }
+  ],
+  "LEMBOREXANT": [],
+  "VADADUSTAT": [
+   {
+    "set_id": "ac9da724-5a62-4ab6-a89c-376a25f6195b",
+    "effective_time": "20260330"
+   }
+  ],
+  "PAROMOMYCIN": [
+   {
+    "set_id": "a725f022-ec3c-430d-8021-96c861b9893c",
+    "effective_time": "20251113"
+   }
+  ],
+  "ELAFIBRANOR": [
+   {
+    "set_id": "d78aa14f-6ec1-4b1d-a4ae-e48658137a25",
+    "effective_time": "20260811"
+   }
+  ],
+  "COCAINE": [
+   {
+    "set_id": "d724b5b4-6654-4bf5-9eed-e2c7943084ed",
+    "effective_time": "20260112"
+   },
+   {
+    "set_id": "0f897764-fe30-090a-e063-6294a90af106",
+    "effective_time": "20241106"
+   },
+   {
+    "set_id": "0fb0298f-9756-26e8-e063-6294a90ae8f2",
+    "effective_time": "20240125"
+   },
+   {
+    "set_id": "4e3b2f6b-1b57-40bc-872b-01c0a3c7986e",
+    "effective_time": "20230924"
+   }
+  ],
+  "TELBIVUDINE": [],
+  "FUSIDIC ACID": [],
+  "TIGECYCLINE": [
+   {
+    "set_id": "6e9a34af-8dee-4ba2-9157-2f5cb46958a9",
+    "effective_time": "20260217"
+   },
+   {
+    "set_id": "230484a8-408c-dcc1-d0c4-d9dd9a46831b",
+    "effective_time": "20260106"
+   },
+   {
+    "set_id": "fd826e47-1b77-4ffd-bb22-fda3379903b0",
+    "effective_time": "20251118"
+   },
+   {
+    "set_id": "2ccdb48e-c14a-4eeb-348c-4920ccfd7465",
+    "effective_time": "20251118"
+   },
+   {
+    "set_id": "4cbefeb0-7d63-4c49-9906-384acc53dd15",
+    "effective_time": "20250902"
+   }
+  ],
+  "METHSCOPOLAMINE": [
+   {
+    "set_id": "4ee28ed4-daff-462c-a38b-4fd8250ed9f4",
+    "effective_time": "20260630"
+   },
+   {
+    "set_id": "6b8ed187-d378-4c95-80e0-0d3558a7aa95",
+    "effective_time": "20260313"
+   },
+   {
+    "set_id": "8a14ade6-d428-4144-9037-46955f68820f",
+    "effective_time": "20260105"
+   },
+   {
+    "set_id": "26cd56db-4727-40d1-8f08-3ee899052c77",
+    "effective_time": "20260105"
+   },
+   {
+    "set_id": "5c74bfb0-c80a-4a86-acd1-1e3a1b20255d",
+    "effective_time": "20251210"
+   }
+  ],
+  "REVEFENACIN": [
+   {
+    "set_id": "6dfebf04-7c90-436a-9b16-750d3c1ee0a6",
+    "effective_time": "20220503"
+   }
+  ],
+  "ZINC GLUCONATE": [],
+  "ALUMINUM CHLORIDE": [],
+  "DEXAMETHASONE": [
+   {
+    "set_id": "b883860c-27ba-4bac-8ae3-4cf4d82d5071",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "05c77a4c-c508-babd-e063-6294a90a450a",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "fcc75691-974e-4a67-b9d7-64dde72b5595",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "7b997c26-e6a3-403c-93fb-b1290cf5dbad",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "4680d517-ed5a-4137-819c-122ee962a464",
+    "effective_time": "20261211"
+   }
+  ],
+  "TESTOSTERONE": [
+   {
+    "set_id": "7d655d6d-01da-488c-bd4e-c7fbe0ace38c",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "f4e8fc4e-d6ba-2783-e053-2a95a90a7ae7",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "f4e8d29b-8707-4d47-e053-2a95a90aecee",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "68b2375d-0365-4797-bc3d-63531c9f42fd",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "0d84e5a6-11e9-4940-8991-21c611c4c32f",
+    "effective_time": "20261001"
+   }
+  ],
+  "HYDROCORTISONE": [
+   {
+    "set_id": "fe42cde7-b3ac-2014-e053-6394a90a0f67",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "7c1d2c8c-26e2-432f-b983-505f259665a9",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "20508a94-01bc-4f1d-a42b-122a31402aaf",
+    "effective_time": "20261208"
+   }
+  ],
+  "TICAGRELOR": [
+   {
+    "set_id": "3225098b-3138-4aec-a866-de94c3006e8e",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "c4c1ca82-99bd-451a-ad77-7fe28c4ae3e8",
+    "effective_time": "20261103"
+   },
+   {
+    "set_id": "a50eb0b4-1bee-4781-8eba-75e324540d36",
+    "effective_time": "20260925"
+   },
+   {
+    "set_id": "2f73a4db-2c7f-4e42-a914-87aedc2780fb",
+    "effective_time": "20260924"
+   },
+   {
+    "set_id": "557351f1-47b7-216d-e063-6394a90afb51",
+    "effective_time": "20260901"
+   }
+  ],
+  "HYDROMORPHONE": [
+   {
+    "set_id": "59d88866-e1ba-9d97-e063-6394a90a7b27",
+    "effective_time": "20260825"
+   },
+   {
+    "set_id": "67e79859-4efc-4ea7-8211-cadf746bc864",
+    "effective_time": "20260730"
+   },
+   {
+    "set_id": "31d5a37a-0e90-4e88-be14-75c877be9de2",
+    "effective_time": "20260724"
+   },
+   {
+    "set_id": "e034eb96-03e0-46e1-8b92-5e1f94555e7b",
+    "effective_time": "20260715"
+   },
+   {
+    "set_id": "9eebd88a-5632-460f-b7b6-26c8a180540d",
+    "effective_time": "20260715"
+   }
+  ],
+  "POTASSIUM CITRATE": [
+   {
+    "set_id": "1373321f-533a-4ab4-8bcd-8bde15371a09",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "87f369cf-40e5-4f91-aa42-ae986fce6544",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "e61a4522-b91d-400a-952c-6f035e4610dd",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "b17d54ca-5885-48d3-96e9-b29ad14f8d76",
+    "effective_time": "20261214"
+   }
+  ],
+  "NADOFARAGENE FIRADENOVEC": [
+   {
+    "set_id": "5ca20ed4-da4f-463c-ac2a-ccd6ab3774fa",
+    "effective_time": "20261221"
+   }
+  ],
+  "DIETHYLSTILBESTROL": [],
+  "CLOMIPRAMINE": [
+   {
+    "set_id": "0bbee292-0fba-4606-9c8e-4723742682c0",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "eff91018-5a5e-4426-96ae-71ecd82273b7",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "b1809cb2-c6a8-451a-b692-506456c4efc3",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "fa0d4de8-c96e-429d-a65c-928afbf46863",
+    "effective_time": "20251226"
+   },
+   {
+    "set_id": "fa2eb38c-b155-0d53-e053-6294a90a1d29",
+    "effective_time": "20250602"
+   }
+  ],
+  "SULFASALAZINE": [
+   {
+    "set_id": "88441a9f-b4f9-455d-a355-46fb30699a7b",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "3254432e-87a4-4af0-afd1-d9e6f1b0efd4",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "48fbc535-a33a-45ee-85ff-9d1ec9b31d9c",
+    "effective_time": "20261030"
+   },
+   {
+    "set_id": "257cee60-b68f-4c2b-b57d-8e4d73d17e09",
+    "effective_time": "20261030"
+   },
+   {
+    "set_id": "ddbe69f3-bd55-45f3-a64f-f60226c744c4",
+    "effective_time": "20261027"
+   }
+  ],
+  "SALICYLIC ACID": [],
+  "PACLITAXEL": [
+   {
+    "set_id": "1e9d5093-fbfc-470a-8520-811c46a8870c",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "5e2eeb8b-5e16-2ed3-e063-6394a90ab58c",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "31e893aa-8d9e-4576-8614-eb2fe772bde4",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "e4be6cbf-72b9-4f7f-9b1b-459b2d35961a",
+    "effective_time": "20260909"
+   },
+   {
+    "set_id": "135502ff-002c-4a29-ba93-60855cf44f31",
+    "effective_time": "20260810"
+   }
+  ],
+  "DAPAGLIFLOZIN": [
+   {
+    "set_id": "91373924-66dc-4277-aaf2-8536e81a0e4d",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "ac3370ae-7057-48e7-9e04-9fb406baf81c",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "8253a85e-7aa5-4dac-abaa-57f0dadcdd70",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "f0473467-fecb-4f5d-9327-1a6eb5687b53",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "54c8009a-b3a6-44a1-b408-797625ef33f2",
+    "effective_time": "20261203"
+   }
+  ],
+  "NEBIVOLOL": [
+   {
+    "set_id": "3ebcc539-efe0-4545-bd83-37c20de7efb0",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "5587f4bb-eaed-4871-a5fe-88a6546ce482",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "5418f2b2-3e23-4e7a-b4df-36a1515c9a12",
+    "effective_time": "20261029"
+   },
+   {
+    "set_id": "3e9e1048-b5ea-4d6a-9363-3ee0d059e088",
+    "effective_time": "20260609"
+   },
+   {
+    "set_id": "ef3b8ec9-0cec-40d4-824f-fc2b6cafd39a",
+    "effective_time": "20260603"
+   }
+  ],
+  "HYDROCHLOROTHIAZIDE": [
+   {
+    "set_id": "93f6a018-8b3d-4f40-be25-902daec19aea",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "82ad0fdf-5d47-4c2d-883b-f28b2d3fb6b0",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "f4b10352-a923-4713-9d33-8f3636941b2e",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "60f8b83f-75b7-03f0-e063-6394a90a77bc",
+    "effective_time": "20261123"
+   }
+  ],
+  "SULFADIAZINE": [
+   {
+    "set_id": "6032d6f7-cbce-4e5d-841c-a1e24b616f91",
+    "effective_time": "20240924"
+   },
+   {
+    "set_id": "8993651b-fff6-4e3f-9b60-78587bc9bcee",
+    "effective_time": "20231108"
+   }
+  ],
+  "ERGOTAMINE": [
+   {
+    "set_id": "a9582fdb-7ddd-4f69-aa7a-66247cdb8c92",
+    "effective_time": "20261218"
+   }
+  ],
+  "RIFABUTIN": [
+   {
+    "set_id": "df7d4103-42e4-4e4f-e053-2a95a90a8ce8",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "754d2d7f-f0db-4f89-8fcd-5e2ff52d5030",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "baf8ec98-bd0c-4b87-a7ee-813335431b89",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "25a60937-cbbe-4a50-994f-2ce15203f589",
+    "effective_time": "20260901"
+   },
+   {
+    "set_id": "c2026b67-4755-4236-96b6-a6b5e7399707",
+    "effective_time": "20260720"
+   }
+  ],
+  "BUTABARBITAL": [],
+  "CHLORDIAZEPOXIDE": [
+   {
+    "set_id": "511264f5-024b-350a-e063-6394a90a51e9",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "dd5f82b0-5a56-4728-941a-c8c2a0d51cc4",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "3cbd7cee-c4d7-4c95-93d8-09428169b937",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "1eb5eb7a-8c5f-43a3-9b9f-6321cdb6f6c7",
+    "effective_time": "20260923"
+   },
+   {
+    "set_id": "cba55889-e81e-404d-974b-4af484eccfb1",
+    "effective_time": "20260921"
+   }
+  ],
+  "CLONAZEPAM": [
+   {
+    "set_id": "b1582eb7-af35-45d5-a52e-0e380d08527d",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "cfa0d79a-843c-4b88-95a1-e9511d649ca1",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "c707caa1-d6fd-4790-9a64-f749bf93ef18",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "9ee4e019-6a99-4aac-84b0-9aae597815a7",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "1ce88d2c-70f7-427b-8787-4afd9ce6f71c",
+    "effective_time": "20261112"
+   }
+  ],
+  "BUTALBITAL": [],
+  "METHYLDOPA": [
+   {
+    "set_id": "9e22e1d8-04ec-4b67-92ea-b09c706f2703",
+    "effective_time": "20250328"
+   },
+   {
+    "set_id": "e1114a58-9ab5-486e-85ed-360365b06396",
+    "effective_time": "20250326"
+   }
+  ],
+  "PITOLISANT": [
+   {
+    "set_id": "6fb94d86-5154-4b69-8470-d1145d426312",
+    "effective_time": "20261016"
+   },
+   {
+    "set_id": "8daa5562-824e-476c-9652-26ceef3d4b0e",
+    "effective_time": "20260213"
+   }
+  ],
+  "HYDROXYUREA": [
+   {
+    "set_id": "f7b8cae7-7f38-4c17-a9e2-fc123c102e0c",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "e76fd60e-7644-48c5-9857-3608a045000b",
+    "effective_time": "20260527"
+   },
+   {
+    "set_id": "9e1bdd4b-043a-4cf6-b1ff-8de49e02b7a6",
+    "effective_time": "20260507"
+   },
+   {
+    "set_id": "c84a2241-6c05-480f-8a5b-049e08c27d73",
+    "effective_time": "20260302"
+   },
+   {
+    "set_id": "4b37d336-86da-4363-aef1-34a7d3ba973b",
+    "effective_time": "20260202"
+   }
+  ],
+  "KETOROLAC": [],
+  "SOTALOL": [
+   {
+    "set_id": "876214ba-59c4-4acc-a8ad-c6bc91837de8",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "27c73b70-99e8-40e8-8aa9-36d3addd3bb4",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "4f5902e1-9f9f-4c6b-817d-2efbb5e28061",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "866e5717-3de2-4f19-b7c7-2275caeef78b",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "6674d53a-7137-4822-8841-4982f702a1b8",
+    "effective_time": "20261116"
+   }
+  ],
+  "GLYBURIDE": [
+   {
+    "set_id": "7e661288-2d24-4403-86a1-754afa1d04ff",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "524eec41-37ee-419a-b7a1-d23e888ae6ab",
+    "effective_time": "20260612"
+   },
+   {
+    "set_id": "9cdd30e7-512a-4f00-a4de-0a154d143ce9",
+    "effective_time": "20260518"
+   },
+   {
+    "set_id": "e23b9a3b-0184-4d1c-8e2c-668697a6da87",
+    "effective_time": "20260515"
+   },
+   {
+    "set_id": "cf21c8c0-7247-4d5b-97f8-ae4016144642",
+    "effective_time": "20260507"
+   }
+  ],
+  "ADENOSINE": [
+   {
+    "set_id": "d28ff4f3-baf4-4640-ae00-f0eb065417be",
+    "effective_time": "20261022"
+   },
+   {
+    "set_id": "9508caf5-0e3a-4d32-909d-bff7ea40ec30",
+    "effective_time": "20260831"
+   },
+   {
+    "set_id": "546642f2-662f-46cf-9d82-5bb3bdcc7677",
+    "effective_time": "20260727"
+   },
+   {
+    "set_id": "48d72391-b3d4-bd97-e063-6294a90a9d6f",
+    "effective_time": "20260120"
+   },
+   {
+    "set_id": "364a4c53-0705-7969-e063-6294a90a1717",
+    "effective_time": "20251217"
+   }
+  ],
+  "THIORIDAZINE": [
+   {
+    "set_id": "56b3f4c2-52af-4947-b225-6808ae9f26f5",
+    "effective_time": "20260812"
+   },
+   {
+    "set_id": "1fd16a99-e856-4a37-9dae-c443714fac14",
+    "effective_time": "20260302"
+   },
+   {
+    "set_id": "52fea941-0b47-41c1-b00d-f88150e8ab93",
+    "effective_time": "20251111"
+   },
+   {
+    "set_id": "e0bbe982-6434-468b-bd29-64ac57386fbe",
+    "effective_time": "20250219"
+   }
+  ],
+  "LANSOPRAZOLE": [
+   {
+    "set_id": "a9dd7e56-1aee-5f0b-e053-2995a90a43bf",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "47a8618c-e768-41bf-9116-634b564405d4",
+    "effective_time": "20261029"
+   },
+   {
+    "set_id": "afcc0f14-8b00-41ac-8e62-4094a15b959c",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "b12cca1c-da28-67e2-e053-2a95a90aaf6b",
+    "effective_time": "20261022"
+   },
+   {
+    "set_id": "7daa1721-f92b-4096-b19e-4d27fc8acb51",
+    "effective_time": "20260824"
+   }
+  ],
+  "IRINOTECAN": [
+   {
+    "set_id": "b3526a9e-9408-4be5-bac7-8b9cf1babdab",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "b66dbd6d-6ccb-ce9d-e053-2995a90a4c3c",
+    "effective_time": "20260826"
+   },
+   {
+    "set_id": "e518dfc6-7e93-4fee-a66c-51e1ab71c056",
+    "effective_time": "20260512"
+   },
+   {
+    "set_id": "b26e5d27-dba5-7538-9e7b-48b358998cbb",
+    "effective_time": "20260219"
+   },
+   {
+    "set_id": "5c527c2e-9062-4afe-dbbb-f650db3a340f",
+    "effective_time": "20251103"
+   }
+  ],
+  "CODEINE": [
+   {
+    "set_id": "62a8b12a-e078-daa1-e063-6294a90a3a28",
+    "effective_time": "20261215"
+   }
+  ],
+  "BUSPIRONE": [
+   {
+    "set_id": "e80d83a6-7c2a-478e-bdf1-c481824fc301",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "a9fc7091-b3ce-45fd-8d89-aeebdd81c327",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "fd05160d-24c6-4371-8b2c-c0f78c8b468e",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "ead6f36e-bb7e-4003-a8d1-94eb67a5dce8",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "3da22999-f5fb-49fd-acde-c3006598e985",
+    "effective_time": "20261106"
+   }
+  ],
+  "PAROXETINE": [
+   {
+    "set_id": "f22886f5-230c-47e4-9dd8-ffb14c8d6ae4",
+    "effective_time": "20261008"
+   },
+   {
+    "set_id": "483bd97f-c4d0-4e23-aaa8-6334f4471e0c",
+    "effective_time": "20260930"
+   },
+   {
+    "set_id": "ef3b5cbe-f9e1-c1ac-79da-cfe14e3a7e7e",
+    "effective_time": "20260929"
+   },
+   {
+    "set_id": "1c2716c0-16e2-460d-8639-70d36f14714a",
+    "effective_time": "20260928"
+   },
+   {
+    "set_id": "7d558598-6905-46da-8f34-668456c68411",
+    "effective_time": "20260812"
+   }
+  ],
+  "BROMOCRIPTINE": [
+   {
+    "set_id": "72d8eefe-c066-41b6-8922-9586f1cf47a1",
+    "effective_time": "20261015"
+   },
+   {
+    "set_id": "d69003ee-0b6f-47a9-834e-ba59c02f566c",
+    "effective_time": "20260728"
+   },
+   {
+    "set_id": "17f3a343-1782-4799-95ba-31dfe93be2cf",
+    "effective_time": "20260727"
+   },
+   {
+    "set_id": "ddd292a5-72af-448f-8b88-cc4fd99ec783",
+    "effective_time": "20260612"
+   },
+   {
+    "set_id": "29827cb6-f8fe-424f-80ef-48f4ef460122",
+    "effective_time": "20260427"
+   }
+  ],
+  "ALPROSTADIL": [
+   {
+    "set_id": "dea460fa-d05e-4191-8461-f185a711ad89",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "930f8c02-46a8-4cff-a484-660468ab23c3",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "35d229e1-6947-435c-bf54-bfa09cca7e53",
+    "effective_time": "20240604"
+   },
+   {
+    "set_id": "a295fc1e-d82c-4f44-bc2d-a552bf594c98",
+    "effective_time": "20240513"
+   },
+   {
+    "set_id": "e8b8ec8d-1318-43e4-a182-446e9f9579de",
+    "effective_time": "20240327"
+   }
+  ],
+  "CHLORPHENIRAMINE": [],
+  "MECLOFENAMIC ACID": [],
+  "PYRILAMINE": [],
+  "CYPROHEPTADINE": [
+   {
+    "set_id": "95c03949-0e9a-e3b5-e053-2995a90a56b6",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "1acfd050-6c07-a269-e063-6394a90a77e8",
+    "effective_time": "20261213"
+   },
+   {
+    "set_id": "56f428c9-8d33-4c91-91d8-1fe194335066",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "029ed3b6-175e-4a1a-81ed-350bff5f6167",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "1dfe4478-76d9-9b8f-e063-6394a90aefe8",
+    "effective_time": "20261111"
+   }
+  ],
+  "DISOPYRAMIDE": [
+   {
+    "set_id": "e2aa1642-d262-4520-bc6a-9fd3ad795677",
+    "effective_time": "20260824"
+   },
+   {
+    "set_id": "31e79459-107f-4d69-a163-90014f1c4772",
+    "effective_time": "20260318"
+   },
+   {
+    "set_id": "11a68e26-d2e4-48f6-ba0f-9bdd5778f25a",
+    "effective_time": "20240925"
+   },
+   {
+    "set_id": "3acbcef2-04ec-1ab1-b855-d1244b0e8006",
+    "effective_time": "20240301"
+   }
+  ],
+  "IBUPROFEN": [
+   {
+    "set_id": "a85080d7-50b4-461b-9d77-d6fbab971c03",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "06710aef-2631-4925-8e9e-33bae84b5912",
+    "effective_time": "20261218"
+   }
+  ],
+  "MEPENZOLATE": [],
+  "DEXTROMETHORPHAN": [],
+  "CEFTIZOXIME": [],
+  "AZITHROMYCIN": [
+   {
+    "set_id": "a2754618-3df1-4b89-aa09-fdff4b71b7e4",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "62bd7714-6c7a-76b9-e063-6294a90a9cf5",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "943b9246-7733-44b1-875c-91d2ade78ac4",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "333ffe63-aaeb-4dff-b595-1c11209189a6",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "da13bd08-9831-46b0-941d-1be77f7816c7",
+    "effective_time": "20261209"
+   }
+  ],
+  "APOMORPHINE": [
+   {
+    "set_id": "f3552b6e-5ae7-4993-aa1a-e399c4a7080a",
+    "effective_time": "20261005"
+   },
+   {
+    "set_id": "aedf70e4-1949-44bc-bf1b-0f282c4f0705",
+    "effective_time": "20220224"
+   }
+  ],
+  "PERGOLIDE": [],
+  "BENZOIC ACID": [],
+  "ISOTRETINOIN": [
+   {
+    "set_id": "1cf11710-f966-4529-8e08-02175f588bca",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "9f1c8971-c6dc-4708-848b-5cee50b6c32a",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "4e8516dc-a3c6-4d8f-aa14-2c37c6c8f6e6",
+    "effective_time": "20260929"
+   },
+   {
+    "set_id": "27b3cf26-f22e-5b70-1c24-009933b7c6ee",
+    "effective_time": "20260920"
+   },
+   {
+    "set_id": "189c014a-1d66-4ba9-ae47-9ed6138ca82b",
+    "effective_time": "20260911"
+   }
+  ],
+  "PENTAMIDINE": [],
+  "PILOCARPINE": [
+   {
+    "set_id": "4ee2a840-1203-473a-aa42-316a3ddf2fbe",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "189762b1-608a-4240-b1b5-0db3278224bb",
+    "effective_time": "20261102"
+   },
+   {
+    "set_id": "6272ccac-b543-404d-9938-8583bb59ed2c",
+    "effective_time": "20260415"
+   },
+   {
+    "set_id": "6f950741-fd3f-4bf7-83b0-f5aa9dbceb76",
+    "effective_time": "20260123"
+   },
+   {
+    "set_id": "b85547d8-fcec-323d-e053-2995a90a4e7e",
+    "effective_time": "20260109"
+   }
+  ],
+  "DEFERASIROX": [
+   {
+    "set_id": "fee89140-fff1-4443-9f42-24ac004fcda1",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "3495a70c-870c-4968-940e-8baea152cf85",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "dc690f20-533e-490e-b13d-143382e02351",
+    "effective_time": "20261102"
+   },
+   {
+    "set_id": "59f1d3fb-5bdb-4261-8557-9a4bde8b3c1c",
+    "effective_time": "20261009"
+   },
+   {
+    "set_id": "2c2842a0-7781-4047-84cd-88bd018e10c7",
+    "effective_time": "20260618"
+   }
+  ],
+  "DEFEROXAMINE": [
+   {
+    "set_id": "a7174843-5965-49fc-b842-f7eff7b48bbc",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "f9ab6b1c-98d0-4373-0e9b-b10cb4a67543",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "38eff751-96c5-c48a-e063-6294a90a0e48",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "d91e16df-8daa-4cd2-86a2-273eaa2446e0",
+    "effective_time": "20260615"
+   },
+   {
+    "set_id": "c99553fb-3fae-b88a-6c2c-efa7520197f9",
+    "effective_time": "20260529"
+   }
+  ],
+  "GRISEOFULVIN": [
+   {
+    "set_id": "43fc5201-d23c-4d83-9247-baefe03774ef",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "f21314eb-3581-4e06-9fe7-8239cc80ba11",
+    "effective_time": "20251220"
+   },
+   {
+    "set_id": "efb8a660-802c-4ca6-bbff-ad7b48b91aef",
+    "effective_time": "20251210"
+   },
+   {
+    "set_id": "ae369582-2e4c-48a4-ac42-0a77466654fd",
+    "effective_time": "20251106"
+   },
+   {
+    "set_id": "1c26d7a6-17d9-4a95-a4ee-cfc5fe6bb95d",
+    "effective_time": "20251104"
+   }
+  ],
+  "SCOPOLAMINE": [
+   {
+    "set_id": "804f580a-a6b9-4dca-b480-be3576682aa9",
+    "effective_time": "20261014"
+   },
+   {
+    "set_id": "2a6f9aaf-a70a-481f-a82b-1dcaaadc185b",
+    "effective_time": "20260909"
+   },
+   {
+    "set_id": "ba5a1237-4d23-441a-808e-96b97045fbe2",
+    "effective_time": "20260506"
+   },
+   {
+    "set_id": "51289d8b-f7e3-a3e0-e063-6294a90add43",
+    "effective_time": "20260506"
+   },
+   {
+    "set_id": "dd031a59-6b8c-49b1-9b4d-e7a7b75e3801",
+    "effective_time": "20260416"
+   }
+  ],
+  "MITOXANTRONE": [
+   {
+    "set_id": "1634528a-30c5-4309-acc8-4c0293ae14ae",
+    "effective_time": "20260901"
+   },
+   {
+    "set_id": "accf9569-4b57-4e83-a7db-4e890a75d1ba",
+    "effective_time": "20250714"
+   },
+   {
+    "set_id": "fcb8ef8a-f770-4416-8fc5-fa01d98c8eee",
+    "effective_time": "20241015"
+   }
+  ],
+  "LORAZEPAM": [
+   {
+    "set_id": "32fb5628-bf80-0135-e063-6294a90aa3ab",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "86630bdd-13ad-4ab5-9e94-fcf2ea2113e1",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "93f047e2-1c32-4496-9904-29f2fd570636",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "6cc1f35d-ff33-404e-aa5e-b01eab89863e",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "00960fbd-a5da-408b-9867-62982f20906f",
+    "effective_time": "20261123"
+   }
+  ],
+  "LEVORPHANOL": [
+   {
+    "set_id": "113a713f-830b-481c-bfa6-d44e3ac27f80",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "759c7040-0be0-4d17-be97-e467e423eaa8",
+    "effective_time": "20260428"
+   },
+   {
+    "set_id": "d7587868-561c-4e04-b02c-36a4b653a762",
+    "effective_time": "20260331"
+   },
+   {
+    "set_id": "438cf3ea-04fe-4626-9f0f-adcda7633651",
+    "effective_time": "20260113"
+   },
+   {
+    "set_id": "a50debe1-90b3-4931-9ec0-67e88dd21b04",
+    "effective_time": "20260112"
+   }
+  ],
+  "PIOGLITAZONE": [
+   {
+    "set_id": "d2ddc491-88a9-4063-9150-443b4fa4330c",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "04577c39-a9c0-4c66-a775-4c79e2c3dea5",
+    "effective_time": "20260915"
+   },
+   {
+    "set_id": "c748f901-8321-4dc2-8848-b7ed27f11f97",
+    "effective_time": "20260827"
+   },
+   {
+    "set_id": "164c444c-7c56-4482-9cbd-0e0f0ad30c44",
+    "effective_time": "20260817"
+   },
+   {
+    "set_id": "060e3169-46a7-419d-9acc-05586cb2406b",
+    "effective_time": "20260817"
+   }
+  ],
+  "MELOXICAM": [
+   {
+    "set_id": "58556555-ec1f-4977-8c9b-ad77606c3cbb",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "4acea0aa-973f-40e5-88b4-0e2d85ea624c",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "14e7472a-24fe-4ae1-abc7-c2972ce8cd74",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "20ec4646-9d1c-41c9-93f6-754b3a4f234f",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "25b742d8-5a95-9ec8-e063-6294a90a89ae",
+    "effective_time": "20261103"
+   }
+  ],
+  "INDOMETHACIN": [
+   {
+    "set_id": "971c4d53-7876-4f42-ba2d-c391714fa341",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "d2997707-1541-4f5d-8c8d-70b0a13be8b2",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "5de437bd-f091-92f5-e063-6294a90aabf2",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "85014b51-1354-4d16-9995-3ee33a7155fa",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "6bb30cef-c460-4696-8acd-a453408640f4",
+    "effective_time": "20261023"
+   }
+  ],
+  "ZAFIRLUKAST": [
+   {
+    "set_id": "baba507f-6557-4551-815c-9ab6606e4ee1",
+    "effective_time": "20260316"
+   },
+   {
+    "set_id": "f89a821d-396f-a3aa-e053-6294a90a4577",
+    "effective_time": "20250731"
+   },
+   {
+    "set_id": "a60f39f6-d590-4b00-8751-7f12b7ec5385",
+    "effective_time": "20241011"
+   },
+   {
+    "set_id": "d2256673-fe8b-4fba-a73a-a81e24e47cf8",
+    "effective_time": "20240628"
+   },
+   {
+    "set_id": "8bdb47c5-9d19-4d59-94c8-62c117525e7f",
+    "effective_time": "20231201"
+   }
+  ],
+  "OLODATEROL": [
+   {
+    "set_id": "5d9a5433-857e-44ea-b3d6-2a400ca0cef5",
+    "effective_time": "20250103"
+   }
+  ],
+  "DEXTROAMPHETAMINE": [
+   {
+    "set_id": "24163442-dd03-4066-a6ed-eb7e292b700b",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "9aea6b7c-729c-484d-b625-c3591b63b350",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "c706a849-9df6-43ca-9ac6-1d9ce6b8e855",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "5c493bef-0c3e-49f5-b55a-f1446094f5da",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "0862f02a-72a8-41cc-8845-57cf4974bb6f",
+    "effective_time": "20261027"
+   }
+  ],
+  "PENICILLIN V": [
+   {
+    "set_id": "861ccfaa-8b7a-0def-e053-2991aa0a1a39",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "e73087af-d485-42e2-8821-51d906e3eeaf",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "ceddc406-4a17-471f-917e-63b4b03779ea",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "f3f5947d-0dd3-4b50-93a2-bc8325180978",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "aa90bf0b-c08d-43e5-b247-1a5c5e3c94e4",
+    "effective_time": "20261110"
+   }
+  ],
+  "TRAZODONE": [
+   {
+    "set_id": "034d0459-2721-48a2-a240-007a84106536",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "5bc5f266-6c0e-4b9a-b6e0-ea694928b948",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "b0a79ee7-3140-48cb-b734-244a4420e32c",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "f291b905-a739-5e43-e053-2995a90ac40c",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "525bca86-54a1-4ae3-bce5-9082e41e513a",
+    "effective_time": "20261124"
+   }
+  ],
+  "ETODOLAC": [
+   {
+    "set_id": "556a7d5f-2c3c-4efb-ac0c-fca140791602",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "2008a8f7-9806-438a-affe-89da389c271e",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "ba341d74-f69a-4579-9d30-2fa7d42da6ac",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "3e8fd436-245f-40f0-a245-2d0c6a2638db",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "80e9d756-9278-48bb-bfdd-7d070ae0f341",
+    "effective_time": "20261104"
+   }
+  ],
+  "PROPAFENONE": [
+   {
+    "set_id": "2ecd6452-ccc3-493f-9a4a-69f0fbf67a42",
+    "effective_time": "20260604"
+   },
+   {
+    "set_id": "faa8e971-4b4f-43db-be97-33acc16dcdc7",
+    "effective_time": "20260420"
+   },
+   {
+    "set_id": "c8ad1f0f-0e95-4868-a2af-e193c1833841",
+    "effective_time": "20260420"
+   },
+   {
+    "set_id": "80f174e1-f249-4f34-806d-20e643084429",
+    "effective_time": "20260420"
+   },
+   {
+    "set_id": "41b4e503-60a6-4662-a6f9-46ecf93d930a",
+    "effective_time": "20260327"
+   }
+  ],
+  "BETAMETHASONE": [
+   {
+    "set_id": "225d0d8e-964d-4539-9157-33e9feeb10bc",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "95a19c2f-c329-4ce1-a0a7-174814aac3ad",
+    "effective_time": "20260424"
+   }
+  ],
+  "PREDNISONE": [
+   {
+    "set_id": "94d82acb-ff31-492f-bd51-b23e15d881d6",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "60bb6698-d1fc-4720-9954-266a3d650f0d",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "5218e88b-468b-4d60-ab7e-78cca632b23a",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "e9a74862-6a3b-4247-837a-389761b5c352",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "f532c919-765d-407a-9e01-db2dc0c006f5",
+    "effective_time": "20261203"
+   }
+  ],
+  "VENLAFAXINE": [
+   {
+    "set_id": "edefc932-d25d-4ead-b348-b3b6d9232091",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "15c77ad7-7edc-4c36-ba3f-3ef05dfb12dc",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "38fd2c97-cd30-2f7d-e054-00144ff8d46c",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "528d5392-4ad5-48c5-963d-6ebfb9187db4",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "3c2e188f-76aa-a022-e063-6294a90abfc9",
+    "effective_time": "20261208"
+   }
+  ],
+  "ISONIAZID": [
+   {
+    "set_id": "312cd403-b211-64ef-e063-6394a90aab88",
+    "effective_time": "20261106"
+   },
+   {
+    "set_id": "6dab7b7b-a3a9-47ef-b423-134bc6970d8b",
+    "effective_time": "20260904"
+   },
+   {
+    "set_id": "93252cc8-c8d4-401b-bde5-ca8a3b57651e",
+    "effective_time": "20260427"
+   },
+   {
+    "set_id": "03bf3bd5-64f9-4491-89fd-96c5c10d0129",
+    "effective_time": "20260216"
+   },
+   {
+    "set_id": "8a6fa0b2-48e3-4c06-97c5-9ec3d6475a7c",
+    "effective_time": "20251202"
+   }
+  ],
+  "PROCAINAMIDE": [
+   {
+    "set_id": "1ec3b767-66bb-4634-877e-71f70d501da0",
+    "effective_time": "20260831"
+   },
+   {
+    "set_id": "17e47845-daad-434c-a784-6d3875b0d704",
+    "effective_time": "20260708"
+   },
+   {
+    "set_id": "fece65c0-fdbc-61d8-e053-6294a90a9a68",
+    "effective_time": "20260619"
+   },
+   {
+    "set_id": "d58751df-cd8b-45a6-8a32-af19e747e23a",
+    "effective_time": "20251202"
+   },
+   {
+    "set_id": "42405567-3d04-7aec-e063-6294a90aba0a",
+    "effective_time": "20251028"
+   }
+  ],
+  "BISOPROLOL": [
+   {
+    "set_id": "df37d337-9978-0c31-e053-2a95a90a3258",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "6517d564-ea55-4084-a8ab-34fea548c24e",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "c8fa858c-7e42-4134-9fc6-604a11a66fe2",
+    "effective_time": "20261102"
+   },
+   {
+    "set_id": "6566dcbe-3e25-4828-9c10-3d041000bc77",
+    "effective_time": "20261102"
+   },
+   {
+    "set_id": "7556f457-c4d3-49d6-b383-0ade6d489091",
+    "effective_time": "20261015"
+   }
+  ],
+  "TRIAZOLAM": [
+   {
+    "set_id": "a0c99f0b-4122-4611-9b53-80fadfceacb6",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "f8ca4773-e201-4cb9-8869-5ee07ba1d0bf",
+    "effective_time": "20261030"
+   },
+   {
+    "set_id": "5add318e-11b9-42f8-b052-0d8cebb32fcf",
+    "effective_time": "20260710"
+   },
+   {
+    "set_id": "ba1d8955-41f8-4b4d-8ed8-e92667e294a1",
+    "effective_time": "20260401"
+   },
+   {
+    "set_id": "0a96c618-1869-4cb6-b9f3-549e8581af72",
+    "effective_time": "20251126"
+   }
+  ],
+  "CYCLIZINE": [],
+  "NADOLOL": [
+   {
+    "set_id": "8a224f90-24a5-411e-ac26-6496a1930f3a",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "44c5352d-89f8-4bd3-9479-1069304562ca",
+    "effective_time": "20261126"
+   },
+   {
+    "set_id": "33dcfdb9-1741-71e1-e063-6294a90afdff",
+    "effective_time": "20261117"
+   },
+   {
+    "set_id": "f11553f1-18ec-41b0-a7ad-1c9f21ef2c9f",
+    "effective_time": "20260907"
+   },
+   {
+    "set_id": "9acc0c81-4145-43cc-b31a-7b1e3313259d",
+    "effective_time": "20260804"
+   }
+  ],
+  "METHYLPREDNISOLONE": [
+   {
+    "set_id": "3885151c-963e-4d22-b5b4-58968503ad8c",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "cfc2eaf8-7c99-4ce1-95cf-ba1dc0226aed",
+    "effective_time": "20261104"
+   },
+   {
+    "set_id": "04a15892-79e5-4e00-8a7d-21d3242cefca",
+    "effective_time": "20261103"
+   },
+   {
+    "set_id": "ea2f9b6f-2375-40a6-8b97-b607b9f3ac63",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "95ec0e75-6b5d-4320-8f23-3d6229216ca8",
+    "effective_time": "20261027"
+   }
+  ],
+  "FLECAINIDE": [
+   {
+    "set_id": "ee9595d5-08a1-4529-9215-ddc3c7f929c4",
+    "effective_time": "20260611"
+   },
+   {
+    "set_id": "74c1eb2a-a37f-4f33-86bf-51e0d1d0c2bc",
+    "effective_time": "20260529"
+   },
+   {
+    "set_id": "a30103c5-a261-49a5-a7b3-f43eb77e87b7",
+    "effective_time": "20260508"
+   },
+   {
+    "set_id": "abcb261b-30ae-4eb1-baf0-e9667a2bd8cf",
+    "effective_time": "20260226"
+   },
+   {
+    "set_id": "45d39dff-22d9-4c04-af26-0cffd41abaa8",
+    "effective_time": "20260226"
+   }
+  ],
+  "MIRTAZAPINE": [
+   {
+    "set_id": "81d9e47e-ae81-4755-a5ee-546a038fadb4",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "9135e7db-cba4-4150-a69c-fdf2a347a785",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "d1b59d87-8442-4c15-8bb9-e39b198d8677",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "bb134141-6069-4b86-abac-7783bf5df60d",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "a6a5949f-5ebf-f37d-e053-2995a90adae5",
+    "effective_time": "20261130"
+   }
+  ],
+  "MIDAZOLAM": [
+   {
+    "set_id": "d7362b4d-68a3-99a0-e053-2995a90a4f60",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "9e3bd5d3-36b3-471c-b8cc-ef48645700c2",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "90f7b7f6-d0fd-40af-bbfa-70b152e3e27c",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "3c2fd6ee-4ede-4ee4-8c05-34c93598f381",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "94e1342b-f597-44c0-b8fc-b753fde04cbe",
+    "effective_time": "20261102"
+   }
+  ],
+  "OXYCODONE": [
+   {
+    "set_id": "62bb78af-00f2-99d8-e063-6294a90abc7c",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "0a6b0659-6816-4f44-81bd-9bac4da5380d",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "aa7ac2bf-d9ed-445d-b394-4d3fe39780ca",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "5451bcaa-0aca-4581-bcea-2f9c2a33b260",
+    "effective_time": "20260915"
+   },
+   {
+    "set_id": "338b5391-e5f7-40a2-8b15-57f47cbc4813",
+    "effective_time": "20260909"
+   }
+  ],
+  "ALPRAZOLAM": [
+   {
+    "set_id": "fc5fe795-6b41-aecf-e053-6394a90af562",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "3fbad967-00f7-483e-8943-ddab8d8c7404",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "7538d0d0-346e-4c3e-8f7a-c1cac8ec8ed3",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "0ffcdbab-17e4-4395-8155-5b6ad00be6c2",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "5040e1ed-32d6-4757-a0ee-b8240f3e7cf5",
+    "effective_time": "20261028"
+   }
+  ],
+  "FOSCARNET": [
+   {
+    "set_id": "a09299d5-9c55-4cef-aed0-3a6a45532289",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "90e3da4e-3b1f-428b-99ca-e4bed1c80028",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "29743168-6dd7-4ee0-bc02-10dbcf2b7896",
+    "effective_time": "20260925"
+   },
+   {
+    "set_id": "b03cbb8e-f555-4ed3-854e-dd962604f144",
+    "effective_time": "20260625"
+   },
+   {
+    "set_id": "6ec3bb2a-fb40-4d4a-bc1b-feea80cc1a95",
+    "effective_time": "20260520"
+   }
+  ],
+  "PROTRIPTYLINE": [
+   {
+    "set_id": "c6c7c39e-e510-4f4a-bf7a-926f0e075d3a",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "a023e637-bee9-8c86-e053-2a95a90aa488",
+    "effective_time": "20230110"
+   }
+  ],
+  "FENOFIBRATE": [
+   {
+    "set_id": "7792d680-76ee-4146-9451-b16c40656cc1",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "2e6711e9-782d-46bd-9447-6612fe7d0fe7",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "66761695-8630-49ff-8264-965dee246437",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "edace25a-3296-9ca7-dcb8-d0698f65840d",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "a97ebf51-4f68-4426-9958-5c59f91b1d47",
+    "effective_time": "20261214"
+   }
+  ],
+  "EPINEPHRINE": [
+   {
+    "set_id": "6180fb40-7fca-4602-b3da-ce62b8cd2470",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "a1758142-a905-401d-8961-05829f51023a",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "cc4ebb51-6020-4339-a36a-ec2380b7d28e",
+    "effective_time": "20261103"
+   },
+   {
+    "set_id": "3b1ac82f-6920-4e40-a77e-598398679f2d",
+    "effective_time": "20261028"
+   },
+   {
+    "set_id": "577f987e-d3af-4f49-ab44-5db9cbf46601",
+    "effective_time": "20261027"
+   }
+  ],
+  "MEFENAMIC ACID": [
+   {
+    "set_id": "d15733a9-d5fd-4d5f-86ce-e7ed8c706c7f",
+    "effective_time": "20260420"
+   },
+   {
+    "set_id": "9b8b3e03-4801-4ae8-b44e-e01d1ab1e34b",
+    "effective_time": "20260317"
+   },
+   {
+    "set_id": "d0291319-ab3e-20c8-e053-2a95a90afabb",
+    "effective_time": "20260226"
+   },
+   {
+    "set_id": "4b0788cd-bdca-4fa5-9eba-01a270613aab",
+    "effective_time": "20260112"
+   },
+   {
+    "set_id": "f8b1a4a2-83fc-6b4b-e053-6394a90ac46a",
+    "effective_time": "20241231"
+   }
+  ],
+  "ETHINYL ESTRADIOL": [],
+  "VERAPAMIL": [
+   {
+    "set_id": "ebc9a09a-7b5f-4df6-ace7-31185d469b28",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "18f6d349-8c5c-4443-ac65-16bf6619ecdc",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "60027309-1b7f-9c92-e063-6294a90a82d1",
+    "effective_time": "20261111"
+   },
+   {
+    "set_id": "d23c757d-39f8-48c3-ba63-df2cbe58c516",
+    "effective_time": "20261030"
+   },
+   {
+    "set_id": "c7a54ee0-80c0-4c7e-a6a3-cb60142f860c",
+    "effective_time": "20261030"
+   }
+  ],
+  "MORPHINE": [
+   {
+    "set_id": "f915420d-981d-455b-b4cf-67c8e201a136",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "07593aa4-f2c4-4d6e-b186-ab2a4ecaa38a",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "be420e8b-bcb0-49b5-bb4d-1df8b9959809",
+    "effective_time": "20261014"
+   },
+   {
+    "set_id": "9362eca1-2bc9-4f72-8895-0b9179bfeb2b",
+    "effective_time": "20260901"
+   },
+   {
+    "set_id": "1f53de80-efc8-4930-b3e3-fba0d026af05",
+    "effective_time": "20260831"
+   }
+  ],
+  "BACLOFEN": [
+   {
+    "set_id": "2517f71f-f452-1f56-e063-6394a90a6ef1",
+    "effective_time": "20261211"
+   },
+   {
+    "set_id": "e3f4ee51-c3b6-4a24-beef-1e61467b6489",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "7b6d33d8-58c2-448d-a8df-1de7339b1520",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "61974201-7f39-e23d-e063-6294a90a97dd",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "423ab67e-b398-496e-afd9-8eddfe444621",
+    "effective_time": "20261121"
+   }
+  ],
+  "SUXAMETHONIUM": [],
+  "ZIPRASIDONE": [
+   {
+    "set_id": "c9f8f635-cf3f-4c42-8bd1-45bbe19bf97e",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "22329423-73e9-4617-949b-93a949e86183",
+    "effective_time": "20260923"
+   },
+   {
+    "set_id": "c5c27f0f-4e45-4bca-bb9a-2d3f1c243348",
+    "effective_time": "20260918"
+   },
+   {
+    "set_id": "fa47c882-8286-467e-83f1-dfbff6216de3",
+    "effective_time": "20260917"
+   },
+   {
+    "set_id": "947881af-08e6-47eb-87e3-24cc162c12bc",
+    "effective_time": "20260811"
+   }
+  ],
+  "FINASTERIDE": [
+   {
+    "set_id": "61e6cbb8-ddd2-4e07-b182-6348f216858b",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "da4e8a51-cf1c-4018-976f-edecc4934a39",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "bafe8674-b7ee-47b2-94c1-842164ca6fa1",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "ef9c0b23-4736-4fb0-862c-c2a4d644e0d6",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "e482a50d-db15-4407-85c9-160c88e8a657",
+    "effective_time": "20261014"
+   }
+  ],
+  "MEDROXYPROGESTERONE ACETATE": [
+   {
+    "set_id": "a586be28-96af-4fed-a13f-9b94fd4c7405",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "fda1aa8a-5739-482a-b4f6-9741ef4d9977",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "437edd12-2c08-4df4-8cf7-64c47e4779ac",
+    "effective_time": "20261113"
+   },
+   {
+    "set_id": "c2a3e692-3477-4c8d-8f2a-7cea3c64cf8b",
+    "effective_time": "20261019"
+   },
+   {
+    "set_id": "6a541749-5d14-44aa-a409-5e51f5bbf929",
+    "effective_time": "20261014"
+   }
+  ],
+  "CARVEDILOL": [
+   {
+    "set_id": "8d3937b4-e0dd-4165-9825-bbf5020d79f9",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "81bc612d-5674-45b9-a1f5-2cb4fa625747",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "a6ab5da0-8f22-491d-b007-85d9d4901828",
+    "effective_time": "20261213"
+   },
+   {
+    "set_id": "454054f1-0730-41b3-844a-c7b65f1b47c5",
+    "effective_time": "20261130"
+   },
+   {
+    "set_id": "08aa41bb-38a1-4679-8236-04942538d4d6",
+    "effective_time": "20261119"
+   }
+  ],
+  "NITROGLYCERIN": [
+   {
+    "set_id": "603aa9ed-54c4-4a35-ade4-690fa44850e4",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "3de5231c-f5c0-4c9b-ac73-7cf051530a62",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "e4642ae0-6a42-4a49-b6d9-d292a0294c77",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "578d8159-5ec6-457f-b4a8-9add624d43a8",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "5265648f-3062-48a2-a4e3-fea1207807a8",
+    "effective_time": "20261105"
+   }
+  ],
+  "ACETOHYDROXAMIC ACID": [
+   {
+    "set_id": "6660b616-a82d-9109-19ce-2bdf9747acea",
+    "effective_time": "20261202"
+   }
+  ],
+  "LAMOTRIGINE": [
+   {
+    "set_id": "84277e2c-370c-4510-92bc-ef33a4a0f508",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "50fcf452-2d21-493e-a1dd-0c6ea9ac6184",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "57f04b9b-06cd-8044-e063-6394a90ae733",
+    "effective_time": "20261124"
+   },
+   {
+    "set_id": "243a427f-8526-415f-b8d0-6b7f6d39d758",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "6090d21d-4304-70ff-e063-6294a90a0951",
+    "effective_time": "20261118"
+   }
+  ],
+  "CHLOROQUINE": [
+   {
+    "set_id": "ff199f31-bfda-45f8-adbd-4662f7054f1c",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "06c69e2b-211b-4746-9f3a-f86d36520570",
+    "effective_time": "20261021"
+   },
+   {
+    "set_id": "eb02c52d-907c-43fb-aa8f-2f378a9087e7",
+    "effective_time": "20260929"
+   },
+   {
+    "set_id": "ee944d28-f596-4163-a502-e779c0d622bc",
+    "effective_time": "20260702"
+   },
+   {
+    "set_id": "0a342f72-45f9-3e12-e063-6394a90ae33e",
+    "effective_time": "20260113"
+   }
+  ],
+  "ANAGRELIDE": [
+   {
+    "set_id": "56b3959d-4b6b-413f-b753-9d4c20c07466",
+    "effective_time": "20260710"
+   }
+  ],
+  "NAPHAZOLINE": [],
+  "OXYMETAZOLINE": [],
+  "TEGASEROD": [],
+  "GUANETHIDINE": [],
+  "CYCLOSERINE": [
+   {
+    "set_id": "8e7e2665-7a3d-3f54-9f92-5fe845f02ef9",
+    "effective_time": "20240730"
+   }
+  ],
+  "TADALAFIL": [
+   {
+    "set_id": "78509a43-a907-4359-9022-f38c4f765880",
+    "effective_time": "20261214"
+   },
+   {
+    "set_id": "ff61b237-be8e-461b-8114-78c52a8ad0ae",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "b96ae7f1-7d4a-a211-e053-2995a90ab6e2",
+    "effective_time": "20261208"
+   },
+   {
+    "set_id": "13a107ba-cbbd-7760-e063-6394a90a1ee8",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "17947ccd-6f0e-d4cd-e063-6294a90a108a",
+    "effective_time": "20261202"
+   }
+  ],
+  "TOLBUTAMIDE": [],
+  "NATEGLINIDE": [
+   {
+    "set_id": "a82817dd-f8c4-4172-ba86-63c2beef456a",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "e920b343-f53e-7487-e053-2995a90a719a",
+    "effective_time": "20250415"
+   },
+   {
+    "set_id": "0ccf9b07-3c21-482d-abeb-a06ceb482c7b",
+    "effective_time": "20250224"
+   },
+   {
+    "set_id": "b17ead66-dc11-4e54-9ba6-00619510f27b",
+    "effective_time": "20250107"
+   },
+   {
+    "set_id": "b41f4180-96a7-411d-b827-5021e534f556",
+    "effective_time": "20241203"
+   }
+  ],
+  "MONTELUKAST": [
+   {
+    "set_id": "1ee9f233-1406-4c70-a9b0-e7432bff165e",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "9beb1510-f3af-4269-a9d0-e2bd41ac369b",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "a4dc63cf-8145-42f4-9437-93b414d2aed4",
+    "effective_time": "20261117"
+   },
+   {
+    "set_id": "c9ec1996-6a54-4622-b8a6-57dea49f6b35",
+    "effective_time": "20261110"
+   },
+   {
+    "set_id": "6ffff72c-8784-477b-8722-5434a19881a0",
+    "effective_time": "20261027"
+   }
+  ],
+  "LIDOCAINE": [
+   {
+    "set_id": "0c0790ec-effd-4d8a-9874-8ca0b31e54d0",
+    "effective_time": "20261223"
+   }
+  ],
+  "METHYLPHENIDATE": [
+   {
+    "set_id": "f6581305-cd1e-4171-8c1b-e184c7bde033",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "2c312c31-3198-4775-91ab-294e0b4b9e7f",
+    "effective_time": "20261116"
+   },
+   {
+    "set_id": "be8580bc-0eb2-4eb6-a4cc-4ebbeb33424d",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "e45c75dc-d381-475b-b649-a871c8a36e60",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "29f06562-6b6a-4ca6-b62e-d08a45fb3dd4",
+    "effective_time": "20261021"
+   }
+  ],
+  "CILOSTAZOL": [
+   {
+    "set_id": "7c841eed-a98f-43c3-baaf-bf5502207a69",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "ceac1ae3-c343-28ca-c083-b748d21a15e6",
+    "effective_time": "20260910"
+   },
+   {
+    "set_id": "dc7c2c25-36a1-e3fd-e053-2995a90adabc",
+    "effective_time": "20260114"
+   },
+   {
+    "set_id": "aec462c8-e225-f520-cae5-80049151c0ff",
+    "effective_time": "20260106"
+   },
+   {
+    "set_id": "db0278e9-4ece-4aaf-9216-6bcbec58206a",
+    "effective_time": "20251212"
+   }
+  ],
+  "CIPROFLOXACIN": [
+   {
+    "set_id": "0230000a-7549-4547-bd73-4dd57fae9c6b",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "a57066d7-dc2c-d2d0-b003-d9143fcca1c5",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "348e810c-e572-f3d2-e063-6394a90a0855",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "a2cec2cc-729b-4baa-8df1-c3f70847a483",
+    "effective_time": "20261215"
+   },
+   {
+    "set_id": "acb03e72-ce94-58c5-e053-2a95a90a683a",
+    "effective_time": "20261213"
+   }
+  ],
+  "NALOXONE": [
+   {
+    "set_id": "ddeebc32-9aab-4a2f-8c87-74335d17d5ef",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "d39635a4-ddb3-4d32-8211-eb84c78e9f59",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "5b13a13f-6ec8-41eb-b216-e43ffd68f01e",
+    "effective_time": "20261102"
+   },
+   {
+    "set_id": "b59ee3cc-9604-4abc-81be-897e2f42aa67",
+    "effective_time": "20261015"
+   },
+   {
+    "set_id": "fe9735db-c57e-44a8-bffb-b87a84c2a6f3",
+    "effective_time": "20260930"
+   }
+  ],
+  "MINOXIDIL": [
+   {
+    "set_id": "0354a7f5-5917-44dc-9963-411104008cb5",
+    "effective_time": "20261217"
+   }
+  ],
+  "FLUTAMIDE": [
+   {
+    "set_id": "0a905e25-42b6-4937-a689-f01a8f22e644",
+    "effective_time": "20250204"
+   },
+   {
+    "set_id": "56b6ba36-9b49-4422-a2a4-7bfa0d941a5d",
+    "effective_time": "20220113"
+   }
+  ],
+  "BUSULFAN": [
+   {
+    "set_id": "086a715e-4958-4bb5-9ebd-86171e6b6203",
+    "effective_time": "20260729"
+   },
+   {
+    "set_id": "2da33e5b-dcfb-4cdf-b163-50398e42f41c",
+    "effective_time": "20250108"
+   },
+   {
+    "set_id": "06883ac0-4b2a-4f26-89bf-512d37b9ba7f",
+    "effective_time": "20240627"
+   },
+   {
+    "set_id": "fe0ddd44-ef02-4827-b164-7fcbb45bcc1b",
+    "effective_time": "20240105"
+   },
+   {
+    "set_id": "d0fe44f9-7747-4909-b927-3b24aa6e7e09",
+    "effective_time": "20220518"
+   }
+  ],
+  "METHYLPROMAZINE": [],
+  "TAMOXIFEN": [
+   {
+    "set_id": "509f8ba3-214d-aec8-e063-6294a90af498",
+    "effective_time": "20260430"
+   },
+   {
+    "set_id": "8d731e7e-3b04-49a2-a0f6-3779422174cc",
+    "effective_time": "20260319"
+   },
+   {
+    "set_id": "8c0eb763-420a-4106-ba56-526b53a7f72b",
+    "effective_time": "20260319"
+   },
+   {
+    "set_id": "9b8a4211-120f-4981-ad69-928accb97637",
+    "effective_time": "20251201"
+   },
+   {
+    "set_id": "c82205a3-ae0c-4ce5-b04b-9581cd8c70d4",
+    "effective_time": "20251110"
+   }
+  ],
+  "LOXAPINE": [
+   {
+    "set_id": "ae8e299c-4003-4ccf-badc-fb665a997b20",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "3e412c36-66b0-444b-833b-cea79976844e",
+    "effective_time": "20261103"
+   },
+   {
+    "set_id": "50e11732-7387-452d-b3e6-db3a431d5c4a",
+    "effective_time": "20261001"
+   },
+   {
+    "set_id": "ce8c5a31-7600-4525-a0c7-b3adc9ec2977",
+    "effective_time": "20260903"
+   },
+   {
+    "set_id": "832ce6b1-5846-4a5b-adb4-ac4e0f502d78",
+    "effective_time": "20260715"
+   }
+  ],
+  "TAMSULOSIN": [
+   {
+    "set_id": "a608ddc8-fe42-484e-b61f-307c60151138",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "14db58df-7584-410b-8cf4-4b928dada859",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "8cb27f78-2d5d-4640-b7b5-ed06973c8133",
+    "effective_time": "20261125"
+   },
+   {
+    "set_id": "b30e2bde-b20e-4899-a100-f44170d8165b",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "f6b6aeab-bedd-4254-8811-4f65cf8a351f",
+    "effective_time": "20261112"
+   }
+  ],
+  "PRIMIDONE": [
+   {
+    "set_id": "4a8e309f-d89e-4b1a-abb2-856a66ebbff9",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "eca1d642-8556-4575-b4ef-8793389201b0",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "0193c0a4-f593-609c-e063-6294a90aaa68",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "439096a4-c5d5-4ad8-be9c-238973a3e290",
+    "effective_time": "20261028"
+   },
+   {
+    "set_id": "dc018b1d-72d3-45a2-84ff-cf9499c7ae97",
+    "effective_time": "20261022"
+   }
+  ],
+  "METOCLOPRAMIDE": [
+   {
+    "set_id": "62bbb17d-267c-ff18-e063-6394a90ae8c6",
+    "effective_time": "20261216"
+   },
+   {
+    "set_id": "b346be63-2497-4834-8e0d-98bc20b9a81c",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "5d31d815-50fa-4e78-8ebd-affc2514ce78",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "3ce3245f-7021-5135-e063-6394a90a7d95",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "74358569-7a24-4a59-a7fc-500d2341d6cb",
+    "effective_time": "20261202"
+   }
+  ],
+  "CARBINOXAMINE": [
+   {
+    "set_id": "14266e97-674b-b6a9-37a2-a955f0a01c4f",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "a845fc15-c675-4e33-840c-6a74e79d0ced",
+    "effective_time": "20261005"
+   },
+   {
+    "set_id": "c40b3f4e-2d71-41a1-a1fc-f64f38724879",
+    "effective_time": "20260312"
+   },
+   {
+    "set_id": "199f46e5-6288-5627-e063-6294a90ae086",
+    "effective_time": "20260312"
+   },
+   {
+    "set_id": "163db29b-f035-6696-e063-6294a90a7e06",
+    "effective_time": "20260106"
+   }
+  ],
+  "MYCOPHENOLIC ACID": [
+   {
+    "set_id": "30cb1078-929b-4c0f-be1d-49ef352dfab9",
+    "effective_time": "20251229"
+   }
+  ],
+  "FENFLURAMINE": [
+   {
+    "set_id": "e88f360e-33ad-4cd6-b2de-5ef885857c5d",
+    "effective_time": "20261022"
+   }
+  ],
+  "TRANEXAMIC ACID": [
+   {
+    "set_id": "e5a52dad-e328-48f2-9182-4df46f5572ef",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "a93d6ef3-e160-db0d-142f-9b91af8d8428",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "1553f7eb-d5a8-4274-9762-5bcc5ffcf809",
+    "effective_time": "20261201"
+   },
+   {
+    "set_id": "ed552a1b-07c0-4379-92f6-fc99cca5bec9",
+    "effective_time": "20261031"
+   },
+   {
+    "set_id": "40e3e10f-a787-42f2-a2c0-0ce2cb1ab916",
+    "effective_time": "20261031"
+   }
+  ],
+  "GEMCITABINE": [
+   {
+    "set_id": "e18ed1cb-7dd0-4001-bfda-17d1f4587fb8",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "a5949d02-29eb-4626-ad35-b7614bb0fa95",
+    "effective_time": "20261203"
+   },
+   {
+    "set_id": "e11eeff7-bcaf-4bf1-8da8-88138e01af84",
+    "effective_time": "20261202"
+   },
+   {
+    "set_id": "73ae04d8-38f9-4d3d-b0c2-71d22af1fc86",
+    "effective_time": "20261119"
+   },
+   {
+    "set_id": "3aef8dbc-34d0-4150-89f0-3b16cf0fbfdb",
+    "effective_time": "20261026"
+   }
+  ],
+  "BUPROPION": [
+   {
+    "set_id": "c37bb183-f272-4cae-96e1-7042c1dd7bcf",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "5dec4414-5595-46c9-ada9-3fbe98152040",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "1724f474-d6ab-46af-940f-7f874d4ff7fc",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "069e6828-e599-4614-9645-9cf1382ac93e",
+    "effective_time": "20261218"
+   },
+   {
+    "set_id": "2a13267f-c47f-4791-a8f9-4bbb5c804027",
+    "effective_time": "20261211"
+   }
+  ],
+  "NALBUPHINE": [
+   {
+    "set_id": "dd621bfa-ce48-4c27-b247-a6d885f70b72",
+    "effective_time": "20261109"
+   },
+   {
+    "set_id": "596826ff-e471-4d4f-9a73-2a34e2af2dd6",
+    "effective_time": "20261105"
+   },
+   {
+    "set_id": "a99fe500-f52b-483c-807c-178f1a78a02b",
+    "effective_time": "20260716"
+   },
+   {
+    "set_id": "4ef2c0dc-3ab4-4bb1-aff0-523e3c23ad2d",
+    "effective_time": "20260424"
+   },
+   {
+    "set_id": "6025e8d4-5083-4c3a-58a0-050e7b0b6150",
+    "effective_time": "20251231"
+   }
+  ],
+  "ORPHENADRINE": [
+   {
+    "set_id": "c8d8596a-b81f-4b83-a2f3-a55922ca4a82",
+    "effective_time": "20261020"
+   },
+   {
+    "set_id": "7905e80f-b60b-48e8-8e63-a3e50211bfe4",
+    "effective_time": "20260810"
+   },
+   {
+    "set_id": "8ca9438d-320f-4499-aee7-6b8ca7cccc65",
+    "effective_time": "20260807"
+   },
+   {
+    "set_id": "59000b66-166e-75d2-e053-2a91aa0af3c0",
+    "effective_time": "20260626"
+   },
+   {
+    "set_id": "1b4e379e-8051-421f-a0f4-ad9e6fb9476a",
+    "effective_time": "20260226"
+   }
+  ],
+  "RIZATRIPTAN": [],
+  "PRASTERONE": [
+   {
+    "set_id": "ada639d4-bac0-2ad0-e053-2a95a90afce7",
+    "effective_time": "20260717"
+   }
+  ],
+  "DOCETAXEL ANHYDROUS": [
+   {
+    "set_id": "3538b979-8cac-49ed-b8dc-50f73ce38c72",
+    "effective_time": "20261019"
+   },
+   {
+    "set_id": "2fb017fd-e55e-43ef-9024-07f2d412b37b",
+    "effective_time": "20260715"
+   },
+   {
+    "set_id": "2992d633-08fa-44f3-b14d-41700f24686b",
+    "effective_time": "20260415"
+   },
+   {
+    "set_id": "8fb7d980-d6c7-468b-a9f0-adff16101a4b",
+    "effective_time": "20251217"
+   },
+   {
+    "set_id": "30077f79-341f-4618-9ec5-23b17b212fae",
+    "effective_time": "20250909"
+   }
+  ],
+  "ZOLEDRONIC ACID ANHYDROUS": [],
+  "DIPYRIDAMOLE": [
+   {
+    "set_id": "6093dcd9-82d2-414f-8507-eda22c14f626",
+    "effective_time": "20260520"
+   },
+   {
+    "set_id": "226099e2-70bb-4b9b-bb52-c20fbca2aec5",
+    "effective_time": "20260429"
+   },
+   {
+    "set_id": "a18b2af5-7c4a-4b7f-92c7-8a76e34da373",
+    "effective_time": "20260415"
+   },
+   {
+    "set_id": "9bd34108-9d98-c4ca-e053-2995a90a2bc8",
+    "effective_time": "20250108"
+   },
+   {
+    "set_id": "312aadb1-435c-4aa7-8e46-6506cedacaa0",
+    "effective_time": "20241126"
+   }
+  ],
+  "PHYSOSTIGMINE": [],
+  "GABAPENTIN": [
+   {
+    "set_id": "ce0f0d7f-da6d-47da-a4ed-fb8f72902412",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "abb56036-88df-4720-ba78-529971671545",
+    "effective_time": "20261222"
+   },
+   {
+    "set_id": "d1aa4690-57b5-4a3e-ac12-85f777dbd05e",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "c7f21eaa-68ee-420c-9c98-e997cc73a297",
+    "effective_time": "20261221"
+   },
+   {
+    "set_id": "a75c9157-a1fc-44cc-89f8-c5a3742fb9ed",
+    "effective_time": "20261221"
+   }
+  ],
+  "CESAMET": [],
+  "OXYMORPHONE": [
+   {
+    "set_id": "22c7652a-aa16-4fa8-89d9-517e69059068",
+    "effective_time": "20260629"
+   },
+   {
+    "set_id": "dcb5b5d2-7d0a-497a-8f1e-3b96fd43320b",
+    "effective_time": "20260130"
+   },
+   {
+    "set_id": "3eb971cf-ab82-49f3-a46c-4d76a8ce599e",
+    "effective_time": "20260119"
+   },
+   {
+    "set_id": "3f4e703a-e398-42fd-8759-e398c79955f1",
+    "effective_time": "20260115"
+   },
+   {
+    "set_id": "95804e72-232d-425d-b23d-a66f43bdf0c6",
+    "effective_time": "20251215"
+   }
+  ],
+  "METHACHOLINE": [
+   {
+    "set_id": "e8983096-65e6-41f2-8b6f-bbf0a7227307",
+    "effective_time": "20260715"
+   }
+  ],
+  "MEPROBAMATE": [
+   {
+    "set_id": "17d814e2-b277-4dce-8615-e7fd7cab773f",
+    "effective_time": "20260708"
+   },
+   {
+    "set_id": "a0891a32-105b-48bc-a246-5e179d2e7fa1",
+    "effective_time": "20230110"
+   },
+   {
+    "set_id": "3b255bcd-0218-44f8-830b-971f5ec45276",
+    "effective_time": "20211001"
+   }
+  ],
+  "GUAIFENESIN": [],
+  "UREA": [
+   {
+    "set_id": "dbb67007-5afc-4638-bfb9-c3737cc4ef5f",
+    "effective_time": "20261210"
+   },
+   {
+    "set_id": "53ccf801-c1c6-42c8-a511-da33c308076f",
+    "effective_time": "20261209"
+   },
+   {
+    "set_id": "3f5bc584-a52f-3b5e-e063-6294a90a5674",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "37576876-738c-ac79-e063-6394a90a84fe",
+    "effective_time": "20261207"
+   },
+   {
+    "set_id": "e79004b9-ffbc-3d06-e053-2995a90a8cd7",
+    "effective_time": "20261203"
+   }
+  ],
+  "FLUOCINOLONE ACETONIDE": [
+   {
+    "set_id": "622c9804-0be0-4dec-a6ba-5cf4b5578a84",
+    "effective_time": "20261204"
+   },
+   {
+    "set_id": "bc61c619-a71c-46f5-80f1-9e9ee71134aa",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "113e167a-a9fe-440e-9446-d6d87963ef46",
+    "effective_time": "20261027"
+   },
+   {
+    "set_id": "30b0013a-d289-4230-8f50-0a0ff05f4b5e",
+    "effective_time": "20260618"
+   },
+   {
+    "set_id": "4790bdfa-c964-4c3e-9d01-c2fb23a0172e",
+    "effective_time": "20260526"
+   }
+  ],
+  "Nystatin": [
+   {
+    "set_id": "30175930-f5fa-403d-a3ac-3bdbbe723641",
+    "effective_time": "20261217"
+   },
+   {
+    "set_id": "591b010a-1197-4f55-b110-08139cb88f15",
+    "effective_time": "20261123"
+   },
+   {
+    "set_id": "b25cbae5-eaf5-4501-b013-02c778ca4a4e",
+    "effective_time": "20261117"
+   },
+   {
+    "set_id": "7d8a30ab-465e-4804-a06b-afd689e16683",
+    "effective_time": "20261112"
+   },
+   {
+    "set_id": "56aca0e2-8691-4701-beba-e2315524709f",
+    "effective_time": "20261027"
+   }
+  ],
+  "Pentazocine": [],
+  "Clidinium": [],
+  "Choline magnesium trisalicylate": [],
+  "Teriparatide": [
+   {
+    "set_id": "cbb90042-1753-4d84-84e3-76d6be8292d0",
+    "effective_time": "20261223"
+   },
+   {
+    "set_id": "d77d40db-7f38-88eb-fd5d-4282f0642028",
+    "effective_time": "20261120"
+   },
+   {
+    "set_id": "9d3f65e2-e8f0-4d33-b79e-989013dd3ca3",
+    "effective_time": "20261118"
+   },
+   {
+    "set_id": "d371f0f7-d492-4481-b360-051456d56d65",
+    "effective_time": "20261006"
+   },
+   {
+    "set_id": "2d0c89a2-3849-adf6-007d-aeca21cf417c",
+    "effective_time": "20260831"
+   }
+  ],
+  "Dalteparin": [
+   {
+    "set_id": "23527b8b-9b28-4e6d-9751-33b143975ac7",
+    "effective_time": "20261208"
+   }
+  ],
+  "Parnaparin": [],
+  "Secale cereale pollen": [],
+  "Polyethylene glycol 400": [],
+  "Polyethylene glycol 300": [],
+  "Tuberculin purified protein derivative": [
+   {
+    "set_id": "a4a732e9-b8ee-4e6d-8b9a-6a9d2c36bfcd",
+    "effective_time": "20260501"
+   },
+   {
+    "set_id": "deb72580-bf6b-11e7-8268-424c58303031",
+    "effective_time": "20231115"
+   },
+   {
+    "set_id": "8774f139-1e9e-d476-e053-2a95a90a454c",
+    "effective_time": "20231115"
+   },
+   {
+    "set_id": "8774d7cc-5352-8e05-e053-2995a90a8fd6",
+    "effective_time": "20231115"
+   },
+   {
+    "set_id": "8774b7a5-543a-2e94-e053-2a95a90ae1f3",
+    "effective_time": "20231115"
+   }
+  ],
+  "Ferrous fumarate": [],
+  "Lonapegsomatropin": [
+   {
+    "set_id": "9229f871-bc61-4ddc-8122-d126d40e36ac",
+    "effective_time": "20261021"
+   }
+  ],
+  "OCTODRINE": []
+ },
+ "fetched": [
+  "2026-12-26"
+ ],
+ "reading": "every rate is a lower bound; a pair the label does not state is not shown to be wrong; read a pair rate only next to the control rate"
+}

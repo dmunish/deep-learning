@@ -128,3 +128,63 @@ def test_the_repository_results_are_all_stamped_and_match_their_manifests():
     root = config.ROOT / "results"
     problems = pv.audit_results(root, config.ROOT / "data" / "releases")
     assert problems == [], "\n".join(problems)
+
+
+def _rewrite_line_endings(path, crlf: bool):
+    raw = path.read_bytes().replace(b"\r\n", b"\n")
+    path.write_bytes(raw.replace(b"\n", b"\r\n") if crlf else raw)
+
+
+def test_a_stamp_survives_a_checkout_with_the_other_line_endings(env):
+    """Stamped on Linux (LF), audited on a Windows checkout with autocrlf (CRLF), and the other way round."""
+    manifest = paths.release_dir("r1") / "manifest.json"
+    _rewrite_line_endings(manifest, crlf=False)
+    out = paths.results_dir("r1") / "grid"
+    doc = pv.stamp(out, paths.release_dir("r1"), command="polarity.test lf")
+    (out / "result.json").write_text("{}", encoding="utf-8")
+    assert pv.audit_results() == []
+    _rewrite_line_endings(manifest, crlf=True)
+    assert pv.release_stamp(paths.release_dir("r1"))["manifest_sha256"] == doc["manifest_sha256"] and pv.audit_results() == []
+    pv.stamp(out, paths.release_dir("r1"), command="polarity.test crlf")  # a second run from the other checkout joins the same folder
+    assert len(json.loads((out / pv.PROVENANCE_FILE).read_text(encoding="utf-8"))["runs"]) == 2
+
+
+def test_text_hash_ignores_only_line_endings(tmp_path):
+    (tmp_path / "a").write_bytes(b"x: 1\ny: 2\n")
+    (tmp_path / "b").write_bytes(b"x: 1\r\ny: 2\r\n")
+    (tmp_path / "c").write_bytes(b"x: 1\ny: 3\n")
+    assert pv.text_sha256(tmp_path / "a") == pv.text_sha256(tmp_path / "b") != pv.text_sha256(tmp_path / "c")
+    assert pv._sha256(tmp_path / "a") != pv._sha256(tmp_path / "b")  # binary files are still hashed as they are
+
+
+def test_config_hashes_do_not_depend_on_the_checkout(tmp_path, monkeypatch):
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    (cfg / "one.yaml").write_bytes(b"a: 1\nb: 2\n")
+    monkeypatch.setattr(pv.config, "config_dir", lambda: cfg)
+    lf = pv.config_hashes()
+    (cfg / "one.yaml").write_bytes(b"a: 1\r\nb: 2\r\n")
+    assert pv.config_hashes() == lf
+
+
+def test_old_windows_stamps_are_migrated_but_only_when_the_content_is_provably_the_same(env):
+    manifest = paths.release_dir("r1") / "manifest.json"
+    _rewrite_line_endings(manifest, crlf=False)
+    out = paths.results_dir("r1") / "grid"
+    pv.stamp(out, paths.release_dir("r1"), command="polarity.test new")
+    (out / "result.json").write_text("{}", encoding="utf-8")
+    stamp_file = out / pv.PROVENANCE_FILE
+    doc = json.loads(stamp_file.read_text(encoding="utf-8"))
+    import hashlib
+
+    good = doc["manifest_sha256"]
+    doc["manifest_sha256"] = hashlib.sha256(manifest.read_bytes().replace(b"\n", b"\r\n")).hexdigest()  # what the old code recorded on Windows
+    stamp_file.write_text(json.dumps(doc), encoding="utf-8")
+    assert pv.audit_results() != []
+    assert pv.migrate_line_ending_stamps() == ["r1/grid/provenance.json"] and pv.audit_results() == []
+    migrated = json.loads(stamp_file.read_text(encoding="utf-8"))
+    assert migrated["manifest_sha256"] == good and migrated["manifest_hash_migrated"] == "line endings normalised"
+    assert pv.migrate_line_ending_stamps() == []  # nothing left to do
+    migrated["manifest_sha256"] = "0" * 64  # a stamp for a different build is never touched
+    stamp_file.write_text(json.dumps(migrated), encoding="utf-8")
+    assert pv.migrate_line_ending_stamps() == [] and pv.audit_results() != []

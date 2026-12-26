@@ -43,6 +43,14 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def text_sha256(path: Path | str) -> str:
+    """Hash of a text file that git manages, with Windows line endings read as Unix ones.
+
+    A checkout with ``core.autocrlf`` changes the bytes of the same committed file, so a hash of the raw bytes differs between
+    a Windows and a Linux machine and a stamp made on one would be rejected on the other. Binary files keep ``_sha256``."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def release_stamp(bench_dir: Path | str) -> dict[str, Any]:
     """Identity of a release: its folder name, the version it declares, and the hash of its manifest."""
     bench = Path(bench_dir).resolve()
@@ -50,7 +58,7 @@ def release_stamp(bench_dir: Path | str) -> dict[str, Any]:
     if not manifest.exists():
         raise ProvenanceError(f"{bench} has no {MANIFEST_FILE}: not a benchmark release (build or pull one first)")
     return {"release": bench.name, "benchmark_version": json.loads(manifest.read_text(encoding="utf-8")).get("version"),
-            "manifest_sha256": _sha256(manifest)}
+            "manifest_sha256": text_sha256(manifest)}
 
 
 def git_state() -> dict[str, Any]:
@@ -68,7 +76,7 @@ def git_state() -> dict[str, Any]:
 
 def config_hashes() -> dict[str, str]:
     """sha256 of every ``config/*.yaml``: runs made under different settings are visible as such."""
-    return {f.name: _sha256(f)[:16] for f in sorted(config.config_dir().glob("*.yaml"))}
+    return {f.name: text_sha256(f)[:16] for f in sorted(config.config_dir().glob("*.yaml"))}
 
 
 def _results_release_of(path: Path) -> str | None:
@@ -148,7 +156,7 @@ def audit_results(results_root: Path | str | None = None, releases_dir: Path | s
     problems: list[str] = []
     for release_folder in sorted(p for p in root.glob("*") if p.is_dir()) if root.exists() else []:
         manifest = rel_dir / release_folder.name / MANIFEST_FILE
-        expected = _sha256(manifest) if manifest.exists() else None
+        expected = text_sha256(manifest) if manifest.exists() else None
         for f in sorted(p for p in release_folder.rglob("*") if p.is_file() and p.name != PROVENANCE_FILE):
             st = find_stamp(f, release_folder)
             where = f.relative_to(root).as_posix()
@@ -165,9 +173,32 @@ def audit_results(results_root: Path | str | None = None, releases_dir: Path | s
     return sorted(set(problems))
 
 
+def migrate_line_ending_stamps(results_root: Path | str | None = None, releases_dir: Path | str | None = None) -> list[str]:
+    """Rewrite stamps made before manifests were hashed with normalised line endings.
+
+    A stamp is changed only when its hash is exactly the hash of this release's manifest with Windows line endings, which
+    shows that the content is the same and only the checkout differed. Any other mismatch is left for ``audit`` to report."""
+    root = Path(results_root) if results_root else paths.results_root()
+    rel_dir = Path(releases_dir) if releases_dir else paths.release_dir().parent
+    changed: list[str] = []
+    for f in sorted(root.rglob(PROVENANCE_FILE)) if root.exists() else []:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        manifest = rel_dir / str(doc.get("release")) / MANIFEST_FILE
+        if not manifest.exists() or not doc.get("manifest_sha256"):
+            continue
+        unix = manifest.read_bytes().replace(b"\r\n", b"\n")
+        new, windows = hashlib.sha256(unix).hexdigest(), hashlib.sha256(unix.replace(b"\n", b"\r\n")).hexdigest()
+        if doc["manifest_sha256"] == windows != new:
+            doc["manifest_sha256"] = new
+            doc["manifest_hash_migrated"] = "line endings normalised"
+            f.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+            changed.append(f.relative_to(root).as_posix())
+    return changed
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["audit", "stamp-existing"])
+    ap.add_argument("cmd", choices=["audit", "stamp-existing", "migrate-line-endings"])
     ap.add_argument("--release", default=None)
     ap.add_argument("--note", default=None)
     a = ap.parse_args(argv)
@@ -175,6 +206,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         problems = audit_results()
         print("\n".join(problems) if problems else "all results are stamped and match their release manifests")
         return 1 if problems else 0
+    if a.cmd == "migrate-line-endings":
+        changed = migrate_line_ending_stamps()
+        print(f"rewrote {len(changed)} stamp(s) made on a checkout with other line endings" if changed else "no stamp needed rewriting")
+        return 0
     release = a.release or paths.benchmark_version()
     stamp(paths.results_root() / release, paths.release_dir(release), command="polarity.core.provenance stamp-existing",
           retroactive=True, note=a.note)

@@ -177,3 +177,17 @@ def test_command_line_reports_errors_without_a_traceback(machine, tmp_path, caps
     machine("rebuilt", seed=1)
     assert R.main(["unpack", str(tmp_path / "p.tar.gz")]) == 1
     assert "different build" in capsys.readouterr().err
+
+
+def test_results_from_a_linux_checkout_unpack_on_a_windows_one(machine, tmp_path):
+    """The two machines hold the same release, one with CRLF in the committed manifest: its results must still be accepted."""
+    out = _run("stage1")
+    archive = R.pack("r1", out=tmp_path / "p.tar.gz")["archive"]
+    machine("laptop")
+    import shutil
+
+    shutil.copytree(tmp_path / "gpu" / "data" / "releases" / "r1", paths.release_dir("r1"), dirs_exist_ok=True)
+    manifest = paths.release_dir("r1") / "manifest.json"
+    manifest.write_bytes(manifest.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    R.unpack(archive)
+    assert (paths.results_dir("r1") / "stage1" / "result.json").exists() and pv.audit_results() == []
