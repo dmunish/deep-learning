@@ -2,13 +2,13 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 12, todo 31, blocked 1.
+Updated 2026-12-26. done 14, todo 29, blocked 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
-| **G1** Data frozen (release 1.0 built, verified, published) | 3/7 | D1, D2, D3, D4, D5, D6, D7 |
+| **G1** Data frozen (release 1.0 built, verified, published) | 5/7 | D1, D2, D3, D4, D5, D6, D7 |
 | **G2** Experiments rerun on release 1.0 | 0/10 | X1, X2, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
@@ -23,7 +23,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **open** | 3 seeds; promote 4 cells from stage 1; a run stops when validation has not improved for 8 evaluations; the pre-registered decision-gate rule stays unchanged. | X1, X2, X4 |
 | Q7 | How many epochs and what embedding size for the full KGE runs? | **open** | Decide after A2's convergence run (about 1 GPU hour). Take the smaller setting unless the larger one is clearly better on validation. | X1, X2 |
 | Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. | N1, N2, X1, X2, X4 |
-| Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. | D5 |
+| Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. |  |
 | Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | N1, N2, A3, X1, X2, X4 |
 | Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. | N1, A3, X1, X2 |
 | Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. | A3, L1, L2 |
@@ -37,7 +37,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 - **E13** Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept (T1, ~2 h, cpu)
 - **E14** Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release (any, ~1.5 h, cpu)
 - **A2** Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
-- **D4** Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) (T2, ~0.5 h, cpu)
+- **D6** Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample (T2, ~2 h, cpu)
+- **D7** Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub (T2, ~1 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
 
@@ -78,8 +79,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | D8 | Rebuild the subgraph from OptimusKG once Harvard Dataverse is back and compare it with the pinned copy | T2 | BLOCKED | 1 | cpu |  |  |
 | D2 | Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK, ChEMBL withdrawn | T2 | DONE | 2 | cpu |  |  |
 | D3 | Per external source, report how many pairs map to graph ids and which tiers they add; propose the set for release 1.0 (decision Q2) | T2 | DONE | 2 | cpu | D2 |  |
-| D4 | Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) | T2 | TODO | 0.5 | cpu | D2 |  |
-| D5 | Build release 1.0 with the hub (sources as switched on in config/benchmark.yaml, DEC-035; set benchmark_version to 1.0); all leakage checks must pass; regenerate the datasheet | T2 | TODO | 1 | cpu | D1, D3, D4 | Q2 |
+| D4 | Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) | T2 | DONE | 0.5 | cpu | D2 |  |
+| D5 | Build release 1.0 with the hub (sources as switched on in config/benchmark.yaml, DEC-035; set benchmark_version to 1.0); all leakage checks must pass; regenerate the datasheet | T2 | DONE | 1 | cpu | D3, D4 | Q2 |
 | D6 | Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample | T2 | TODO | 2 | cpu | D5 |  |
 | D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | TODO | 1 | cpu | D5 |  |
 
@@ -115,4 +116,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 41.3 on a CPU (work and short jobs), 42.5 GPU hours.
+Estimated hours still open: 39.8 on a CPU (work and short jobs), 42.5 GPU hours.

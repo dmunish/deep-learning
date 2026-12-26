@@ -78,6 +78,7 @@ def test_stray_external_files_do_not_change_a_build(data_root):
     raw.nodes.write_parquet(sub / "nodes.parquet")
     raw.edges.write_parquet(sub / "edges.parquet")
     before = hub.build_release("a")
+    assert before["version"] == "a"  # the manifest names the release that was built, not the configured default
     (paths.external_dir()).mkdir(parents=True)
     pl.DataFrame({"drug_name": ["x"], "disease_name": ["y"]}).write_csv(paths.external_dir() / "sidekick.csv")  # not enabled
     after = hub.build_release("b")

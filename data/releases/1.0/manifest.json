@@ -1,0 +1,242 @@
+{
+  "config": {
+    "contra_tier": "contraindication_abs",
+    "degree_caliper": 0.5,
+    "flag_propagation": "target_overlap",
+    "min_test_pairs": 500,
+    "seed": 42,
+    "tanimoto_threshold": 0.6,
+    "target_caliper": 5
+  },
+  "files": {
+    "disease_features.parquet": {
+      "rows": 36489,
+      "sha256": "8d113a2a0b114c856e9e2a13966ef595350971c7de64dcdd7a749e871d4f65b6"
+    },
+    "drug_features.parquet": {
+      "rows": 17747,
+      "sha256": "b4b329f45d55e93d97188d19196dd600fc53786fd46509eabd8ffd5e314793ac"
+    },
+    "labels_safety.parquet": {
+      "rows": 306492,
+      "sha256": "9b1519e120317a750b02c379312c0887aa5322deb8e2d779d6c67929fe2334e5"
+    },
+    "matched_pairs.parquet": {
+      "rows": 45073,
+      "sha256": "0b5396837f7e82ead46fcbf3ffd333ecfc7903de291d8905e206cb58d408a0f0"
+    },
+    "nodes.parquet": {
+      "rows": 95896,
+      "sha256": "da921940e26e61ddc90e16791e4dbb921339ce67ed4803d8b9d3da68c66df7fd"
+    },
+    "target_vocab.json": {
+      "rows": 17231,
+      "sha256": "f3d98e949d163d1abbb687e214d3155dbd6f7df13767ff0d6af123d69c6f25fb"
+    },
+    "triples.parquet": {
+      "rows": 2809765,
+      "sha256": "9e0c03cfea5cc67de13c2e5f2b5fcfaac8943d269ca335ec51820bd8d642e62d"
+    }
+  },
+  "inputs": {
+    "atc.csv": "d997b4bd1b8f09f60911e724f95f2110630a6e700270741ca1ca97695e14ce67",
+    "edges.parquet": "7249b0127d727064de98b2fc1a73c98a0892a4421f8402014402af3bf15b909f",
+    "nodes.parquet": "1d4a6c54f431455ec196beafb3d0774c292fbe2d55c588b7d355e590f442db37",
+    "sidekick.csv": "97315e0adf0c0e5c7df9dbba8135d0e47fa62ad79f6667c0a49976419eb339c8",
+    "withdrawn.csv": "8b647c02a4eda08acc09074b04545e602cdd583425e4fa8da5734d3bb7149877"
+  },
+  "label_sources": {
+    "atc_available": true,
+    "enabled": [
+      "atc",
+      "chembl_withdrawn",
+      "sidekick"
+    ],
+    "external": [
+      "sidekick.csv",
+      "withdrawn.csv"
+    ],
+    "external_report": {
+      "sidekick.csv": {
+        "input_rows": 4485,
+        "mapped": 2655,
+        "unmapped_disease": 979,
+        "unmapped_drug": 851
+      },
+      "withdrawn.csv": {
+        "in_graph": 318,
+        "input_ids": 365
+      }
+    },
+    "optimuskg": true
+  },
+  "leakage": {
+    "cold_drug_tanimoto_drug_disjoint": {
+      "detail": 0,
+      "pass": true
+    },
+    "cold_drug_tanimoto_max_component_fraction": {
+      "detail": 0.0105,
+      "pass": true
+    },
+    "cold_drug_target_atc_drug_disjoint": {
+      "detail": 0,
+      "pass": true
+    },
+    "cold_drug_target_atc_max_component_fraction": {
+      "detail": 0.0221,
+      "pass": true
+    },
+    "cold_drug_umap_drug_disjoint": {
+      "detail": 0,
+      "pass": true
+    },
+    "cold_drug_umap_max_component_fraction": {
+      "detail": 0.0291,
+      "pass": true
+    },
+    "double_cold_unseen_drugs_and_diseases": {
+      "detail": [
+        0,
+        0
+      ],
+      "pass": true
+    },
+    "matched_pairs_consistent_with_labels": {
+      "detail": 0,
+      "pass": true
+    },
+    "no_inverse_leak": {
+      "detail": 0,
+      "pass": true
+    },
+    "tanimoto_cross_partition_below_threshold": {
+      "detail": 0.598,
+      "pass": true
+    },
+    "triples_have_no_drug_disease_labels": {
+      "detail": [],
+      "pass": true
+    }
+  },
+  "leakage_all_pass": true,
+  "matching": {
+    "cold_drug_tanimoto": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 5258,
+      "yield_ok": true
+    },
+    "cold_drug_target_atc": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 5252,
+      "yield_ok": true
+    },
+    "cold_drug_umap": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 5151,
+      "yield_ok": true
+    },
+    "double_cold": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 1332,
+      "yield_ok": true
+    },
+    "warm": {
+      "caliper_used": {
+        "degree": 0.5,
+        "target_count": 5
+      },
+      "fallbacks": [],
+      "n_test_pairs": 1993,
+      "yield_ok": true
+    }
+  },
+  "n_drugs": 17747,
+  "n_drugs_with_structure": 9881,
+  "n_target_vocab": 17231,
+  "split_report": {
+    "cold_drug_tanimoto": {
+      "max_component_fraction": 0.010480644615991436,
+      "n_groups": 5615,
+      "pair_counts": {
+        "cal": 30803,
+        "test": 62147,
+        "train": 182765,
+        "val": 30777
+      },
+      "structureless_forced_to_train": 7866,
+      "threshold_requested": 0.6,
+      "threshold_used": 0.6
+    },
+    "cold_drug_target_atc": {
+      "grouping_source": "atc",
+      "max_component_fraction": 0.022144587817659322,
+      "n_groups": 7881,
+      "pair_counts": {
+        "cal": 29365,
+        "test": 60993,
+        "train": 186505,
+        "val": 29629
+      },
+      "refine_level": 0
+    },
+    "cold_drug_umap": {
+      "max_component_fraction": 0.0290753366766214,
+      "method": "umap",
+      "n_clusters": 40,
+      "n_groups": 40,
+      "pair_counts": {
+        "cal": 30854,
+        "test": 61939,
+        "train": 182694,
+        "val": 31005
+      },
+      "structureless_forced_to_train": 7866
+    },
+    "double_cold": {
+      "max_component_fraction": 0.16227409638554216,
+      "n_disease_groups": 26,
+      "pair_counts": {
+        "cal": 2835,
+        "excluded": 177817,
+        "test": 12248,
+        "train": 110400,
+        "val": 3192
+      }
+    },
+    "warm": {
+      "pair_counts": {
+        "cal": 30649,
+        "test": 61299,
+        "train": 183895,
+        "val": 30649
+      }
+    }
+  },
+  "target_vocab_path": "target_vocab.json",
+  "tier_counts": {
+    "contraindication_abs": 11379,
+    "contraindication_rel": 2068,
+    "dual_polarity_overlap": 12652,
+    "indication": 45183,
+    "warning_boxed": 170561,
+    "withdrawn": 64649
+  },
+  "version": "1.0"
+}

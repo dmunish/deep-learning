@@ -47,6 +47,6 @@ Every value is read from the cited result file at render time; `PENDING` means t
 
 | Metric | Value | Source |
 |---|---|---|
-| Benchmark manifest - leakage checks all pass | PENDING | `data/releases/1.0/manifest.json` |
-| Benchmark manifest - indication pairs | PENDING | `data/releases/1.0/manifest.json` |
+| Benchmark manifest - leakage checks all pass | True | `data/releases/1.0/manifest.json` |
+| Benchmark manifest - indication pairs | 45,183 | `data/releases/1.0/manifest.json` |
 

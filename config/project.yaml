@@ -7,7 +7,7 @@ project:
 
 # The active benchmark release. data/releases/<version>/ holds the files; results/<version>/ holds every output
 # computed on them, so a result can never be mistaken for one computed on another build.
-benchmark_version: pilot
+benchmark_version: "1.0"
 
 paths:
   data_dir: data

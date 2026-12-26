@@ -60,5 +60,16 @@ def test_datasheet_reflects_the_build(tmp_path):
     assert any("No external safety table" in g for g in gaps)  # the mock has no SIDEKICK etc.
     fallback = {**m, "split_report": {**m["split_report"], "cold_drug_umap": {"method": "svd_fallback"}}}
     assert any("umap-learn" in g for g in datasheet.known_gaps(fallback))  # SVD fallback is disclosed (independent of the installed env)
-    assert any("DEC-017" in g for g in gaps) and any("SIDEKICK and WITHDRAWN" in g for g in gaps)
+    assert any("DEC-017" in g for g in gaps) and any("flattened" in g for g in gaps)
     assert not any("No ATC table" in g for g in gaps)  # the mock supplies ATC
+
+
+def test_datasheet_describes_the_sources_the_build_enabled(tmp_path):
+    m = build_mock_benchmark(tmp_path)
+    on = {**m, "label_sources": {**m["label_sources"], "enabled": ["sidekick", "chembl_withdrawn", "atc"],
+                                 "external_report": {"sidekick.csv": {"input_rows": 200, "mapped": 118}}}}
+    gaps = datasheet.known_gaps(on)
+    assert any("SIDEKICK" in g and "59% of its rows link" in g for g in gaps)
+    assert any("ChEMBL withdrawn list" in g for g in gaps) and any("mixes the two grouping keys" in g for g in gaps)
+    off = datasheet.known_gaps({**m, "label_sources": {**m["label_sources"], "enabled": []}})
+    assert not any("SIDEKICK (FDA" in g or "ChEMBL withdrawn list" in g for g in off)

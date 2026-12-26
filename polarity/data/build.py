@@ -24,7 +24,6 @@ from polarity.data import features, inputs, leakage, matching, splits
 from polarity.data.inputs import RawInputs
 from polarity.core.schemas import (
     ALL_FILES,
-    BENCHMARK_VERSION,
     LABELS_COLUMNS,
     MANIFEST_FILE,
     SPLIT_NAMES,
@@ -146,7 +145,7 @@ def build_benchmark(raw: RawInputs, out_dir: Path | str, cfg: BuildConfig = Buil
 
     tier_counts = {k: int(v) for k, v in labels.group_by("tier").len().iter_rows()}
     manifest: dict[str, Any] = {
-        "version": BENCHMARK_VERSION,
+        "version": out.name,  # the release folder is its version; the configured default is not necessarily what is being built
         "config": asdict(cfg),
         "label_sources": {
             "optimuskg": True,
