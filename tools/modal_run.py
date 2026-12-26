@@ -110,6 +110,7 @@ def _job(task: str, release: str, gpu: str | None) -> dict:
     device = "cuda" if gpu else "cpu"
     _sh(f"python -m polarity.check --release {release} --device {device}", log)
     info["preflight"] = "ok"
+    info["git_status"] = _sh("git status --porcelain", log, must=False).strip()  # anything listed here makes results say "uncommitted changes"
     out: dict = {}
     if task == "bench":  # the project's own epoch benchmark, twice: the second run is the one without start-up costs
         for k in (1, 2):
