@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 24, todo 20, blocked 1, deferred 1.
+Updated 2026-12-26. done 25, todo 19, blocked 1, deferred 1.
 
 ## Gates
 
@@ -12,7 +12,7 @@ Updated 2026-12-26. done 24, todo 20, blocked 1, deferred 1.
 | **G2** Experiments rerun on release 1.0 | 1/10 | X1, X2, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
-| **GH** Arms ready to hand to the GPU people | 9/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
+| **GH** Arms ready to hand to the GPU people | 10/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
 | **GV** Label validity evidence without human reviewers (DEC-036) | 2/2 | D6, D9 |
 
 ## Decisions
@@ -21,20 +21,19 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 | ID | Question | Status | Recommendation or answer | Holds up |
 |---|---|---|---|---|
-| Q7 | How many epochs and what embedding size for the full KGE runs? | **open** | Decide after A2's convergence run (about 1 GPU hour). Take the smaller setting unless the larger one is clearly better on validation. | X1, X2 |
 | Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. | X1, X2, X4 |
 | Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. |  |
 | Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | A3, X1, X2, X4 |
 | Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. | A3, X1, X2 |
 | Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. | A3, L1, L2 |
 | Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **settled** (DEC-037) | 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience. | X1, X2, X4 |
+| Q7 | How many epochs and what embedding size for the full KGE runs? | **settled** (DEC-040) | Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32. | X1, X2 |
 | Q8 | Which splits do stage 1, stage 2 and the extra splits use, and with how many seeds each? | **settled** (DEC-038) | Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits). | X1, X2 |
 
 ## Can start now
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **A2** Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **L1** Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones (T3, ~1.5 h, gpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -64,7 +63,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | E14 | Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release | any | DONE | 1.5 | cpu | E6 |  |
 | N1 | Notebook for the KGE arm (notebooks/kge.ipynb): preflight, epoch benchmark, stage 1, stage 2, proposed loss, heads, decision gate, pack results; every section resumable | any | DONE | 3 | cpu | E9, E10, E14, E13 | Q1, Q3, Q4, Q8, Q6 |
 | N2 | Notebook for the two-tower arm (notebooks/twotower.ipynb): preflight, three variants, three seeds, warm and cold, pack results | any | DONE | 1.5 | cpu | E9, E10, E14 | Q1, Q3, Q6 |
-| A2 | Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | TODO | 1 | gpu | E6, E10 |  |
+| A2 | Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | DONE | 1 | gpu | E6, E10 |  |
 | A3 | Smoke run of every arm on a real GPU (KGE smoke preset, two-tower, a small LLM) using the notebooks and the probe script; fix what breaks | T1 | TODO | 2 | gpu | N1, N2, L1, A2 | Q3, Q4, Q5 |
 | A4 | Freeze the hand-off: tag the commit, publish release 1.0 and its subgraph, send each person their section of docs/status/HOWTO.md | any | TODO | 1 | cpu | A3, D7 |  |
 
@@ -88,8 +87,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |  |
-| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 15 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7, Q8 |
-| X2 | Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs) | T1 | TODO | 33 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
+| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 19 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7, Q8 |
+| X2 | Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs) | T1 | TODO | 40 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | TODO | 0.3 | cpu | X2 |  |
 | X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | TODO | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
 | X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | DONE | 1.5 | cpu | D7 |  |
@@ -115,4 +114,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 23.3 on a CPU (work and short jobs), 55.5 GPU hours.
+Estimated hours still open: 23.3 on a CPU (work and short jobs), 65.5 GPU hours.

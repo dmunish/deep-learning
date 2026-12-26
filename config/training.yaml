@@ -1,10 +1,10 @@
 # Training budgets. A preset is a named, reproducible budget; results record which preset produced them.
 kge:
-  default_preset: pilot
+  default_preset: full   # settled in Q7 (DEC-040); the pilot preset made the pilot results only
   presets:
     smoke: {dim: 16,  epochs: 2,  batch: 1024, patience: 2, eval_every: 1}
     pilot: {dim: 128, epochs: 15, batch: 8192, patience: 4, eval_every: 3}   # what produced the v2.0 pilot results
-    full:  {dim: 256, epochs: 60, batch: 8192, patience: 8, eval_every: 2}
+    full:  {dim: 256, epochs: 40, batch: 8192, patience: 8, eval_every: 2}   # Q7, DEC-040: size 256 beat 128 on validation; it levels off by epoch 26 to 32 (task A2)
 
 # Every deep-model run also scores the Open Targets temporal queries from the model it just trained, so no checkpoint
 # is needed later. Needs data/external/ot/warn_<old>.parquet and warn_<new>.parquet (versions in config/sources.yaml).

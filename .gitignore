@@ -35,4 +35,6 @@ archive/phase1/results/preds/*.jsonl
 !archive/phase1/results/preds/probe/
 archive/phase1/results/preds_baselines/
 archive/phase1/data/train_subgraph/
+# Per-run score files from the KGE grid: 100 to 200 MB each, one pair per line. They stay on the machine that made them and travel in the results archive.
+results/**/preds_*.jsonl
 modal_results/

@@ -99,7 +99,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         t0 = time.time()
         tr.fit()
         sec = time.time() - t0
-        rep = {"seconds_per_epoch": sec, "steps_per_epoch": tr.steps_per_epoch(), "n_entities": g.n_entities,
+        # seconds_per_epoch is the whole one-epoch fit: the epoch plus the final scoring of the validation, calibration and test
+        # sets. The training epoch alone is train_seconds_per_epoch; a long run pays the scoring once per evaluation, not per epoch.
+        train = float(tr.history[0]["seconds"])
+        rep = {"seconds_per_epoch": sec, "train_seconds_per_epoch": round(train, 1), "scoring_seconds": round(sec - train, 1),
+               "steps_per_epoch": tr.steps_per_epoch(), "n_entities": g.n_entities,
                "bg_triples": int(len(g.bg)), "ind": int(len(g.ind)), "contra": int(len(g.contra)),
                "resume_ok": (out / "epoch_bench_ckpt" / "last.pt").exists()}
         if str(args.device).startswith("cuda"):

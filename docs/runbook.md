@@ -13,7 +13,7 @@ python -m polarity.data.hub pull        # or copy data/releases/<release>/ and r
 ```bash
 python -m polarity.models.kge.cli epoch-bench --preset full --device cuda --cu-per-hour <your CU/hr>
 ```
-Read `epoch_bench.json`: `seconds_per_epoch` sizes every later step and `resume_ok` must be true. Training budgets are
+Read `epoch_bench.json`: `train_seconds_per_epoch` is one training epoch and `scoring_seconds` the cost of scoring the validation, calibration and test sets once (`seconds_per_epoch` is the two together, so it overstates an epoch); a run costs its epochs times the first plus one scoring per evaluation, and `resume_ok` must be true. Training budgets are
 presets in `config/training.yaml` (`smoke`, `pilot`, `full`); results record which preset produced them.
 
 ## 2. Negative-sampling grid and the decision gate

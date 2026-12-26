@@ -45,3 +45,15 @@ def test_defaults_come_from_the_settled_plan_and_each_split_gets_its_own_folder(
     assert cli.main(["grid", "--stage", "2", "--split", "warm", "--seeds", "42", "--k-promote", "1", *common]) == 0
     assert {r["cell"] for r in _runs(out / "stage2_warm")} == {r["cell"] for r in rows} and len(_runs(out / "stage2_warm")) == 1
     assert not (out / "stage2_cold_drug_tanimoto").exists()
+
+
+def test_epoch_bench_separates_the_training_epoch_from_the_scoring_after_it(env):
+    import json
+
+    out = paths.results_dir("r1") / "bench"
+    assert cli.main(["epoch-bench", "--preset", "smoke", "--device", "cpu", "--no-temporal", "--out", str(out)]) == 0
+    rep = json.loads((out / "epoch_bench.json").read_text())
+    # the whole one-epoch fit is the epoch plus the scoring of the validation, calibration and test sets
+    assert rep["train_seconds_per_epoch"] > 0 and rep["scoring_seconds"] >= 0
+    assert abs(rep["train_seconds_per_epoch"] + rep["scoring_seconds"] - rep["seconds_per_epoch"]) < 0.2
+    assert rep["resume_ok"] is True
