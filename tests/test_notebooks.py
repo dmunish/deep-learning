@@ -98,10 +98,10 @@ def test_smoke_runs_never_write_into_the_real_results_folders(monkeypatch):
     log, ns = _replay("kge", monkeypatch, [("PRESET = None  ", 'PRESET = "smoke"  '), ("ONLY = None  ", 'ONLY = ["uniform_joint"]  ')])
     outs = {a[a.index("--out") + 1] for m, a in log if m == "polarity.models.kge.cli"}
     assert all("trial_kge" in o for o in outs) and not any(m == "polarity.eval.decision_gate" for m, _ in log)
-    assert ("preflight", [None, "cuda"]) in log and ns["ONLY"] == ["uniform_joint"]  # a smoke run checks the machine, not task A3's dependencies
+    assert ("preflight", ["A3", "cuda"]) in log and ns["ONLY"] == ["uniform_joint"]
     assert "uniform_joint" in [c[0] for c in grid.neg_sampling_grid(TrainConfig())]
     log2, _ = _replay("twotower", monkeypatch, [("EPOCHS = None  ", "EPOCHS = 1  ")])
-    assert ("preflight", [None, "cuda"]) in log2 and all("trial_twotower" in a[a.index("--out") + 1] for m, a in log2 if m == "polarity.models.twotower")
+    assert ("preflight", ["A3", "cuda"]) in log2 and all("trial_twotower" in a[a.index("--out") + 1] for m, a in log2 if m == "polarity.models.twotower")
 
 
 def test_the_kge_notebook_refuses_the_pilot_budget_for_a_real_run(monkeypatch):

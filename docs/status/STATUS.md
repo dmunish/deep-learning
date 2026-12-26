@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 25, todo 19, blocked 1, deferred 1.
+Updated 2026-12-26. done 25, todo 21, blocked 1, deferred 1.
 
 ## Gates
 
@@ -25,7 +25,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. |  |
 | Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | A3, X1, X2, X4 |
 | Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. | A3, X1, X2 |
-| Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. | A3, L1, L2 |
+| Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. | L1, L2 |
 | Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **settled** (DEC-037) | 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience. | X1, X2, X4 |
 | Q7 | How many epochs and what embedding size for the full KGE runs? | **settled** (DEC-040) | Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32. | X1, X2 |
 | Q8 | Which splits do stage 1, stage 2 and the extra splits use, and with how many seeds each? | **settled** (DEC-038) | Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits). | X1, X2 |
@@ -34,6 +34,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
+- **E15** Write each run's score files compressed (preds_*.jsonl.gz) and read both forms: a KGE run writes 340 MB of them, 28 GB for the 82 runs of X1 and X2, which does not fit on a Google Drive and cannot go in git (any, ~1.5 h, cpu)
+- **E16** Find where the 24 of every 43 minutes of a size-256 KGE run go (A2: 19.5 minutes of training, the rest outside it) and remove what is avoidable, before X1 and X2 spend about 59 GPU hours (T1, ~1.5 h, gpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **L1** Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones (T3, ~1.5 h, gpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -50,6 +52,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | E6 | Stamp every result folder with the release manifest hash (provenance.json), refuse mixing releases, and fail tests when a result is unstamped | any | DONE | 2 | cpu | E3 |  |
 | E7 | Retire the old branches; open the PR that replaces main with this tree | any | TODO | 1 | cpu | E4 |  |
 | E8 | Host the subgraph with the release (hub publish and pull --subgraph, hash-checked) so the pipeline does not depend on Harvard Dataverse | any | DONE | 0 | cpu |  |  |
+| E15 | Write each run's score files compressed (preds_*.jsonl.gz) and read both forms: a KGE run writes 340 MB of them, 28 GB for the 82 runs of X1 and X2, which does not fit on a Google Drive and cannot go in git | any | TODO | 1.5 | cpu | E9 |  |
+| E16 | Find where the 24 of every 43 minutes of a size-256 KGE run go (A2: 19.5 minutes of training, the rest outside it) and remove what is avoidable, before X1 and X2 spend about 59 GPU hours | T1 | TODO | 1.5 | gpu | A2 |  |
 
 ## Hand-off
 
@@ -64,8 +68,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | N1 | Notebook for the KGE arm (notebooks/kge.ipynb): preflight, epoch benchmark, stage 1, stage 2, proposed loss, heads, decision gate, pack results; every section resumable | any | DONE | 3 | cpu | E9, E10, E14, E13 | Q1, Q3, Q4, Q8, Q6 |
 | N2 | Notebook for the two-tower arm (notebooks/twotower.ipynb): preflight, three variants, three seeds, warm and cold, pack results | any | DONE | 1.5 | cpu | E9, E10, E14 | Q1, Q3, Q6 |
 | A2 | Convergence check at the full preset on release 1.0: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | DONE | 1 | gpu | E6, E10 |  |
-| A3 | Smoke run of every arm on a real GPU (KGE smoke preset, two-tower, a small LLM) using the notebooks and the probe script; fix what breaks | T1 | TODO | 2 | gpu | N1, N2, L1, A2 | Q3, Q4, Q5 |
-| A4 | Freeze the hand-off: tag the commit, publish release 1.0 and its subgraph, send each person their section of docs/status/HOWTO.md | any | TODO | 1 | cpu | A3, D7 |  |
+| A3 | Smoke run of the KGE and two-tower arms on a real GPU using the notebooks; fix what breaks | T1 | TODO | 1 | gpu | N1, N2, A2, E15, E16 | Q3, Q4 |
+| A4 | Freeze the KGE and two-tower hand-off: set the notebooks to a tag, tag the commit, send each person their section of docs/status/HOWTO.md | any | TODO | 1 | cpu | A3, D7 |  |
 
 ## Data
 
@@ -101,7 +105,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | L1 | Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones | T3 | TODO | 1.5 | gpu | D7, E11 | Q5 |
-| L2 | Run the probe: the models from Q5 x 6 regimes with the name-masked control, 600 pairs | T3 | TODO | 1.5 | gpu | L1, D7, A4 | Q5 |
+| L2 | Run the probe: the models from Q5 x 6 regimes with the name-masked control, 600 pairs | T3 | TODO | 1.5 | gpu | L1, D7 | Q5 |
 | L3 | Analyze the probe and make the masked-versus-unmasked figure | T3 | TODO | 1 | cpu | L2 |  |
 
 ## Paper
@@ -114,4 +118,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 23.3 on a CPU (work and short jobs), 65.5 GPU hours.
+Estimated hours still open: 24.8 on a CPU (work and short jobs), 66 GPU hours.
