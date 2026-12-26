@@ -2,7 +2,7 @@
 
 Nothing in this folder is committed except `releases/<version>/manifest.json`. Everything else is rebuilt or
 downloaded by `python -m polarity.data.hub` (see `make help`). Locations come from `config/project.yaml`; set
-`POLARITY_DATA_DIR` to point at Drive, a Modal volume or another disk.
+`POLARITY_DATA_DIR` to point at a shared drive or another disk.
 
 ```
 external/            normalized external tables (+ external/raw/ downloads, external/ot/ Open Targets snapshots)

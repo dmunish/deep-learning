@@ -5,3 +5,20 @@ kge:
     smoke: {dim: 16,  epochs: 2,  batch: 1024, patience: 2, eval_every: 1}
     pilot: {dim: 128, epochs: 15, batch: 8192, patience: 4, eval_every: 3}   # what produced the v2.0 pilot results
     full:  {dim: 256, epochs: 60, batch: 8192, patience: 8, eval_every: 2}
+
+# Every deep-model run also scores the Open Targets temporal queries from the model it just trained, so no checkpoint
+# is needed later. Needs data/external/ot/warn_<old>.parquet and warn_<new>.parquet (versions in config/sources.yaml).
+temporal_test:
+  enabled: true
+
+# What stays on disk after a run finishes. Results (metrics, predictions, temporal scores) are always kept; weights are
+# large (hundreds of MB per KGE run) and nothing downstream needs them, so the default keeps none.
+checkpoints:
+  keep: none        # none | best (best.pt only; last.pt and the pareto/ snapshots are always removed)
+
+# Settled choices (docs/decisions.md; plan/plan.yaml decisions Q1, Q3, Q4). Read through polarity.core.arms, never hard-coded.
+arms:
+  train_contra_tiers: [contraindication_abs]          # Q1, DEC-031: every other tier is evaluation-only
+  splits: [warm, cold_drug_tanimoto]                  # Q3, DEC-032: run by every arm
+  splits_for_promoted: [cold_drug_umap, cold_drug_target_atc, double_cold]   # Q3: only the cells promoted to stage 2
+  kge_models: [rotate, complex]                       # Q4, DEC-033

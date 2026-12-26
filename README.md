@@ -19,14 +19,14 @@ stricter controls. Details and the numbers behind each claim: [docs/status/METRI
 | `config/` | **All configuration**: paths, benchmark build, data sources and licences, training budgets, LLM probe |
 | `polarity/` | The package: `core` (config, paths, schemas), `data` (hub, build, splits, matching, leakage), `eval` (metrics, shortcut controls, stats, decision gate), `models` (KGE, two-tower, KEGG baseline, LLM probe), `experiments`, `reporting`, `tracking` |
 | `plan/` | **Plan and progress**: `plan.yaml` (tasks, gates, risks) and `ledger.yaml` (every quoted number and where it comes from) |
-| `docs/status/` | Generated from `plan/`: current status, risks, metrics. Never edited by hand |
+| `docs/status/` | Generated from `plan/`: `STATUS.md` (decisions, gates, tasks), `HOWTO.md` (steps for whoever runs a task), risks, metrics. Never edited by hand |
 | `data/` | Rebuilt or downloaded by the data hub; only release manifests are committed ([data/README.md](data/README.md)) |
 | `results/<release>/` | Outputs, one folder per benchmark release |
 | `paper/` | The paper (Typst) |
 | `archive/` | Frozen Phase 1 data/results/paper and the pilot plan |
 | `tests/` | Unit tests (CPU only) |
 
-More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/runbook.md](docs/runbook.md) (GPU/Modal steps) · [docs/decisions.md](docs/decisions.md) · [docs/datasheet.md](docs/datasheet.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/runbook.md](docs/runbook.md) (steps for the GPU runs) · [docs/decisions.md](docs/decisions.md) · [docs/datasheet.md](docs/datasheet.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Quick start
 
@@ -38,7 +38,7 @@ python -m polarity.data.hub pull     # get the released benchmark (or `make buil
 make status                          # regenerate docs/status/ from plan/
 ```
 
-Run `make help` for every target. Machine-specific locations (Colab, Modal) are environment variables, not edits:
+Run `make help` for every target. Machine-specific locations (another laptop, a shared disk, a GPU machine) are environment variables, not edits:
 `POLARITY_DATA_DIR`, `POLARITY_RESULTS_DIR`, `POLARITY_BENCHMARK_VERSION`.
 
 ## How the work is organised

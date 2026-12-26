@@ -3,10 +3,10 @@
 Run (after the Day-1 pre-flight below succeeds):
 
     modal run -m polarity.models.llm.modal_probe run --bench-dir /data/releases/pilot --split cold_drug_tanimoto \\
-        --models qwen3_8b,second_8b,large_27b --n-pairs 600 --out-dir /data/llm_probe
+        --models qwen3_8b,gemma4_e4b,medgemma2_e4b --n-pairs 600 --out-dir /data/llm_probe
 
 Day-1 pre-flight (no GPU, run locally):  ``python -m polarity.models.llm.modal_probe preflight``
-  * confirms Hugging Face access to every gated model in ``MODELS`` (TxGemma needs accepted terms),
+  * confirms Hugging Face access to every gated model in ``MODELS`` (MedGemma needs accepted terms),
   * prints the estimated Modal spend against the cap.
 
 The module imports cleanly without ``modal`` / ``vllm`` installed; those are only touched inside the
@@ -24,8 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Sequence
 
-from polarity.core import paths
-from polarity.core import config
+from polarity.core import config, paths, provenance
 from polarity.models.llm import regimes as R
 from polarity.models.llm import scoring as S
 
@@ -154,6 +153,8 @@ def run_all(bench_dir: str, split: str, models: Sequence[str], n_pairs: int, out
     slice_df = R.stratified_slice(matched, split_name=split, n=n_pairs)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    provenance.stamp(out, bench_dir, command="polarity.models.llm.modal_probe run", split=split, models=list(models),
+                     n_pairs=n_pairs, dry_run=dry_run)
     slice_df.write_parquet(out / "slice.parquet")
     if dry_run:
         n = sum(len(R.pairs_to_prompts(ctx, slice_df, r)) for r in R.REGIMES)

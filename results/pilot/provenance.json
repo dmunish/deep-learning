@@ -1,0 +1,26 @@
+{
+  "release": "pilot",
+  "benchmark_version": "2.0",
+  "manifest_sha256": "8d8e378a106d8ba9a59cc4094fabc2591cdf379f490cec4351cb429f3d26889d",
+  "runs": [
+    {
+      "command": "polarity.core.provenance stamp-existing",
+      "git_commit": "04fee14cf311e78801d750e1244eaeb15a58ef1e",
+      "git_dirty": true
+    },
+    {
+      "command": "polarity.data.source_coverage",
+      "git_commit": "04fee14cf311e78801d750e1244eaeb15a58ef1e",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "7652be52b4cf128b",
+        "llm.yaml": "e82e514e40132058",
+        "project.yaml": "656574ac46efa20a",
+        "sources.yaml": "31ec77ccf81950bb",
+        "training.yaml": "0b1f245af7482794"
+      }
+    }
+  ],
+  "retroactive": true,
+  "note": "Results in this folder are recorded as computed on the frozen pilot build (manifest hash above) before result stamping existed; stamped retroactively on 2026-12-25. mechanism/ (synthetic world) and phase1_audit/ (archived Phase 1 data) do not depend on the release."
+}

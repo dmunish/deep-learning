@@ -15,8 +15,11 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
+from polarity.core import arms
 from polarity.eval.predictions import write_predictions_jsonl
 from polarity.eval import stats
+from polarity.experiments import prospective as P
+from polarity.models import checkpoints
 from polarity.models.kge.data import GraphData, load_graph
 from polarity.models.kge.sampling import NegConfig
 from polarity.models.kge.trainer import TrainConfig, Trainer, summarize_for_json, with_
@@ -63,11 +66,15 @@ def proposed_grid(base: TrainConfig) -> list[Cell]:
     return cells
 
 
-def head_ablation_cells(base: TrainConfig, splits: Sequence[str] = ("warm", "cold_drug_tanimoto")) -> list[tuple[str, str, TrainConfig]]:
-    """(cell name, split, config) for RotatE and ComplEx; all three heads are scored from one model."""
+def head_ablation_cells(base: TrainConfig, splits: Sequence[str] | None = None,
+                        kinds: Sequence[str] | None = None) -> list[tuple[str, str, TrainConfig]]:
+    """(cell name, split, config) for each KGE family on each split; all three heads are scored from one model.
+
+    The splits and families are the settled choices in ``config/training.yaml`` (``arms``), unless given.
+    """
     out = []
-    for split in splits:
-        for kind in ("rotate", "complex"):
+    for split in splits if splits is not None else arms.splits():
+        for kind in kinds if kinds is not None else arms.kge_models():
             out.append((f"heads_{kind}_{split}", split, with_(base, model=kind, stream_mode="decoupled", neg_strategy="uniform")))
     return out
 
@@ -110,9 +117,15 @@ def run_cell(
     out_dir: Path,
     *,
     heads: Sequence[str] | None = None,
+    temporal: "P.TemporalSet | None" = None,
+    keep_checkpoints: str | None = None,
     log: Callable[[str], None] = print,
 ) -> dict[str, Any]:
-    """Run (or resume, or skip) one cell and persist everything under ``out_dir/<name>_s<seed>/``."""
+    """Run (or resume, or skip) one cell and persist everything under ``out_dir/<name>_s<seed>/``.
+
+    The cell's outputs are complete when it returns: metrics, predictions, and (when ``temporal`` is given) the
+    temporal-test scores of the model it just trained. Weights are removed unless ``keep_checkpoints="best"``.
+    """
     cell_dir = out_dir / f"{name}_s{cfg.seed}"
     done = cell_dir / "result.json"
     if done.exists():
@@ -132,10 +145,17 @@ def run_cell(
               "split_id": f"{graph.split_name}_{part}"} for d, row in res["scores"][part].items() for u, s in row.items()),
             cell_dir / f"preds_{part}.jsonl",
         )
+    if temporal is not None:
+        from polarity.models.kge.trainer import score_partition
+
+        P.write_temporal(cell_dir, f"{name}_s{cfg.seed}", temporal,
+                         score_partition(tr.model, graph, P.query_eval_set(temporal.queries), cfg.head, device=cfg.device))
     summary = summarize_for_json(res)
     summary["heads"] = res.get("heads")
+    summary["split"] = graph.split_name
     write_history_csv(res["history"], cell_dir / "history.csv")
     done.write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    checkpoints.apply_policy(cell_dir / "ckpt", keep_checkpoints)  # only after result.json: last.pt makes an interrupted run resumable
     return summary
 
 
@@ -155,6 +175,8 @@ def run_grid(
     out_dir: Path | str,
     *,
     seeds: Sequence[int] = (42,),
+    temporal: "P.TemporalSet | None" = None,
+    keep_checkpoints: str | None = None,
     log: Callable[[str], None] = print,
 ) -> list[dict[str, Any]]:
     graph = load_graph(bench_dir, split_name)
@@ -162,7 +184,8 @@ def run_grid(
     rows, cal_rows = [], []
     for name, cfg in cells:
         for seed in seeds:
-            res = run_cell(graph, name, replace(cfg, seed=seed), out_dir, log=log)
+            res = run_cell(graph, name, replace(cfg, seed=seed), out_dir, temporal=temporal,
+                           keep_checkpoints=keep_checkpoints, log=log)
             rows.append(_flat(res, name, seed))
             cal_rows.append(_flat(res, name, seed, part="cal"))
     write_table(rows, out_dir / "grid_results.csv")

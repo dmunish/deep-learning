@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from polarity.core import paths
+from polarity.core import paths, provenance
 import polars as pl
 
 from polarity.models import twotower
@@ -94,6 +94,8 @@ def main(argv=None) -> int:
     ap.add_argument("--max-pool", type=int, default=1500)
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
     a = ap.parse_args(argv)
+    provenance.stamp(a.out, a.bench, command="polarity.experiments.baselines_cpu", seeds=a.seeds,
+                     max_diseases=a.max_diseases, max_pool=a.max_pool)
     print(to_markdown(run(a.bench, a.out, max_diseases=a.max_diseases, max_pool=a.max_pool, seeds=tuple(a.seeds))))
     return 0
 

@@ -15,11 +15,12 @@ from typing import Sequence
 import numpy as np
 import polars as pl
 
+from polarity.core import arms
 from polarity.core.schemas import HEADLINE_HARM_TIERS
 
 REL_IND = "INDICATION"
 REL_CONTRA = "CONTRAINDICATION"
-DEFAULT_CONTRA_TIERS: tuple[str, ...] = ("contraindication_abs", "contraindication_rel")
+DEFAULT_CONTRA_TIERS: tuple[str, ...] = arms.train_contra_tiers()  # config/training.yaml, decision Q1
 
 
 @dataclass

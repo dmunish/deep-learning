@@ -26,7 +26,7 @@ def test_review_sample_is_seeded_and_blank():
 def test_provenance_and_flag_agreement():
     edges = pl.DataFrame({"relation": ["CONTRAINDICATION", "CONTRAINDICATION", "INDICATION"],
                           "properties": ['{"sources":{"direct":["DRUG_CENTRAL"]}}'] * 2 + ['{"sources":{"direct":["A","B"]}}']})
-    assert L.provenance(edges) == {"INDICATION": {"A": 1, "B": 1}, "CONTRAINDICATION": {"DRUG_CENTRAL": 2}}
+    assert L.edge_sources(edges) == {"INDICATION": {"A": 1, "B": 1}, "CONTRAINDICATION": {"DRUG_CENTRAL": 2}}
     nodes = pl.DataFrame({"id": ["C1", "C2", "C3"], "label": ["DRG"] * 3,
                           "properties": ['{"has_been_withdrawn": true}', '{"has_been_withdrawn": true}', "{}"]})
     ot = pl.DataFrame({"chemblIds": [["C1"], ["C3"], ["C9"]], "warningType": ["Withdrawn"] * 3})

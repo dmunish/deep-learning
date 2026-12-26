@@ -10,13 +10,13 @@ build:
 
 # Explicit allow-list of label inputs. Files that merely sit in data/external/ are IGNORED unless enabled here,
 # so a build is a function of the config, not of what happens to be on disk.
-label_sources:
+label_sources:   # Q2, DEC-035: all external sources are evaluation-only; training stays on OptimusKG's contraindication_abs (DEC-031)
   optimuskg: true
-  drugcentral_contraindications: false
-  sidekick: false
-  sider_adr: false
-  chembl_withdrawn: false
-  atc: false
+  drugcentral_contraindications: false   # same upstream as OptimusKG's contraindications; used in the label audit only
+  sidekick: true                         # independent of OptimusKG; tier contraindication_rel
+  sider_adr: false                       # 31% of rows link; side effects, not contraindications
+  chembl_withdrawn: true                 # drug-level flags; adds benchmark drugs to the withdrawn tier
+  atc: true                              # drug classes for the ATC split; drugs without a code fall back to main target
 
 # Domain constants (graph vocabulary).
 graph:

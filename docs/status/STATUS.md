@@ -2,84 +2,117 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-25. done 8, todo 24, blocked 1.
+Updated 2026-12-26. done 12, todo 31, blocked 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
-| **G1** Data frozen (release 1.0 built, verified, published) | 2/7 | D1, D2, D3, D4, D5, D6, D7 |
+| **G1** Data frozen (release 1.0 built, verified, published) | 3/7 | D1, D2, D3, D4, D5, D6, D7 |
 | **G2** Experiments rerun on release 1.0 | 0/10 | X1, X2, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
-| **GE** Engineering base | 4/6 | E1, E2, E3, E4, E5, E6 |
+| **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
+| **GH** Arms ready to hand to the GPU people | 3/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
+
+## Decisions
+
+Work that needs a decision does not start until it is settled (recorded in `docs/decisions.md`).
+
+| ID | Question | Status | Recommendation or answer | Holds up |
+|---|---|---|---|---|
+| Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **open** | 3 seeds; promote 4 cells from stage 1; a run stops when validation has not improved for 8 evaluations; the pre-registered decision-gate rule stays unchanged. | X1, X2, X4 |
+| Q7 | How many epochs and what embedding size for the full KGE runs? | **open** | Decide after A2's convergence run (about 1 GPU hour). Take the smaller setting unless the larger one is clearly better on validation. | X1, X2 |
+| Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. | N1, N2, X1, X2, X4 |
+| Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. | D5 |
+| Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | N1, N2, A3, X1, X2, X4 |
+| Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. | N1, A3, X1, X2 |
+| Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. | A3, L1, L2 |
 
 ## Can start now
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
-- **E6** Stamp every result file with the release manifest hash, and fail tests when it is missing (any, ~2 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **D3** Decide which label sources enter release 1.0 and enable them in config/benchmark.yaml, with a drug and disease mapping coverage report per source (T2, ~2 h, cpu)
-- **D4** Install umap-learn and enable the real UMAP and ATC splits (T2, ~0.5 h, cpu)
+- **E11** Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names (T3, ~3 h, cpu)
+- **E12** Carry the Open Targets snapshots (CC0, under 1 MB) in the hosted release so a GPU machine that pulls it can run the temporal test (any, ~1 h, cpu)
+- **E13** Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept (T1, ~2 h, cpu)
+- **E14** Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release (any, ~1.5 h, cpu)
+- **A2** Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
+- **D4** Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) (T2, ~0.5 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
-- **L1** Hugging Face access, Modal preflight, replace placeholder prices and throughput in config/llm.yaml (T3, ~1.5 h, modal)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
 
 ## Engineering
 
-| ID | Task | Owner | Status | Est. h | Where | Depends on |
-|---|---|---|---|---|---|---|
-| E1 | One package, central config, archive of Phase 1, results keyed by release | any | DONE | 0 | cpu |  |
-| E2 | Plan and metrics tracking from one source of truth | any | DONE | 0 | cpu |  |
-| E3 | Data hub (status, fetch, build, verify, lock, pull, publish) with tests | any | DONE | 0 | cpu |  |
-| E4 | CI runs tests and the tracking check | any | DONE | 0 | cpu |  |
-| E5 | Pin the environment (locked requirements) and document setup | any | TODO | 1 | cpu | E3 |
-| E6 | Stamp every result file with the release manifest hash, and fail tests when it is missing | any | TODO | 2 | cpu | E3 |
-| E7 | Retire the old branches; open the PR that replaces main with this tree | any | TODO | 1 | cpu | E4 |
-| E8 | Host the subgraph with the release (hub publish and pull --subgraph, hash-checked) so the pipeline does not depend on Harvard Dataverse | any | DONE | 0 | cpu |  |
+| ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
+|---|---|---|---|---|---|---|---|
+| E1 | One package, central config, archive of Phase 1, results keyed by release | any | DONE | 0 | cpu |  |  |
+| E2 | Plan and metrics tracking from one source of truth | any | DONE | 0 | cpu |  |  |
+| E3 | Data hub (status, fetch, build, verify, lock, pull, publish) with tests | any | DONE | 0 | cpu |  |  |
+| E4 | CI runs tests and the tracking check | any | DONE | 0 | cpu |  |  |
+| E5 | Pin the environment (locked requirements) and document setup | any | TODO | 1 | cpu | E3 |  |
+| E6 | Stamp every result folder with the release manifest hash (provenance.json), refuse mixing releases, and fail tests when a result is unstamped | any | DONE | 2 | cpu | E3 |  |
+| E7 | Retire the old branches; open the PR that replaces main with this tree | any | TODO | 1 | cpu | E4 |  |
+| E8 | Host the subgraph with the release (hub publish and pull --subgraph, hash-checked) so the pipeline does not depend on Harvard Dataverse | any | DONE | 0 | cpu |  |  |
+
+## Hand-off
+
+| ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
+|---|---|---|---|---|---|---|---|
+| E9 | Run bundle: every deep-model run emits its metrics, predictions, temporal-test scores and provenance itself, with an explicit checkpoint policy (no separate step that needs checkpoints later) | any | DONE | 4 | cpu | E6 |  |
+| E10 | Preflight script (python -m polarity.check): run first on any machine; it refuses to start a task whose dependencies, decisions or tooling are missing, and checks the release, results folders, snapshots and GPU | any | DONE | 0 | cpu |  |  |
+| E11 | Make the LLM probe run on any single GPU machine: a plain script that loads the model on the local GPU, without a platform-specific wrapper; rename leftover cure-or-cause names | T3 | TODO | 3 | cpu |  |  |
+| E12 | Carry the Open Targets snapshots (CC0, under 1 MB) in the hosted release so a GPU machine that pulls it can run the temporal test | any | TODO | 1 | cpu | E8 |  |
+| E13 | Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept | T1 | TODO | 2 | cpu | E9 |  |
+| E14 | Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release | any | TODO | 1.5 | cpu | E6 |  |
+| N1 | Notebook for the KGE arm (notebooks/kge.ipynb): preflight, epoch benchmark, stage 1, stage 2, proposed loss, heads, decision gate, pack results; every section resumable | any | TODO | 3 | cpu | E9, E10, E14 | Q1, Q3, Q4 |
+| N2 | Notebook for the two-tower arm (notebooks/twotower.ipynb): preflight, three variants, three seeds, warm and cold, pack results | any | TODO | 1.5 | cpu | E9, E10, E14 | Q1, Q3 |
+| A2 | Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 | T1 | TODO | 1 | gpu | E6, E10 |  |
+| A3 | Smoke run of every arm on a real GPU (KGE smoke preset, two-tower, a small LLM) using the notebooks and the probe script; fix what breaks | T1 | TODO | 2 | gpu | N1, N2, L1, A2 | Q3, Q4, Q5 |
+| A4 | Freeze the hand-off: tag the commit, publish release 1.0 and its subgraph, send each person their section of docs/status/HOWTO.md | any | TODO | 1 | cpu | A3, D7 |  |
 
 ## Data
 
-| ID | Task | Owner | Status | Est. h | Where | Depends on |
-|---|---|---|---|---|---|---|
-| D1 | Check the subgraph input against the build rules and pin its hashes (the OptimusKG download is blocked, see D8) | T2 | DONE | 1 | cpu |  |
-| D8 | Rebuild the subgraph from OptimusKG once Harvard Dataverse is back and compare it with the pinned copy | T2 | BLOCKED | 1 | cpu |  |
-| D2 | Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK, ChEMBL withdrawn | T2 | DONE | 2 | cpu |  |
-| D3 | Decide which label sources enter release 1.0 and enable them in config/benchmark.yaml, with a drug and disease mapping coverage report per source | T2 | TODO | 2 | cpu | D2 |
-| D4 | Install umap-learn and enable the real UMAP and ATC splits | T2 | TODO | 0.5 | cpu | D2 |
-| D5 | Build release 1.0 with the hub; all leakage checks must pass; regenerate the datasheet | T2 | TODO | 1 | cpu | D1, D3, D4 |
-| D6 | Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample | T2 | TODO | 2 | cpu | D5 |
-| D7 | Lock external inputs, commit the manifest, upload release 1.0 to GitHub and the Modal volume | T2 | TODO | 1 | cpu | D5 |
+| ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
+|---|---|---|---|---|---|---|---|
+| D1 | Check the subgraph input against the build rules and pin its hashes (the OptimusKG download is blocked, see D8) | T2 | DONE | 1 | cpu |  |  |
+| D8 | Rebuild the subgraph from OptimusKG once Harvard Dataverse is back and compare it with the pinned copy | T2 | BLOCKED | 1 | cpu |  |  |
+| D2 | Fetch external sources: DrugCentral dump (contraindications, ATC), SIDER, SIDEKICK, ChEMBL withdrawn | T2 | DONE | 2 | cpu |  |  |
+| D3 | Per external source, report how many pairs map to graph ids and which tiers they add; propose the set for release 1.0 (decision Q2) | T2 | DONE | 2 | cpu | D2 |  |
+| D4 | Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) | T2 | TODO | 0.5 | cpu | D2 |  |
+| D5 | Build release 1.0 with the hub (sources as switched on in config/benchmark.yaml, DEC-035; set benchmark_version to 1.0); all leakage checks must pass; regenerate the datasheet | T2 | TODO | 1 | cpu | D1, D3, D4 | Q2 |
+| D6 | Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample | T2 | TODO | 2 | cpu | D5 |  |
+| D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | TODO | 1 | cpu | D5 |  |
 
 ## Experiments
 
-| ID | Task | Owner | Status | Est. h | Where | Depends on |
-|---|---|---|---|---|---|---|
-| X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |
-| X1 | Epoch benchmark and stage 1 grid on release 1.0 with the full preset (30+ epochs, dim 256) | T1 | TODO | 4 | modal | D7 |
-| X2 | Stage 2 (3 seeds) for promoted cells, the proposed loss and the heads ablation | T1 | TODO | 5 | modal | X1 |
-| X3 | Decision gate on the new runs (rule unchanged) | T1 | TODO | 0.3 | cpu | X2 |
-| X4 | Two-tower variants, 3 seeds | T1 | TODO | 1 | colab | D7 |
-| X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | TODO | 1.5 | cpu | D7 |
-| X6 | Score the deep models on the temporal test (checkpoints kept this time) | T3 | TODO | 1 | colab | X2, X4 |
-| X7 | Diagnostics plots (loss per stream, norm vs degree, score vs contraindication count, polarity drift) | T1 | TODO | 1.5 | cpu | X2 |
-| X8 | Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set | T3 | TODO | 2 | cpu |  |
+| ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
+|---|---|---|---|---|---|---|---|
+| X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |  |
+| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 15 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7 |
+| X2 | Stage 2 (3 seeds) for the promoted cells, the proposed loss and the heads ablation on release 1.0 | T1 | TODO | 20 | gpu | X1 | Q1, Q3, Q4, Q6, Q7 |
+| X3 | Decision gate on the new runs (rule unchanged) | T1 | TODO | 0.3 | cpu | X2 |  |
+| X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | TODO | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
+| X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | TODO | 1.5 | cpu | D7 |  |
+| X6 | Collect and tabulate the temporal-test scores the deep-model runs produce (scoring itself runs inside each run, see E9) | T3 | TODO | 1 | cpu | X2, X4 |  |
+| X7 | Diagnostics plots (loss per stream, norm vs degree, score vs contraindication count, polarity drift) | T1 | TODO | 1.5 | cpu | X2 |  |
+| X8 | Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set | T3 | TODO | 2 | cpu |  |  |
 
 ## LLM probe
 
-| ID | Task | Owner | Status | Est. h | Where | Depends on |
-|---|---|---|---|---|---|---|
-| L1 | Hugging Face access, Modal preflight, replace placeholder prices and throughput in config/llm.yaml | T3 | TODO | 1.5 | modal |  |
-| L2 | Run the probe: models x 6 regimes with the name-masked control | T3 | TODO | 2 | modal | L1, D7 |
-| L3 | Analyze the probe and make the masked-versus-unmasked figure | T3 | TODO | 1 | cpu | L2 |
+| ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
+|---|---|---|---|---|---|---|---|
+| L1 | Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones | T3 | TODO | 1.5 | gpu | E11 | Q5 |
+| L2 | Run the probe: the models from Q5 x 6 regimes with the name-masked control, 600 pairs | T3 | TODO | 1.5 | gpu | L1, D7, A4 | Q5 |
+| L3 | Analyze the probe and make the masked-versus-unmasked figure | T3 | TODO | 1 | cpu | L2 |  |
 
 ## Paper
 
-| ID | Task | Owner | Status | Est. h | Where | Depends on |
-|---|---|---|---|---|---|---|
-| P1 | Make the paper read its numbers from result files (no typed numbers) | any | TODO | 3 | cpu | X3, X5 |
-| P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | TODO | 4 | cpu | P1 |
-| P3 | Final figures from locked results | any | TODO | 1.5 | cpu | X7, L3 |
-| P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |
-| P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |
+| ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
+|---|---|---|---|---|---|---|---|
+| P1 | Make the paper read its numbers from result files (no typed numbers) | any | TODO | 3 | cpu | X3, X5 |  |
+| P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | TODO | 4 | cpu | P1 |  |
+| P3 | Final figures from locked results | any | TODO | 1.5 | cpu | X7, L3 |  |
+| P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
+| P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Total estimated hours still open: 45.8
+Estimated hours still open: 41.3 on a CPU (work and short jobs), 42.5 GPU hours.

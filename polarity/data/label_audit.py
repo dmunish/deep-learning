@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from polarity.core import paths
+from polarity.core import paths, provenance
 import polars as pl
 
 from polarity.core.taxonomy import parse_properties
@@ -51,7 +51,7 @@ def agreement(labels: pl.DataFrame, reference: pl.DataFrame, tier_filter: list[s
             "agreement": (agree / len(covered)) if covered else None, "ci95": ci}
 
 
-def provenance(edges: pl.DataFrame) -> dict[str, dict[str, int]]:
+def edge_sources(edges: pl.DataFrame) -> dict[str, dict[str, int]]:
     """Source counts of OptimusKG INDICATION / CONTRAINDICATION edges (``properties.sources.direct``)."""
     out: dict[str, dict[str, int]] = {}
     for rel in ("INDICATION", "CONTRAINDICATION"):
@@ -108,7 +108,7 @@ def run(bench: Path, subgraph_dir: Path, ext_dir: Path, out_dir: Path, per_tier:
     out_dir.mkdir(parents=True, exist_ok=True)
     res: dict[str, Any] = {}
     edges = pl.read_parquet(subgraph_dir / "edges.parquet")
-    res["provenance"] = provenance(edges)
+    res["provenance"] = edge_sources(edges)
     ot = ext_dir / "ot" / "warn_26.06.parquet"
     if ot.exists():
         res["drug_flags_vs_open_targets_26.06"] = flag_agreement(nodes, pl.read_parquet(ot))
@@ -139,6 +139,7 @@ def main(argv=None) -> int:
     ap.add_argument("--ext-dir", type=Path, default=paths.external_dir())
     ap.add_argument("--out", type=Path, default=paths.results_dir() / "label_audit")
     a = ap.parse_args(argv)
+    provenance.stamp(a.out, a.bench, command="polarity.data.label_audit")
     print(json.dumps(run(a.bench, a.subgraph_dir, a.ext_dir, a.out), indent=1, default=float))
     return 0
 

@@ -15,8 +15,9 @@ import time
 from pathlib import Path
 from typing import Sequence
 
-from polarity.core import paths
-from polarity.core import config, paths
+from polarity.core import config, paths, provenance
+from polarity.experiments import prospective
+from polarity.models import checkpoints
 from polarity.models.kge import grid
 from polarity.models.kge.data import load_graph
 from polarity.models.kge.trainer import TrainConfig, Trainer, with_
@@ -33,6 +34,17 @@ def _base(args: argparse.Namespace) -> TrainConfig:
             p[k] = v
     return TrainConfig(dim=p["dim"], epochs=p["epochs"], batch_bg=p["batch"], device=args.device,
                        patience=p["patience"], eval_every=p["eval_every"])
+
+
+def _select(cells: list, only: Sequence[str] | None) -> list:
+    """Restrict a grid to the named cells (smoke runs, convergence checks); an unknown name is an error, not a no-op."""
+    if not only:
+        return cells
+    names = [c[0] for c in cells]
+    missing = sorted(set(only) - set(names))
+    if missing:
+        raise SystemExit(f"--only: no such cell {missing}; this grid has: {', '.join(names)}")
+    return [c for c in cells if c[0] in set(only)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -52,10 +64,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--batch", type=int, default=None)
     ap.add_argument("--patience", type=int, default=None)
     ap.add_argument("--eval-every", type=int, default=None)
+    ap.add_argument("--only", nargs="+", default=None, metavar="CELL", help="grid/proposed: run only these named cells")
+    ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
+    ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
+                    help="what to keep of the weights after a run (default: config/training.yaml)")
     ap.add_argument("--cu-per-hour", type=float, default=None, help="Colab compute units per hour of your runtime")
     args = ap.parse_args(argv)
     base = _base(args)
     out = Path(args.out)
+    temporal_enabled = False if args.no_temporal else prospective.temporal_enabled()
+    keep = args.keep_checkpoints or checkpoints.default_keep()
+    provenance.stamp(out, args.bench, command=f"polarity.models.kge.cli {args.cmd}", preset=args.preset, split=args.split,
+                     seeds=args.seeds, temporal=temporal_enabled, keep_checkpoints=keep)
+    run_kw = {"temporal": prospective.load_temporal(args.bench, args.split, enabled=temporal_enabled)
+              if args.cmd in ("grid", "proposed") else None, "keep_checkpoints": keep}
 
     if args.cmd == "epoch-bench":  # Day-2 gate: wall-clock + CU/hr for one epoch, and resume check
         g = load_graph(args.bench, args.split)
@@ -66,11 +88,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         rep = {"seconds_per_epoch": sec, "steps_per_epoch": tr.steps_per_epoch(), "n_entities": g.n_entities,
                "bg_triples": int(len(g.bg)), "ind": int(len(g.ind)), "contra": int(len(g.contra)),
                "resume_ok": (out / "epoch_bench_ckpt" / "last.pt").exists()}
+        if str(args.device).startswith("cuda"):
+            import torch
+
+            rep["peak_gpu_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 2)  # sizes the hardware requirement
         if args.cu_per_hour:
             rep["cu_per_epoch"] = sec / 3600 * args.cu_per_hour
             rep["cu_for_100_epochs"] = rep["cu_per_epoch"] * 100
         out.mkdir(parents=True, exist_ok=True)
         (out / "epoch_bench.json").write_text(json.dumps(rep, indent=1))
+        checkpoints.apply_policy(out / "epoch_bench_ckpt", keep)  # resume_ok was read above; the weights are not results
         print(json.dumps(rep, indent=1))
         return 0
 
@@ -82,20 +109,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             promoted = set(grid.promote(out / "stage1", args.k_promote))
             cells = [c for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base) if c[0] in promoted]
             seeds = args.seeds
-        rows = grid.run_grid(args.bench, args.split, cells, out / f"stage{args.stage}", seeds=seeds)
+        cells = _select(cells, args.only)
+        rows = grid.run_grid(args.bench, args.split, cells, out / f"stage{args.stage}", seeds=seeds, **run_kw)
         print(f"{len(rows)} runs -> {out / f'stage{args.stage}' / 'grid_results.csv'}")
         return 0
 
     if args.cmd == "proposed":
-        rows = grid.run_grid(args.bench, args.split, grid.proposed_grid(base), out / "proposed", seeds=args.seeds)
+        rows = grid.run_grid(args.bench, args.split, _select(grid.proposed_grid(base), args.only), out / "proposed", seeds=args.seeds, **run_kw)
         print(f"{len(rows)} runs")
         return 0
 
     if args.cmd == "heads":
-        rows = []
+        rows, temporal_by_split = [], {}
         for name, split, cfg in grid.head_ablation_cells(base):
             g = load_graph(args.bench, split)
-            res = grid.run_cell(g, name, cfg, out, heads=("ind", "diff", "dual"))
+            if split not in temporal_by_split:
+                temporal_by_split[split] = prospective.load_temporal(args.bench, split, enabled=temporal_enabled)
+            res = grid.run_cell(g, name, cfg, out, heads=("ind", "diff", "dual"), temporal=temporal_by_split[split],
+                                keep_checkpoints=keep)
             for head, per_part in (res.get("heads") or {}).items():
                 rows.append({"cell": name, "split": split, "model": cfg.model, "head": head,
                              **{k: per_part["test"].get(k) for k in ("hits_at_10", "mrr", "polarity_auroc", "matched_pair_acc")}})

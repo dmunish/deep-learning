@@ -18,7 +18,7 @@ without collapsing ranking utility? The rule is fixed here, before any real resu
 
 from __future__ import annotations
 
-from polarity.core import paths
+from polarity.core import paths, provenance
 
 import argparse
 import csv
@@ -106,7 +106,9 @@ def main(argv=None) -> int:
     ap.add_argument("--test", nargs="+", required=True, help="grid_results.csv files (test partition)")
     ap.add_argument("--cal", nargs="+", required=True, help="grid_results_cal.csv files")
     ap.add_argument("--out", type=Path, default=paths.results_dir() / "decision_gate.json")
+    ap.add_argument("--bench", type=Path, default=paths.release_dir(), help="release the grid runs were computed on")
     a = ap.parse_args(argv)
+    provenance.stamp(a.out.parent, a.bench, command="polarity.eval.decision_gate")
     res = decide(load_rows(a.test), load_rows(a.cal))
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")

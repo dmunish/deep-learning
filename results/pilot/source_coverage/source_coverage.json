@@ -1,0 +1,162 @@
+{
+ "baseline": {
+  "release": "pilot",
+  "pairs": 294496,
+  "tiers": {
+   "contraindication_abs": 11379,
+   "indication": 45406,
+   "withdrawn": 50860,
+   "warning_boxed": 174422,
+   "dual_polarity_overlap": 12429
+  }
+ },
+ "optimuskg_cites": {
+  "INDICATION": {
+   "OPEN_TARGETS": 55378,
+   "DRUG_CENTRAL": 6021
+  },
+  "CONTRAINDICATION": {
+   "DRUG_CENTRAL": 19657
+  }
+ },
+ "sources": {
+  "sidekick": {
+   "file": "sidekick.csv",
+   "kind": "drug-disease pairs",
+   "tier_it_would_add": "contraindication_rel",
+   "input_rows": 4485,
+   "mapped": 2655,
+   "unmapped_drug": 851,
+   "unmapped_disease": 979,
+   "share_of_rows_that_link": 0.5919732441471572,
+   "unique_pairs": 2644,
+   "drugs": 580,
+   "diseases": 714,
+   "pairs_already_in_baseline": 739,
+   "baseline_tier_of_those_pairs": {
+    "contraindication_abs": 405,
+    "warning_boxed": 171,
+    "indication": 87,
+    "dual_polarity_overlap": 68,
+    "withdrawn": 8
+   },
+   "new_pairs": 1905,
+   "new_pairs_on_baseline_drugs": 1875,
+   "new_pairs_on_baseline_drugs_and_diseases": 1314,
+   "shares_upstream_with_optimuskg": false,
+   "pairs_baseline_lists_as_indication": 87,
+   "agreement_preview_for_D6": {
+    "n_pairs": 11379,
+    "n_drug_covered": 4558,
+    "n_agree": 405,
+    "agreement": 0.08885476086002633,
+    "ci95": [
+     0.08093677794539701,
+     0.09746520777896485
+    ]
+   },
+   "suggestion": "include as an evaluation tier (independent of OptimusKG)"
+  },
+  "drugcentral_contraindications": {
+   "file": "drugcentral_contraindications.csv",
+   "kind": "drug-disease pairs",
+   "tier_it_would_add": "contraindication_rel",
+   "input_rows": 48883,
+   "mapped": 24543,
+   "unmapped_drug": 1790,
+   "unmapped_disease": 22550,
+   "share_of_rows_that_link": 0.5020763864738252,
+   "unique_pairs": 24457,
+   "drugs": 2150,
+   "diseases": 586,
+   "pairs_already_in_baseline": 11733,
+   "baseline_tier_of_those_pairs": {
+    "contraindication_abs": 10229,
+    "warning_boxed": 1172,
+    "withdrawn": 219,
+    "indication": 68,
+    "dual_polarity_overlap": 45
+   },
+   "new_pairs": 12724,
+   "new_pairs_on_baseline_drugs": 9819,
+   "new_pairs_on_baseline_drugs_and_diseases": 9046,
+   "shares_upstream_with_optimuskg": true,
+   "pairs_baseline_lists_as_indication": 68,
+   "agreement_preview_for_D6": {
+    "n_pairs": 11379,
+    "n_drug_covered": 10369,
+    "n_agree": 10229,
+    "agreement": 0.986498215835664,
+    "ci95": [
+     0.9840897320241392,
+     0.988546348719637
+    ]
+   },
+   "suggestion": "audit only: same upstream source as OptimusKG, so it cannot check or add independent labels"
+  },
+  "sider_adr": {
+   "file": "sider_adr.csv",
+   "kind": "drug-disease pairs",
+   "tier_it_would_add": "adr_signal",
+   "input_rows": 141100,
+   "mapped": 43153,
+   "unmapped_drug": 29822,
+   "unmapped_disease": 68125,
+   "share_of_rows_that_link": 0.3058327427356485,
+   "unique_pairs": 42914,
+   "drugs": 1003,
+   "diseases": 1111,
+   "pairs_already_in_baseline": 7125,
+   "baseline_tier_of_those_pairs": {
+    "warning_boxed": 3963,
+    "contraindication_abs": 1481,
+    "indication": 708,
+    "dual_polarity_overlap": 555,
+    "withdrawn": 418
+   },
+   "new_pairs": 35789,
+   "new_pairs_on_baseline_drugs": 34832,
+   "new_pairs_on_baseline_drugs_and_diseases": 29908,
+   "shares_upstream_with_optimuskg": false,
+   "pairs_baseline_lists_as_indication": 708,
+   "agreement_preview_for_D6": {
+    "n_pairs": 11379,
+    "n_drug_covered": 6362,
+    "n_agree": 1481,
+    "agreement": 0.2327884313109085,
+    "ci95": [
+     0.22256678241864317,
+     0.2433325890014688
+    ]
+   },
+   "suggestion": "leave out: fewer than half of its rows link to the graph"
+  },
+  "withdrawn": {
+   "file": "withdrawn.csv",
+   "kind": "drug-level flag",
+   "input_ids": 365,
+   "in_graph": 318,
+   "share_of_ids_in_graph": 0.8712328767123287,
+   "optimuskg_withdrawn_drugs": 221,
+   "in_graph_and_already_flagged_by_optimuskg": 220,
+   "new_withdrawn_drugs": 98,
+   "new_withdrawn_drugs_with_baseline_labels": 69,
+   "share_of_optimuskg_flags_found_in_source": 0.995475113122172,
+   "shares_upstream_with_optimuskg": true,
+   "suggestion": "include as an evaluation-only enrichment: 69 more benchmark drugs flagged withdrawn; not independent confirmation, because it contains almost all of OptimusKG's own flags"
+  },
+  "atc": {
+   "file": "atc.csv",
+   "kind": "drug classes",
+   "input_rows": 4963,
+   "drugs_in_graph_with_a_code": 4605,
+   "baseline_drugs": 10104,
+   "baseline_drugs_with_a_code": 3934,
+   "share_of_baseline_drugs_with_a_code": 0.3893507521773555,
+   "level3_classes": 202,
+   "shares_upstream_with_optimuskg": false,
+   "note": "drugs without a code are grouped by their main target (splits.target_atc_groups), so a partial list is usable",
+   "suggestion": "include: gives real ATC classes to 3934 benchmark drugs; the rest are grouped by main target"
+  }
+ }
+}

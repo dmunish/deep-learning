@@ -10,7 +10,7 @@ import argparse
 import json
 from pathlib import Path
 
-from polarity.core import paths
+from polarity.core import paths, provenance
 import polars as pl
 
 from polarity.experiments import prospective
@@ -24,6 +24,8 @@ def main(argv=None) -> int:
     ap.add_argument("--split", default="warm")
     ap.add_argument("--out", type=Path, default=paths.results_dir() / "prospective_cpu")
     a = ap.parse_args(argv)
+    provenance.stamp(a.out, a.bench, command="polarity.experiments.prospective_cpu", split=a.split, old=a.old.name,
+                     new=a.new.name)
     res = prospective.run_cpu(a.bench, pl.read_parquet(a.old), pl.read_parquet(a.new), split=a.split)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "summary.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")

@@ -60,8 +60,8 @@ def suppress_thinking(model_key: str, prompt: str, tokenizer: Any | None = None)
     """Chat-format ``prompt`` with reasoning turned off for the models that have a thinking mode."""
     if tokenizer is not None and hasattr(tokenizer, "apply_chat_template"):
         kwargs: dict[str, Any] = {"tokenize": False, "add_generation_prompt": True}
-        if model_key.startswith("qwen3"):
-            kwargs["enable_thinking"] = False  # Qwen3 template inserts an empty <think></think> block
+        if model_key.startswith(("qwen3", "gemma4", "medgemma")):
+            kwargs["enable_thinking"] = False  # Qwen3 inserts an empty <think></think> block; Gemma 4 thinks only when asked
         return tokenizer.apply_chat_template([{"role": "user", "content": prompt}], **kwargs)
     return prompt
 

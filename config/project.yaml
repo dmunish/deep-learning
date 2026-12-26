@@ -1,5 +1,5 @@
 # Central project configuration. All tunables live in config/*.yaml; code reads them through polarity.core.config.
-# Machine-specific overrides (Colab, Modal, another laptop) use environment variables, never edits to these files:
+# Machine-specific overrides (any other machine) use environment variables, never edits to these files:
 #   POLARITY_DATA_DIR, POLARITY_RESULTS_DIR, POLARITY_BENCHMARK_VERSION, POLARITY_CONFIG_DIR
 project:
   name: polarity

@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from polarity.core import paths
+from polarity.core import arms, paths
 import polars as pl
 import torch
 import torch.nn.functional as F
@@ -33,7 +33,7 @@ from polarity.data.features import unpack_fp_b64
 from polarity.eval import harness as H
 from polarity.core.schemas import FP_BITS
 
-DEFAULT_CONTRA_TIERS = ("contraindication_abs", "contraindication_rel")
+DEFAULT_CONTRA_TIERS = arms.train_contra_tiers()  # config/training.yaml, decision Q1
 
 
 @dataclass(frozen=True)
@@ -407,7 +407,10 @@ def main(argv=None) -> int:
     """
     import argparse
 
+    from polarity.core import provenance
     from polarity.eval.predictions import write_predictions_jsonl
+    from polarity.experiments import prospective
+    from polarity.models import checkpoints
 
     ap = argparse.ArgumentParser(description=main.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["train", "gbdt"])
@@ -421,9 +424,16 @@ def main(argv=None) -> int:
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default=str(paths.results_dir() / "twotower"))
     ap.add_argument("--max-steps", type=int, default=None)
+    ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
+    ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
+                    help="what to keep of the weights after a run (default: config/training.yaml)")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    temporal_enabled = False if a.no_temporal else prospective.temporal_enabled()
+    keep = a.keep_checkpoints or checkpoints.default_keep()
+    provenance.stamp(out, a.bench, command=f"polarity.models.twotower {a.cmd}", split=a.split, variant=a.variant,
+                     seeds=a.seeds, epochs=a.epochs, temporal=temporal_enabled, keep_checkpoints=keep)
     if a.cmd == "gbdt":
         for flag in (False, True):
             res = gbdt_baseline(a.bench, a.split, contra_as_negative=flag, include_ncon=False)
@@ -434,6 +444,7 @@ def main(argv=None) -> int:
     variants = {"ind_only": dict(contra_as_ind_negative=0.0, head="ind"),
                 "joint_contra": dict(contra_as_ind_negative=1.0, head="ind"),
                 "decoupled": dict(contra_as_ind_negative=0.0, head="diff")}[a.variant]
+    temporal = prospective.load_temporal(a.bench, a.split, enabled=temporal_enabled)
     for seed in a.seeds:
         cfg = TwoTowerConfig(epochs=a.epochs, seed=seed, device=a.device, max_steps_per_epoch=a.max_steps, **variants)
         cell = out / f"{a.variant}_{a.split}_s{seed}"
@@ -446,8 +457,12 @@ def main(argv=None) -> int:
             write_predictions_jsonl(
                 ({"disease_id": d, "drug_id": u, "score": s, "model_name": cell.name, "split_id": f"{a.split}_{part}"}
                  for d, row in res["scores"][part].items() for u, s in row.items()), cell / f"preds_{part}.jsonl")
+        if temporal is not None:
+            prospective.write_temporal(cell, cell.name, temporal, tr.score(prospective.query_eval_set(temporal.queries)))
         slim = {k: v for k, v in res.items() if k != "scores"}
+        slim["split"] = a.split
         (cell / "result.json").write_text(json.dumps(slim, indent=1, default=float), encoding="utf-8")
+        checkpoints.apply_policy(cell / "ckpt", keep)
         print(cell.name, {k: res["metrics"]["test"].get(k) for k in ("hits_at_10", "polarity_auroc", "sc_matched_degree", "sc_within_drug")})
     return 0
 

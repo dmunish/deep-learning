@@ -321,6 +321,12 @@ def load_inputs(
     ext_dir = Path(external_dir)
     on = set(SOURCE_FILES) if label_sources is None else {k for k, v in label_sources.items() if v and k in SOURCE_FILES}
     files = {SOURCE_FILES[k] for k in on}
+    if label_sources is not None:  # a switch that is on must have its file: never build a release that claims a source it lacks
+        missing = sorted(f for f in files if not (ext_dir / f).exists())
+        if missing:
+            raise FileNotFoundError(
+                f"config/benchmark.yaml enables label sources whose files are missing from {ext_dir}: {', '.join(missing)}. "
+                "Fetch them (python -m polarity.data.hub fetch <source>, see data/README.md) or switch the source off.")
     external, report = load_external_labels(ext_dir, nodes, files) if ext_dir.exists() else (None, {})
     flags, flag_report = ({}, {})
     if "withdrawn.csv" in files and ext_dir.exists():

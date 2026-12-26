@@ -20,14 +20,23 @@ query entities, so ``kge.trainer.score_partition`` / ``TwoTowerTrainer.score`` c
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 import numpy as np
 import polars as pl
 
+from polarity.core import config, paths
 from polarity.eval import harness as H
+from polarity.eval.predictions import write_predictions_jsonl
 from polarity.eval.shortcut import Covariates, stratified_auroc
+
+TEMPORAL_PREDS = "preds_temporal.jsonl"
+TEMPORAL_INFO = "temporal_info.json"
 
 
 def build_queries(delta: pl.DataFrame, all_labels: pl.DataFrame, cov: Covariates, *, n_controls: int = 5,
@@ -237,3 +246,57 @@ def run_cpu(bench: "Path | str", ot_old: pl.DataFrame, ot_new: pl.DataFrame, *, 
             sc[s][d] = v
         models[name] = dict(sc)
     return {**info, "results": evaluate_with_priors(queries, models, cov)}
+
+
+# ----------------------------------------------------------------------------- in-run temporal scoring
+
+
+@dataclass
+class TemporalSet:
+    """The temporal-test queries for one split, prepared once per process and shared by every run on that split."""
+
+    split: str
+    queries: pl.DataFrame
+    cov: Covariates
+    info: dict[str, Any]
+
+    @property
+    def signature(self) -> str:
+        """Hash of the query set: a run's temporal scores can only be pooled with others from the same queries."""
+        rows = sorted(self.queries.select("drug_id", "disease_id", "is_future_harm").iter_rows())
+        return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
+def temporal_enabled() -> bool:
+    return bool(config.section("training")["temporal_test"]["enabled"])
+
+
+def load_temporal(bench: "Path | str", split: str, *, ot_dir: "Path | str | None" = None, enabled: bool | None = None,
+                  seed: int = 42) -> "TemporalSet | None":
+    """Queries from the two Open Targets snapshots, or ``None`` when the temporal test is switched off.
+
+    Switched on with the snapshots missing is an error, not a silent skip: a GPU run that quietly dropped the temporal
+    scores would only be noticed once the model is gone.
+    """
+    if not (temporal_enabled() if enabled is None else enabled):
+        return None
+    versions = config.section("sources")["sources"]["open_targets"]["versions"]
+    root = Path(ot_dir) if ot_dir else paths.external_dir() / "ot"
+    old, new = root / f"warn_{versions['old']}.parquet", root / f"warn_{versions['new']}.parquet"
+    missing = [str(f) for f in (old, new) if not f.exists()]
+    if missing:
+        raise FileNotFoundError(f"temporal test is enabled (config/training.yaml) but {missing} are missing; "
+                                "fetch them with `python -m polarity.data.hub fetch ot`, or pass --no-temporal")
+    queries, cov, info = prepare_queries(bench, pl.read_parquet(old), pl.read_parquet(new), split=split, seed=seed)
+    return TemporalSet(split, queries, cov, info)
+
+
+def write_temporal(cell_dir: "Path | str", model_name: str, temporal: TemporalSet, scores: H.Scores) -> None:
+    """Persist one run's temporal-query scores (same prediction format as every other output) and what they were scored on."""
+    cell = Path(cell_dir)
+    write_predictions_jsonl(
+        ({"disease_id": d, "drug_id": u, "score": s, "model_name": model_name, "split_id": f"{temporal.split}_temporal"}
+         for d, row in scores.items() for u, s in row.items()),
+        cell / TEMPORAL_PREDS)
+    (cell / TEMPORAL_INFO).write_text(json.dumps({"split": temporal.split, "queries_sha256": temporal.signature,
+                                                   **temporal.info}, indent=1), encoding="utf-8")

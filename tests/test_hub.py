@@ -19,8 +19,20 @@ def data_root(tmp_path, monkeypatch):
     (tmp_path / "config").mkdir()
     for f in config.ROOT.joinpath("config").glob("*.yaml"):
         (tmp_path / "config" / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
-    config.reload()
+    _label_sources(tmp_path)  # these tests build from a mock graph with no external files: only OptimusKG is on
     yield tmp_path
+    config.reload()
+
+
+def _label_sources(root, **on):
+    """Rewrite the temporary copy of config/benchmark.yaml so only the named external sources are on."""
+    import re
+
+    f = root / "config" / "benchmark.yaml"
+    t = f.read_text(encoding="utf-8")
+    for name in ("drugcentral_contraindications", "sidekick", "sider_adr", "chembl_withdrawn", "atc"):
+        t = re.sub(rf"(\n  {name}: )(true|false)", rf"\g<1>{str(on.get(name, False)).lower()}", t)
+    f.write_text(t, encoding="utf-8")
     config.reload()
 
 
@@ -42,6 +54,21 @@ def test_build_release_from_subgraph_is_immutable(data_root):
     with pytest.raises(SystemExit):
         hub.build_release()
     assert hub.build_release(force=True)["files"] == m["files"]  # deterministic rebuild
+
+
+def test_a_switched_on_source_without_its_file_stops_the_build(data_root):
+    _label_sources(data_root, sidekick=True)
+    raw = make_mock_raw(0)
+    sub = paths.subgraph_dir()
+    sub.mkdir(parents=True)
+    raw.nodes.write_parquet(sub / "nodes.parquet")
+    raw.edges.write_parquet(sub / "edges.parquet")
+    with pytest.raises(FileNotFoundError, match="sidekick.csv"):
+        hub.build_release()
+    paths.external_dir().mkdir(parents=True)
+    pl.DataFrame({"drug_name": ["x"], "disease_name": ["y"]}).write_csv(paths.external_dir() / "sidekick.csv")
+    m = hub.build_release()
+    assert m["label_sources"]["enabled"] == ["sidekick"] and "sidekick.csv" in m["inputs"]
 
 
 def test_stray_external_files_do_not_change_a_build(data_root):

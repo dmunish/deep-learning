@@ -13,7 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
-from polarity.core import paths
+from polarity.core import paths, provenance
 import polars as pl
 
 from polarity.models import symbolic
@@ -61,6 +61,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=paths.results_dir() / "symbolic_cpu")
     ap.add_argument("--subgraph-dir", type=Path, default=paths.subgraph_dir())
     a = ap.parse_args(argv)
+    provenance.stamp(a.out, a.bench, command="polarity.experiments.symbolic_cpu", edges=a.edges.name)
     r = run(a.bench, a.edges, a.out, a.subgraph_dir)
     for split, v in r["splits"].items():
         s = v["symbolic"]

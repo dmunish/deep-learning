@@ -189,13 +189,15 @@ def test_yes_no_score_is_logsumexp_difference():
     assert S.yes_no_score({1: -1.0}, ids) is None  # no 'No' mass among the top-k -> unscorable, not 0
 
 
-def test_suppress_thinking_passes_enable_thinking_false_for_qwen3():
+def test_suppress_thinking_passes_enable_thinking_false_for_the_models_that_have_a_thinking_mode():
     class T:
         def apply_chat_template(self, msgs, **kw):
             return f"<chat think={kw.get('enable_thinking')}>{msgs[0]['content']}"
 
     assert S.suppress_thinking("qwen3_8b", "q", T()) == "<chat think=False>q"
-    assert S.suppress_thinking("second_8b", "q", T()) == "<chat think=None>q"
+    assert S.suppress_thinking("gemma4_e4b", "q", T()) == "<chat think=False>q"
+    assert S.suppress_thinking("medgemma2_e4b", "q", T()) == "<chat think=False>q"
+    assert S.suppress_thinking("some_other_model", "q", T()) == "<chat think=None>q"
     assert S.suppress_thinking("x", "q") == "q"
 
 
@@ -293,4 +295,4 @@ def test_over_budget_run_refuses_to_launch(bench, tmp_path):
 
 
 def test_module_imports_without_modal_installed():
-    assert P.MODELS["qwen3_8b"].hf_id.startswith("Qwen/") and P.MODELS["large_27b"].gated
+    assert P.MODELS["qwen3_8b"].hf_id.startswith("Qwen/") and P.MODELS["medgemma2_e4b"].gated and not P.MODELS["gemma4_e4b"].gated
