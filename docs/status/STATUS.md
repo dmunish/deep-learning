@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 14, todo 29, blocked 1.
+Updated 2026-12-26. done 14, todo 30, blocked 2.
 
 ## Gates
 
@@ -13,6 +13,7 @@ Updated 2026-12-26. done 14, todo 29, blocked 1.
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
 | **GH** Arms ready to hand to the GPU people | 3/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
+| **GV** Label validity evidence without human reviewers (DEC-036) | 0/2 | D6, D9 |
 
 ## Decisions
 
@@ -37,7 +38,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 - **E13** Compute the diagnostics X7 needs inside each run (entity norm against degree, score against contraindication count, polarity drift), because weights are no longer kept (T1, ~2 h, cpu)
 - **E14** Results pack and unpack (python -m polarity.results): bundle a results folder with its stamps to send back; unpacking verifies the stamps and refuses a folder from another release (any, ~1.5 h, cpu)
 - **A2** Convergence check at the full preset on the pilot release: time one epoch at size 256, then run one cell for up to 40 epochs to see when validation stops improving; settles Q7 (T1, ~1 h, gpu)
-- **D6** Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample (T2, ~2 h, cpu)
+- **D6** Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; write the fixed matching rule first (docs/label_validity.md) (T2, ~1 h, cpu)
 - **D7** Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub (T2, ~1 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -81,8 +82,10 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | D3 | Per external source, report how many pairs map to graph ids and which tiers they add; propose the set for release 1.0 (decision Q2) | T2 | DONE | 2 | cpu | D2 |  |
 | D4 | Install umap-learn so the real UMAP split is built (the ATC split is already switched on, DEC-035) | T2 | DONE | 0.5 | cpu | D2 |  |
 | D5 | Build release 1.0 with the hub (sources as switched on in config/benchmark.yaml, DEC-035; set benchmark_version to 1.0); all leakage checks must pass; regenerate the datasheet | T2 | DONE | 1 | cpu | D3, D4 | Q2 |
-| D6 | Independent label check: OptimusKG contraindications against SIDEKICK (built from FDA labels) and the clinician sample | T2 | TODO | 2 | cpu | D5 |  |
+| D6 | Label check against SIDEKICK on release 1.0: agreement in both directions with intervals, and the pairs where SIDEKICK says harmful but OptimusKG says indication; write the fixed matching rule first (docs/label_validity.md) | T2 | TODO | 1 | cpu | D5 |  |
 | D7 | Lock external inputs, commit the manifest, upload release 1.0 and its subgraph to GitHub | T2 | TODO | 1 | cpu | D5 |  |
+| D9 | FDA label check: for a seeded stratified sample of harm pairs and the SIDEKICK conflicts, fetch the current US label (openFDA) and report stated, not stated or no US label by the fixed rule from D6; rates with Wilson intervals and strict versus lenient matching | T2 | TODO | 2 | cpu | D6 |  |
+| D10 | Optional second independent source, CTD (literature-curated chemical-disease links): one person downloads the chemical-disease file by hand and reads its terms, then measure how many of our pairs link through MeSH and how many harm labels it corroborates | any | BLOCKED | 1.5 | cpu | D6 |  |
 
 ## Experiments
 
@@ -111,9 +114,9 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | P1 | Make the paper read its numbers from result files (no typed numbers) | any | TODO | 3 | cpu | X3, X5 |  |
-| P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | TODO | 4 | cpu | P1 |  |
+| P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | TODO | 4 | cpu | P1, D9 |  |
 | P3 | Final figures from locked results | any | TODO | 1.5 | cpu | X7, L3 |  |
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 39.8 on a CPU (work and short jobs), 42.5 GPU hours.
+Estimated hours still open: 42.3 on a CPU (work and short jobs), 42.5 GPU hours.
