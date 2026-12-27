@@ -48,7 +48,10 @@
 #align(horizon)[
   #text(size: 72pt, weight: "bold")[Cure or Cause?]
 
-  #text(size: 32pt)[Can a computer tell a medicine that helps a disease from one that harms it?]
+  #text(size: 28pt, weight: "bold")[A Reality Check on Polarity Blindness \ in Drug-Repurposing Models]
+
+  #v(0.3cm)
+  #text(size: 30pt)[Can a computer tell a medicine that helps a disease from one that harms it?]
 
   #v(0.6cm)
   #text(size: 22pt)[Danish~Munib~(461050) · Abdur~Rehman~Shafique~(453956) · Mohammad~Taimoor~Asad~(458118)] // lint-ok
