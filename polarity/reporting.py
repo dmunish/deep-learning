@@ -161,7 +161,7 @@ def plot_forest(rows: Sequence[Mapping[str, Any]], path: Path) -> None:
                     c="#c0392b" if r["masked"] else "#1b6ca8", capsize=2)
     ax.axvline(0, c="#888", lw=1)
     ax.set_yticks(range(len(rows)), [f"{r['model']}: {r['label']}" for r in rows])
-    ax.set_xlabel("difference in matched-pair accuracy (95% CI)")
+    ax.set_xlabel("difference in matched-pair accuracy\n(95% CI)")
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)

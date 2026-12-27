@@ -1,0 +1,11 @@
+{
+ "gemma4_e4b": {
+  "engine": "transformers",
+  "gpu": "NVIDIA L40S",
+  "prompts": 14400,
+  "seconds": 129.35,
+  "unscorable": 0,
+  "prompts_per_s": 111.32,
+  "batch_size": 16
+ }
+}

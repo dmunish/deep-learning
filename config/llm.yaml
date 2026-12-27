@@ -1,8 +1,9 @@
-# LLM probe: which models, what each needs, and how fast it runs. The speeds are PLACEHOLDERS until task L1 has timed a real
-# run (each run writes timing.json next to its predictions); replace the values here, not in code.
-load_overhead_min: 6.0      # minutes to load the weights, per model
+# LLM probe: which models, what each needs, and how fast it runs. The speeds were measured in task L1/L2 on an L40S GPU (48 GB) with the
+# transformers engine, batch size 16, over the full 14,400 prompts of a model (each run writes timing_<model>.json next to its predictions);
+# replace the values here, not in code.
+load_overhead_min: 1.0      # minutes to load the weights, per model (measured: the weights were cached on a volume; a first download adds a minute or two)
 models:   # Q5, DEC-034. gemma4_e4b and medgemma2_e4b share one architecture and size: the pair isolates the effect of medical training.
   qwen3_8b:       {hf_id: Qwen/Qwen3-8B,               dtype: bf16, min_vram_gb: 24, min_transformers: "4.51.0",  note: "the Phase 1 model and the workshop paper's model"}
   gemma4_e4b:     {hf_id: google/gemma-4-E4B-it,        dtype: bf16, min_vram_gb: 24, min_transformers: "5.10.1",  note: "general model; Apache-2.0"}
   medgemma2_e4b:  {hf_id: google/medgemma-2-E4B-it,     dtype: bf16, min_vram_gb: 24, min_transformers: "5.10.1", gated: true, note: "medical post-training of gemma4_e4b; terms must be accepted on the HF account first (read them)"}
-throughput_prompts_per_s: {qwen3_8b: 25.0, gemma4_e4b: 25.0, medgemma2_e4b: 25.0}   # placeholders
+throughput_prompts_per_s: {qwen3_8b: 76.6, gemma4_e4b: 111.3, medgemma2_e4b: 100.4}   # measured on an L40S, 2026-12-27

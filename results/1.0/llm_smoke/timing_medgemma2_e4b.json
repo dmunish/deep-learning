@@ -1,0 +1,11 @@
+{
+ "medgemma2_e4b": {
+  "engine": "transformers",
+  "gpu": "NVIDIA L40S",
+  "prompts": 480,
+  "seconds": 5.6,
+  "unscorable": 0,
+  "prompts_per_s": 85.64,
+  "batch_size": 16
+ }
+}

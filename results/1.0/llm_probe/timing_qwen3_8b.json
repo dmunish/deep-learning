@@ -1,0 +1,11 @@
+{
+ "qwen3_8b": {
+  "engine": "transformers",
+  "gpu": "NVIDIA L40S",
+  "prompts": 14400,
+  "seconds": 188.05,
+  "unscorable": 0,
+  "prompts_per_s": 76.58,
+  "batch_size": 16
+ }
+}
