@@ -372,6 +372,25 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
         N.json_interval(f"cmp.prior.{name}.slice", cmp_, "priors", name, "slice")
         N.json(f"cmp.prior.{name}.full", cmp_, "priors", name, "full_test")
 
+    # -- results by kind of harm (X14)
+    pt = f"{R}/per_tier/summary.json"
+    TIERS = {"contraindication_abs": "abs", "contraindication_rel": "rel", "withdrawn": "withdrawn", "warning_boxed": "boxed", "all": "all"}
+    for split, tag in (("warm", "warm"), ("cold_drug_tanimoto", "cold")):
+        for tier, short in TIERS.items():
+            N.json(f"tier.{tag}.{short}.pairs", pt, "splits", split, tier, "pairs", spec="int")
+            N.json(f"tier.{tag}.{short}.diseases", pt, "splits", split, tier, "diseases", spec="int")
+            for scorer in N.load_json(pt)["splits"][split][tier]["scorers"]:
+                N.json_interval(f"tier.{tag}.{short}.{scorer}", pt, "splits", split, tier, "scorers", scorer)
+
+    for short in ("abs", "rel", "withdrawn", "boxed", "all"):
+        for tag in ("warm", "cold"):
+            kge = [N.v(f"tier.{tag}.{short}.{f}") for f in ("uniform_joint", "contra_a050", "proposed")]
+            N.calc(f"tier.{tag}.{short}.kge_min", lambda n, v=kge: min(v))
+            N.calc(f"tier.{tag}.{short}.kge_max", lambda n, v=kge: max(v))
+    for tag in ("warm", "cold"):
+        for short in ("abs", "rel", "withdrawn", "boxed"):
+            N.calc(f"tier.{tag}.{short}.share", lambda n, t=tag, k=short: n.v(f"tier.{t}.{k}.pairs") / n.v(f"tier.{t}.all.pairs"), spec="pct1")
+
     # -- the drug-level check (X11)
     N.json("x11.n_diseases", dl, "diseases", spec="int")
     N.json("x11.benefit_no_targets", dl, "pair_asymmetry", "benefit_drug_no_targets", spec="pct1")
@@ -382,6 +401,33 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
             runs = [r for r in N.load_json(dl)["runs"].values() if r["variant"] == variant]
             N._spread(f"x11.{variant}.{name}", [r[col] for r in runs], "f3", f"{dl} :: runs/{variant}_*/{col} ({len(runs)} runs)")
     N.json("x11.prior_few_targets_both", dl, "priors", "few_targets_prior", "both_have_targets_auroc")
+    # the same check on the other three new-drug splits (decoupled two-tower only: the one trained there)
+    for split, tag in (("cold_drug_umap", "umap"), ("cold_drug_target_atc", "atc"), ("double_cold", "double")):
+        sp = f"{R}/drug_level_splits/{split}/summary.json"
+        runs = list(N.load_json(sp)["runs"].values())
+        for col, name in (("polarity_auroc", "polarity"), ("drug_only_auroc", "drug_only"), ("disease_part_auroc", "disease_part"), ("both_have_targets_auroc", "both_have_targets"), ("sc_within_drug", "within_drug")):
+            N._spread(f"x11.{tag}.{name}", [r[col] for r in runs], "f3", f"{sp} :: runs/*/{col} ({len(runs)} runs)")
+        N.json(f"x11.{tag}.few_targets_polarity", sp, "priors", "few_targets_prior", "polarity_auroc")
+        N.json(f"x11.{tag}.few_targets_both", sp, "priors", "few_targets_prior", "both_have_targets_auroc")
+    for name in ("polarity", "drug_only", "disease_part", "within_drug"):
+        vals = [N.v(f"x11.{t}.{name}") for t in ("umap", "atc", "double")]
+        N.calc(f"x11.others.{name}_min", lambda n, v=vals: min(v))
+        N.calc(f"x11.others.{name}_max", lambda n, v=vals: max(v))
+
+    # -- do the disease-gene edges carry known-drug evidence? (X13)
+    lk = f"{R}/gene_leakage/summary.json"
+    N.json("leak.release", lk, "open_targets_release", 0, spec="text")
+    N.json("leak.diseases_checked", lk, "diseases", "with_genes_and_known", spec="int")
+    N.json("leak.share_in_ot", lk, "edges", "share_in_open_targets", spec="pct1")
+    N.json("leak.share_need_drug", lk, "edges", "share_need_drug_evidence_of_ours", spec="pct1")
+    for var, tag in (("without_drug_evidence", "drug"), ("without_helpful_drug_targets", "helpful")):
+        N.json(f"leak.{tag}.diseases", lk, "variants", var, "original", "diseases", spec="int")
+        N.json(f"leak.{tag}.pairs", lk, "variants", var, "original", "pairs", spec="int")
+        for which, part in (("orig", "original"), ("removed", "removed")):
+            N.json_ci(f"leak.{tag}.{which}.pair_acc", lk, "variants", var, part, "matched_pair_acc", ci=("variants", var, part, "matched_pair_acc_ci"))
+            N.json_ci(f"leak.{tag}.{which}.polarity", lk, "variants", var, part, "polarity_auroc", ci=("variants", var, part, "polarity_auroc_ci"))
+        N.json(f"leak.{tag}.control.pair_acc", lk, "variants", var, "random_control", "matched_pair_acc", "mean")
+        N.json(f"leak.{tag}.control.polarity", lk, "variants", var, "random_control", "polarity_auroc", "mean")
 
     # -- the temporal test
     tcold = f"{R}/prospective_models/temporal_cold_drug_tanimoto.json"
@@ -461,6 +507,13 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
     rows += [("Rule: graph degree", "temporal.cold.degree_prior", "rule", True), ("Rule: counts known harmful uses", "temporal.cold.contra_count_prior", "rule")]
     N.chart("temporal", rows, 0.3, 0.7, 0.5, (0.3, 0.4, 0.5, 0.6, 0.7), [L_MODEL, L_RULE])
 
+    TIER_SCORERS = (("uniform_joint", "embedding, plain"), ("contra_a050", "embedding, harmful"), ("tt_decoupled", "two-tower"), ("rule_few_targets", "rule"))
+    rows = []
+    for short, label in (("abs", "Contraindication"), ("withdrawn", "Withdrawn drug"), ("boxed", "Boxed warning")):
+        for i, (sc, name) in enumerate(TIER_SCORERS):
+            rows.append((f"{label}: {name}", f"tier.cold.{short}.{sc}", "rule" if sc.startswith("rule") else "model", i == 0 and short != "abs"))
+    N.chart("tiers", rows, 0.4, 0.9, 0.5, (0.4, 0.5, 0.6, 0.7, 0.8, 0.9), [L_MODEL, L_RULE])
+
     desc = {"warm": "nothing (the drug's other uses were seen in training)", "cold_drug_tanimoto": "groups of chemically similar drugs", "cold_drug_umap": "clusters of drugs on a 2-D map of their structure",
             "cold_drug_target_atc": "groups of drugs with the same targets or drug class", "double_cold": "both unseen drugs and unseen diseases"}
     N.table("splits", ["test setting", "what the model has never seen", "test pairs", "rule: counts known uses", "rule: graph degree"],
@@ -481,6 +534,13 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
     rows += [[label, f"@cmp.model.{fam}.slice:ci", f"@cmp.model.{fam}.full"] for fam, label in [*KGE3, ("tt_ind_only", TT3[0][1]), ("tt_joint_contra", TT3[1][1]), ("tt_decoupled", TT3[2][1])]]
     rows += [[label, f"@cmp.prior.{name}.slice:ci", f"@cmp.prior.{name}.full"] for name, label in (("no_targets", "Rule: no known target"), ("few_targets", "Rule: fewer known targets"), ("degree", "Rule: graph degree"))]
     N.table("llm_vs_models", ["scorer", "on the language-model pairs", "on all new-drug test pairs"], rows)
+    tier_cols = [("abs", "contra-indication"), ("rel", "relative contra-indication"), ("withdrawn", "withdrawn drug"), ("boxed", "boxed warning"), ("all", "all pairs")]
+    for tag, title in (("cold", "new drugs"), ("warm", "seen drugs")):
+        rows = [["pairs"] + [f"@tier.{tag}.{c}.pairs" for c, _ in tier_cols], ["diseases"] + [f"@tier.{tag}.{c}.diseases" for c, _ in tier_cols]]
+        rows += [[label] + [f"@tier.{tag}.{c}.{fam}" for c, _ in tier_cols] for fam, label in
+                 [*KGE3, ("tt_ind_only", TT3[0][1]), ("tt_joint_contra", TT3[1][1]), ("tt_decoupled", TT3[2][1]), ("rule_no_targets", "Rule: no known target"), ("rule_few_targets", "Rule: fewer known targets"),
+                  ("rule_degree", "Rule: graph degree"), ("rule_ind_count", "Rule: counts known uses")]]
+        N.table(f"tiers_{tag}", [f"pair accuracy ({title})"] + [t for _, t in tier_cols], rows, widths=["2.6fr"] + ["1.2fr"] * len(tier_cols))
     N.table("heads", ["model and head (new drugs, one seed)", "overall score", "Hits@10", "pair accuracy"],
             [[f"{label}, {head_label}", f"@heads.{model}.cold.{head}.polarity", f"@heads.{model}.cold.{head}.hits10", f"@heads.{model}.cold.{head}.pair_acc"]
              for model, label in (("rotate", "RotatE"), ("complex", "ComplEx")) for head, head_label in (("ind", "indication head"), ("diff", "indication minus harm head"))])

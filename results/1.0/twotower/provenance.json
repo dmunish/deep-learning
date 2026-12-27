@@ -134,6 +134,72 @@
       "epochs": 40,
       "temporal": true,
       "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "be910abe376ebaa725c1a9c64083998b7b7089e0",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "cold_drug_umap",
+      "variant": "decoupled",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "be910abe376ebaa725c1a9c64083998b7b7089e0",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "cold_drug_target_atc",
+      "variant": "decoupled",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "be910abe376ebaa725c1a9c64083998b7b7089e0",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "double_cold",
+      "variant": "decoupled",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
     }
   ]
 }

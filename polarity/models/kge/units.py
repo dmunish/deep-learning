@@ -118,10 +118,19 @@ def x2_units(kinds: Sequence[str], stage1_dir: Path | str | None = None) -> list
 # ----------------------------------------------------------------------------- X4 (two-tower) and the heads ablation
 
 
-def x4_units() -> list[str]:
-    """``split|variant`` for each loop of ``notebooks/twotower.ipynb``; a unit trains every seed of the plan."""
+def x4_units(only: Sequence[str] | None = None) -> list[str]:
+    """``split|variant`` for each loop of ``notebooks/twotower.ipynb``; a unit trains every seed of the plan.
+
+    ``only`` picks units by name instead, including splits that are not in the plan (a later check, such as X13's drug-level
+    comparison on the other new-drug splits); a name that is not a benchmark split and a variant is refused."""
+    from polarity.core.schemas import SPLIT_NAMES
     from polarity.models.twotower import VARIANTS
 
+    if only:
+        bad = [k for k in only if k.count("|") != 1 or k.split("|")[0] not in SPLIT_NAMES or k.split("|")[1] not in VARIANTS]
+        if bad:
+            raise SystemExit(f"not a split|variant unit: {bad}; splits are {', '.join(SPLIT_NAMES)}, variants {', '.join(VARIANTS)}")
+        return list(only)
     return [f"{split}|{variant}" for split in arms.splits() for variant in VARIANTS]
 
 
@@ -153,9 +162,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("task", choices=["x1", "x2", "x4", "xh"])
     ap.add_argument("--kinds", default="stage2,proposed")
     ap.add_argument("--stage1", default=None, help="x2 stage2: the finished stage-1 folder to choose the promoted cells from")
+    ap.add_argument("--cells", default="", help="x4: comma-separated split|variant units to run instead of the plan's")
     args = ap.parse_args(argv)
     if args.task in ("x4", "xh"):
-        keys = x4_units() if args.task == "x4" else xh_units()
+        keys = x4_units([c for c in args.cells.split(",") if c]) if args.task == "x4" else xh_units()
         dirs = {k: x4_run_dirs(k) if args.task == "x4" else [xh_run_dir(k)] for k in keys}  # what each unit leaves behind: how a launcher knows it is done
         print(json.dumps({"units": keys, "dirs": dirs}))
         return 0

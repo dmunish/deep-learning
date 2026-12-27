@@ -1,0 +1,131 @@
+{
+ "split": "cold_drug_target_atc",
+ "partition": "test",
+ "diseases": 1185,
+ "pairs": 5252,
+ "pair_asymmetry": {
+  "pairs": 5252,
+  "benefit_drug_no_targets": 0.2004950495049505,
+  "harm_drug_no_targets": 0.018659558263518658,
+  "exactly_one_no_targets": 0.20582635186595583,
+  "no_targets_prior_matched_pair_acc": 0.590917745620716,
+  "few_targets_prior_matched_pair_acc": 0.6388042650418888
+ },
+ "priors": {
+  "no_targets_prior": {
+   "polarity_auroc": 0.6748421888866276,
+   "n_diseases": 1185,
+   "both_have_targets_auroc": 0.5,
+   "n_diseases_both_have_targets": 1006
+  },
+  "few_targets_prior": {
+   "polarity_auroc": 0.7568742566321407,
+   "n_diseases": 1185,
+   "both_have_targets_auroc": 0.6252832660541573,
+   "n_diseases_both_have_targets": 1006
+  },
+  "degree_prior": {
+   "polarity_auroc": 0.2957880194419809,
+   "n_diseases": 1185,
+   "both_have_targets_auroc": 0.40603059657145746,
+   "n_diseases_both_have_targets": 1006
+  }
+ },
+ "runs": {
+  "decoupled_cold_drug_target_atc_s42": {
+   "variant": "decoupled",
+   "seed": 42,
+   "best_epoch": 1,
+   "polarity_auroc": 0.835699441309567,
+   "hits_at_10": 0.003248164816433406,
+   "matched_pair_acc": 0.8069287931728442,
+   "sc_matched_degree": 0.8251147653434693,
+   "sc_within_drug": 0.5283864440823169,
+   "drug_only_auroc": 0.8390832339518077,
+   "disease_part_auroc": 0.5715067913452782,
+   "both_have_targets_auroc": 0.8093845474539537,
+   "n_diseases_both_have_targets": 1006,
+   "corr_drug_score_has_target": -0.43689776956546233
+  },
+  "decoupled_cold_drug_target_atc_s43": {
+   "variant": "decoupled",
+   "seed": 43,
+   "best_epoch": 1,
+   "polarity_auroc": 0.7575690654839804,
+   "hits_at_10": 0.09083662768280039,
+   "matched_pair_acc": 0.7597762331840399,
+   "sc_matched_degree": 0.7552577794061982,
+   "sc_within_drug": 0.5595081607553911,
+   "drug_only_auroc": 0.7527012572864946,
+   "disease_part_auroc": 0.5487597044400029,
+   "both_have_targets_auroc": 0.7404141694053472,
+   "n_diseases_both_have_targets": 1006,
+   "corr_drug_score_has_target": -0.23081173698331628
+  },
+  "decoupled_cold_drug_target_atc_s44": {
+   "variant": "decoupled",
+   "seed": 44,
+   "best_epoch": 2,
+   "polarity_auroc": 0.7531660489426076,
+   "hits_at_10": 0.0036264613738662796,
+   "matched_pair_acc": 0.723901468070809,
+   "sc_matched_degree": 0.7502770523354048,
+   "sc_within_drug": 0.4795495716454795,
+   "drug_only_auroc": 0.7519453228977656,
+   "disease_part_auroc": 0.5622975329915781,
+   "both_have_targets_auroc": 0.7296460351797972,
+   "n_diseases_both_have_targets": 1006,
+   "corr_drug_score_has_target": -0.27834799837223173
+  }
+ },
+ "variants": {
+  "decoupled": {
+   "seeds": 3,
+   "polarity_auroc": {
+    "mean": 0.7821448519120516,
+    "min": 0.7531660489426076,
+    "max": 0.835699441309567
+   },
+   "hits_at_10": {
+    "mean": 0.03257041795770003,
+    "min": 0.003248164816433406,
+    "max": 0.09083662768280039
+   },
+   "matched_pair_acc": {
+    "mean": 0.7635354981425643,
+    "min": 0.723901468070809,
+    "max": 0.8069287931728442
+   },
+   "sc_matched_degree": {
+    "mean": 0.7768831990283575,
+    "min": 0.7502770523354048,
+    "max": 0.8251147653434693
+   },
+   "sc_within_drug": {
+    "mean": 0.5224813921610626,
+    "min": 0.4795495716454795,
+    "max": 0.5595081607553911
+   },
+   "drug_only_auroc": {
+    "mean": 0.7812432713786893,
+    "min": 0.7519453228977656,
+    "max": 0.8390832339518077
+   },
+   "disease_part_auroc": {
+    "mean": 0.5608546762589531,
+    "min": 0.5487597044400029,
+    "max": 0.5715067913452782
+   },
+   "both_have_targets_auroc": {
+    "mean": 0.759814917346366,
+    "min": 0.7296460351797972,
+    "max": 0.8093845474539537
+   },
+   "corr_drug_score_has_target": {
+    "mean": -0.31535250164033674,
+    "min": -0.43689776956546233,
+    "max": -0.23081173698331628
+   }
+  }
+ }
+}

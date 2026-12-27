@@ -14,6 +14,10 @@
   "results/1.0/cpu_baselines/summary.json": "f17f066050d8dfc07bd4311c352e7bacd2736789d0484448c3c841e605049dd3",
   "results/1.0/decision_gate.json": "20b2b5abbb4dd59edb04b87c568983ec145c13608cfe6e422d5689b790263afc",
   "results/1.0/drug_level/summary.json": "10a519f67612f5096cd7603cd58ffc5975a402a0501521bb92fa6221115fa82d",
+  "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json": "2aaaa0d7c8f8c07b38ddac7a99a1b69c8f47bb72a25715d377a2c626a126a0bb",
+  "results/1.0/drug_level_splits/cold_drug_umap/summary.json": "4f60504e9d1a53a627a3b309137a45b8b12af5511493eccb59177f1748d865c4",
+  "results/1.0/drug_level_splits/double_cold/summary.json": "cc60aecca383f574c69e4444e72704f96365f481c00a30cb6745f076b762ca2a",
+  "results/1.0/gene_leakage/summary.json": "0f40f9d8b28b758cd0a21f2338bab4cdcd007ab37b473774debbff8ca98b1748",
   "results/1.0/kge_heads/heads_results.csv": "67aa4f005401c943fcae856b9b8ad02ef538c0c35ef28facf901e86e31299c95",
   "results/1.0/label_audit/fda_label_check.json": "0d80750864790084b98c71149ea9010b3f9ed7f8952b21ec12bc1814d0929e70",
   "results/1.0/llm_probe/analysis.json": "39a5147ab05403c6e05774ce88c023d369736fefb708ab19e92451e7994ed6dc",
@@ -29,6 +33,7 @@
   "results/1.0/neg_sampling_grid/stage2_warm/grid_results.csv": "659df197e1199e8057c159a2898c3846452f3ef89ef045552784ccb6a750f6ac",
   "results/1.0/neg_sampling_grid_baselines/stage2/grid_results.csv": "4b94a46fc42bd3d18a3591f31da86e4ac425c2451175e02a33a3debfaeaf547b",
   "results/1.0/neg_sampling_grid_baselines/stage2_warm/grid_results.csv": "5f62386bf5f6267b8304fc858c3d4d147a60796b07e04efc679ea79410b66aa4",
+  "results/1.0/per_tier/summary.json": "b2c5b3070c8ea1b9ffd8b04241ab481ffa496495e435293e5ab29279e04f8ae0",
   "results/1.0/prospective_models/temporal_cold_drug_tanimoto.json": "c8b69be1b78ef85cb0e30eb344f3e31cfcaf9548c67d3cd163dbc88350c97ee7",
   "results/1.0/prospective_models/temporal_cold_drug_target_atc.json": "f8d8bbec4d585703cc1bc04cd7391caaa8262bc1fd4026853724d46ba437fd26",
   "results/1.0/prospective_models/temporal_cold_drug_umap.json": "48198e948248bf9772237d70311bfeb46e3d2f7693c1c9681a76d28b7c3df5d7",
@@ -1289,6 +1294,130 @@
    "s": "620",
    "src": "results/1.0/label_audit/fda_label_check.json :: pairs/all/pairs"
   },
+  "leak.diseases_checked": {
+   "v": 730,
+   "s": "730",
+   "src": "results/1.0/gene_leakage/summary.json :: diseases/with_genes_and_known"
+  },
+  "leak.drug.control.pair_acc": {
+   "v": 0.6007153654600762,
+   "s": "0.601",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/random_control/matched_pair_acc/mean"
+  },
+  "leak.drug.control.polarity": {
+   "v": 0.623865701407845,
+   "s": "0.624",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/random_control/polarity_auroc/mean"
+  },
+  "leak.drug.diseases": {
+   "v": 637,
+   "s": "637",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/original/diseases"
+  },
+  "leak.drug.orig.pair_acc": {
+   "v": 0.6173037767296985,
+   "s": "0.617",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/original/matched_pair_acc",
+   "s_ci": "0.617 [0.591, 0.644]",
+   "lo": 0.5909755569055932,
+   "hi": 0.643787502726551
+  },
+  "leak.drug.orig.polarity": {
+   "v": 0.6383195953919215,
+   "s": "0.638",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/original/polarity_auroc",
+   "s_ci": "0.638 [0.620, 0.657]",
+   "lo": 0.6198122045841822,
+   "hi": 0.6570295333856054
+  },
+  "leak.drug.pairs": {
+   "v": 3264,
+   "s": "3,264",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/original/pairs"
+  },
+  "leak.drug.removed.pair_acc": {
+   "v": 0.5455350564273065,
+   "s": "0.546",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/removed/matched_pair_acc",
+   "s_ci": "0.546 [0.519, 0.572]",
+   "lo": 0.5187775537943313,
+   "hi": 0.5721822106937141
+  },
+  "leak.drug.removed.polarity": {
+   "v": 0.582750368445731,
+   "s": "0.583",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_drug_evidence/removed/polarity_auroc",
+   "s_ci": "0.583 [0.564, 0.601]",
+   "lo": 0.5644853075012486,
+   "hi": 0.6011219773127728
+  },
+  "leak.helpful.control.pair_acc": {
+   "v": 0.6044081850586732,
+   "s": "0.604",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/random_control/matched_pair_acc/mean"
+  },
+  "leak.helpful.control.polarity": {
+   "v": 0.6202716793494577,
+   "s": "0.620",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/random_control/polarity_auroc/mean"
+  },
+  "leak.helpful.diseases": {
+   "v": 632,
+   "s": "632",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/original/diseases"
+  },
+  "leak.helpful.orig.pair_acc": {
+   "v": 0.6127747043813765,
+   "s": "0.613",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/original/matched_pair_acc",
+   "s_ci": "0.613 [0.586, 0.639]",
+   "lo": 0.5857603538833673,
+   "hi": 0.6392224820351448
+  },
+  "leak.helpful.orig.polarity": {
+   "v": 0.6342853977511155,
+   "s": "0.634",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/original/polarity_auroc",
+   "s_ci": "0.634 [0.614, 0.653]",
+   "lo": 0.6142907913461111,
+   "hi": 0.6532557816073519
+  },
+  "leak.helpful.pairs": {
+   "v": 3281,
+   "s": "3,281",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/original/pairs"
+  },
+  "leak.helpful.removed.pair_acc": {
+   "v": 0.4900492815689412,
+   "s": "0.490",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/removed/matched_pair_acc",
+   "s_ci": "0.490 [0.463, 0.517]",
+   "lo": 0.4626974732050393,
+   "hi": 0.5170581705348634
+  },
+  "leak.helpful.removed.polarity": {
+   "v": 0.5260998203374935,
+   "s": "0.526",
+   "src": "results/1.0/gene_leakage/summary.json :: variants/without_helpful_drug_targets/removed/polarity_auroc",
+   "s_ci": "0.526 [0.507, 0.545]",
+   "lo": 0.5066505657695497,
+   "hi": 0.5452922150609013
+  },
+  "leak.release": {
+   "v": "26.09",
+   "s": "26.09",
+   "src": "results/1.0/gene_leakage/summary.json :: open_targets_release/0"
+  },
+  "leak.share_in_ot": {
+   "v": 0.7817283950617284,
+   "s": "78.2%",
+   "src": "results/1.0/gene_leakage/summary.json :: edges/share_in_open_targets"
+  },
+  "leak.share_need_drug": {
+   "v": 0.10773397052966946,
+   "s": "10.8%",
+   "src": "results/1.0/gene_leakage/summary.json :: edges/share_need_drug_evidence_of_ours"
+  },
   "llm.gemma4_e4b.drop": {
    "v": 0.13772965879265098,
    "s": "0.138",
@@ -1838,6 +1967,1046 @@
    "s_sd": "0.509 ± 0.016",
    "s_range": "0.480–0.536"
   },
+  "tier.cold.abs.contra_a050": {
+   "v": 0.7944297643297208,
+   "s": "0.794",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/contra_a050",
+   "lo": 0.7405128144474056,
+   "hi": 0.8422004022691821,
+   "s_ci": "0.794 [0.741, 0.842]"
+  },
+  "tier.cold.abs.diseases": {
+   "v": 121,
+   "s": "121",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/diseases"
+  },
+  "tier.cold.abs.kge_max": {
+   "v": 0.7944297643297208,
+   "s": "0.794",
+   "src": "computed from other keys"
+  },
+  "tier.cold.abs.kge_min": {
+   "v": 0.6844538206706541,
+   "s": "0.684",
+   "src": "computed from other keys"
+  },
+  "tier.cold.abs.pairs": {
+   "v": 433,
+   "s": "433",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/pairs"
+  },
+  "tier.cold.abs.proposed": {
+   "v": 0.753833264386766,
+   "s": "0.754",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/proposed",
+   "lo": 0.7024396344708166,
+   "hi": 0.8040253743646522,
+   "s_ci": "0.754 [0.702, 0.804]"
+  },
+  "tier.cold.abs.rule_degree": {
+   "v": 0.39879445804304436,
+   "s": "0.399",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/rule_degree",
+   "lo": 0.3350921372287999,
+   "hi": 0.4612288309776348,
+   "s_ci": "0.399 [0.335, 0.461]"
+  },
+  "tier.cold.abs.rule_few_targets": {
+   "v": 0.490638163308346,
+   "s": "0.491",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/rule_few_targets",
+   "lo": 0.42430436029915425,
+   "hi": 0.5548904261064439,
+   "s_ci": "0.491 [0.424, 0.555]"
+  },
+  "tier.cold.abs.rule_ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/rule_ind_count",
+   "lo": 0.5,
+   "hi": 0.5,
+   "s_ci": "0.500 [0.500, 0.500]"
+  },
+  "tier.cold.abs.rule_no_targets": {
+   "v": 0.5210100342603605,
+   "s": "0.521",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/rule_no_targets",
+   "lo": 0.487632572362754,
+   "hi": 0.5551848497214689,
+   "s_ci": "0.521 [0.488, 0.555]"
+  },
+  "tier.cold.abs.share": {
+   "v": 0.08235070368961582,
+   "s": "8.2%",
+   "src": "computed from other keys"
+  },
+  "tier.cold.abs.tt_decoupled": {
+   "v": 0.6216505378532348,
+   "s": "0.622",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/tt_decoupled",
+   "lo": 0.5749629527774917,
+   "hi": 0.6689969687590935,
+   "s_ci": "0.622 [0.575, 0.669]"
+  },
+  "tier.cold.abs.tt_ind_only": {
+   "v": 0.5168554181548962,
+   "s": "0.517",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/tt_ind_only",
+   "lo": 0.4613797683455687,
+   "hi": 0.5677749676499133,
+   "s_ci": "0.517 [0.461, 0.568]"
+  },
+  "tier.cold.abs.tt_joint_contra": {
+   "v": 0.5451924953882328,
+   "s": "0.545",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/tt_joint_contra",
+   "lo": 0.49273785554858845,
+   "hi": 0.595906263279034,
+   "s_ci": "0.545 [0.493, 0.596]"
+  },
+  "tier.cold.abs.uniform_joint": {
+   "v": 0.6844538206706541,
+   "s": "0.684",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_abs/scorers/uniform_joint",
+   "lo": 0.629642417083424,
+   "hi": 0.7379705484332495,
+   "s_ci": "0.684 [0.630, 0.738]"
+  },
+  "tier.cold.all.contra_a050": {
+   "v": 0.6445399538510221,
+   "s": "0.645",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/contra_a050",
+   "lo": 0.6261993603513781,
+   "hi": 0.6619482273970708,
+   "s_ci": "0.645 [0.626, 0.662]"
+  },
+  "tier.cold.all.diseases": {
+   "v": 942,
+   "s": "942",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/diseases"
+  },
+  "tier.cold.all.kge_max": {
+   "v": 0.6445399538510221,
+   "s": "0.645",
+   "src": "computed from other keys"
+  },
+  "tier.cold.all.kge_min": {
+   "v": 0.6000994177299859,
+   "s": "0.600",
+   "src": "computed from other keys"
+  },
+  "tier.cold.all.pairs": {
+   "v": 5258,
+   "s": "5,258",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/pairs"
+  },
+  "tier.cold.all.proposed": {
+   "v": 0.6000994177299859,
+   "s": "0.600",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/proposed",
+   "lo": 0.5834237381495374,
+   "hi": 0.6168659622516801,
+   "s_ci": "0.600 [0.583, 0.617]"
+  },
+  "tier.cold.all.rule_degree": {
+   "v": 0.5486106363968531,
+   "s": "0.549",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/rule_degree",
+   "lo": 0.5270012661824561,
+   "hi": 0.5672387289889926,
+   "s_ci": "0.549 [0.527, 0.567]"
+  },
+  "tier.cold.all.rule_few_targets": {
+   "v": 0.6488075660190622,
+   "s": "0.649",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/rule_few_targets",
+   "lo": 0.6283141740345047,
+   "hi": 0.6710199061241858,
+   "s_ci": "0.649 [0.628, 0.671]"
+  },
+  "tier.cold.all.rule_ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/rule_ind_count",
+   "lo": 0.5,
+   "hi": 0.5,
+   "s_ci": "0.500 [0.500, 0.500]"
+  },
+  "tier.cold.all.rule_no_targets": {
+   "v": 0.6150929351649392,
+   "s": "0.615",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/rule_no_targets",
+   "lo": 0.6041697570927105,
+   "hi": 0.6265897554316894,
+   "s_ci": "0.615 [0.604, 0.627]"
+  },
+  "tier.cold.all.tt_decoupled": {
+   "v": 0.7333089265123297,
+   "s": "0.733",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/tt_decoupled",
+   "lo": 0.7190194106623758,
+   "hi": 0.7488381164875209,
+   "s_ci": "0.733 [0.719, 0.749]"
+  },
+  "tier.cold.all.tt_ind_only": {
+   "v": 0.5656632320193761,
+   "s": "0.566",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/tt_ind_only",
+   "lo": 0.5478252232126462,
+   "hi": 0.584326920339396,
+   "s_ci": "0.566 [0.548, 0.584]"
+  },
+  "tier.cold.all.tt_joint_contra": {
+   "v": 0.5434937571971739,
+   "s": "0.543",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/tt_joint_contra",
+   "lo": 0.5253524149170787,
+   "hi": 0.5612561874993434,
+   "s_ci": "0.543 [0.525, 0.561]"
+  },
+  "tier.cold.all.uniform_joint": {
+   "v": 0.6409313460503722,
+   "s": "0.641",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/all/scorers/uniform_joint",
+   "lo": 0.6225510151080267,
+   "hi": 0.6586801402215862,
+   "s_ci": "0.641 [0.623, 0.659]"
+  },
+  "tier.cold.boxed.contra_a050": {
+   "v": 0.666704176468809,
+   "s": "0.667",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/contra_a050",
+   "lo": 0.640857923873397,
+   "hi": 0.6923255588121336,
+   "s_ci": "0.667 [0.641, 0.692]"
+  },
+  "tier.cold.boxed.diseases": {
+   "v": 660,
+   "s": "660",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/diseases"
+  },
+  "tier.cold.boxed.kge_max": {
+   "v": 0.666704176468809,
+   "s": "0.667",
+   "src": "computed from other keys"
+  },
+  "tier.cold.boxed.kge_min": {
+   "v": 0.617963619552198,
+   "s": "0.618",
+   "src": "computed from other keys"
+  },
+  "tier.cold.boxed.pairs": {
+   "v": 1772,
+   "s": "1,772",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/pairs"
+  },
+  "tier.cold.boxed.proposed": {
+   "v": 0.617963619552198,
+   "s": "0.618",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/proposed",
+   "lo": 0.5938372333886444,
+   "hi": 0.6394899914222877,
+   "s_ci": "0.618 [0.594, 0.639]"
+  },
+  "tier.cold.boxed.rule_degree": {
+   "v": 0.5380515308490591,
+   "s": "0.538",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/rule_degree",
+   "lo": 0.5104772385025294,
+   "hi": 0.5672250919851407,
+   "s_ci": "0.538 [0.510, 0.567]"
+  },
+  "tier.cold.boxed.rule_few_targets": {
+   "v": 0.5952704407186276,
+   "s": "0.595",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/rule_few_targets",
+   "lo": 0.5688936866869283,
+   "hi": 0.6238624441316143,
+   "s_ci": "0.595 [0.569, 0.624]"
+  },
+  "tier.cold.boxed.rule_ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/rule_ind_count",
+   "lo": 0.5,
+   "hi": 0.5,
+   "s_ci": "0.500 [0.500, 0.500]"
+  },
+  "tier.cold.boxed.rule_no_targets": {
+   "v": 0.5990910694540597,
+   "s": "0.599",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/rule_no_targets",
+   "lo": 0.5859413595930203,
+   "hi": 0.6120015251428681,
+   "s_ci": "0.599 [0.586, 0.612]"
+  },
+  "tier.cold.boxed.share": {
+   "v": 0.3370102700646634,
+   "s": "33.7%",
+   "src": "computed from other keys"
+  },
+  "tier.cold.boxed.tt_decoupled": {
+   "v": 0.7073011533218142,
+   "s": "0.707",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/tt_decoupled",
+   "lo": 0.6848110617448676,
+   "hi": 0.7289437076076601,
+   "s_ci": "0.707 [0.685, 0.729]"
+  },
+  "tier.cold.boxed.tt_ind_only": {
+   "v": 0.6035937347092659,
+   "s": "0.604",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/tt_ind_only",
+   "lo": 0.5801549906595074,
+   "hi": 0.6265184513636903,
+   "s_ci": "0.604 [0.580, 0.627]"
+  },
+  "tier.cold.boxed.tt_joint_contra": {
+   "v": 0.5455311057707989,
+   "s": "0.546",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/tt_joint_contra",
+   "lo": 0.520930302741619,
+   "hi": 0.5692228942366451,
+   "s_ci": "0.546 [0.521, 0.569]"
+  },
+  "tier.cold.boxed.uniform_joint": {
+   "v": 0.6480062729211189,
+   "s": "0.648",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/warning_boxed/scorers/uniform_joint",
+   "lo": 0.6219419354106104,
+   "hi": 0.672566103614781,
+   "s_ci": "0.648 [0.622, 0.673]"
+  },
+  "tier.cold.rel.contra_a050": {
+   "v": 0.49999999999999994,
+   "s": "0.500",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/contra_a050",
+   "lo": 0.3484848484848484,
+   "hi": 0.6666666666666666,
+   "s_ci": "0.500 [0.348, 0.667]"
+  },
+  "tier.cold.rel.diseases": {
+   "v": 22,
+   "s": "22",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/diseases"
+  },
+  "tier.cold.rel.kge_max": {
+   "v": 0.6136363636363636,
+   "s": "0.614",
+   "src": "computed from other keys"
+  },
+  "tier.cold.rel.kge_min": {
+   "v": 0.49999999999999994,
+   "s": "0.500",
+   "src": "computed from other keys"
+  },
+  "tier.cold.rel.pairs": {
+   "v": 25,
+   "s": "25",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/pairs"
+  },
+  "tier.cold.rel.proposed": {
+   "v": 0.6136363636363636,
+   "s": "0.614",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/proposed",
+   "lo": 0.4924242424242424,
+   "hi": 0.7424242424242423,
+   "s_ci": "0.614 [0.492, 0.742]"
+  },
+  "tier.cold.rel.rule_degree": {
+   "v": 0.3977272727272727,
+   "s": "0.398",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/rule_degree",
+   "lo": 0.2159090909090909,
+   "hi": 0.5795454545454546,
+   "s_ci": "0.398 [0.216, 0.580]"
+  },
+  "tier.cold.rel.rule_few_targets": {
+   "v": 0.7840909090909091,
+   "s": "0.784",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/rule_few_targets",
+   "lo": 0.625,
+   "hi": 0.9204545454545454,
+   "s_ci": "0.784 [0.625, 0.920]"
+  },
+  "tier.cold.rel.rule_ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/rule_ind_count",
+   "lo": 0.5,
+   "hi": 0.5,
+   "s_ci": "0.500 [0.500, 0.500]"
+  },
+  "tier.cold.rel.rule_no_targets": {
+   "v": 0.6363636363636364,
+   "s": "0.636",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/rule_no_targets",
+   "lo": 0.5568181818181818,
+   "hi": 0.7272727272727273,
+   "s_ci": "0.636 [0.557, 0.727]"
+  },
+  "tier.cold.rel.share": {
+   "v": 0.004754659566375047,
+   "s": "0.5%",
+   "src": "computed from other keys"
+  },
+  "tier.cold.rel.tt_decoupled": {
+   "v": 0.7424242424242423,
+   "s": "0.742",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/tt_decoupled",
+   "lo": 0.5833333333333334,
+   "hi": 0.8712121212121211,
+   "s_ci": "0.742 [0.583, 0.871]"
+  },
+  "tier.cold.rel.tt_ind_only": {
+   "v": 0.5757575757575757,
+   "s": "0.576",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/tt_ind_only",
+   "lo": 0.41666666666666663,
+   "hi": 0.7424242424242423,
+   "s_ci": "0.576 [0.417, 0.742]"
+  },
+  "tier.cold.rel.tt_joint_contra": {
+   "v": 0.5530303030303029,
+   "s": "0.553",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/tt_joint_contra",
+   "lo": 0.42424242424242425,
+   "hi": 0.6818181818181818,
+   "s_ci": "0.553 [0.424, 0.682]"
+  },
+  "tier.cold.rel.uniform_joint": {
+   "v": 0.5378787878787878,
+   "s": "0.538",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/contraindication_rel/scorers/uniform_joint",
+   "lo": 0.3636363636363636,
+   "hi": 0.7196969696969696,
+   "s_ci": "0.538 [0.364, 0.720]"
+  },
+  "tier.cold.withdrawn.contra_a050": {
+   "v": 0.5992032504418399,
+   "s": "0.599",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/contra_a050",
+   "lo": 0.5753623469603267,
+   "hi": 0.621209184637788,
+   "s_ci": "0.599 [0.575, 0.621]"
+  },
+  "tier.cold.withdrawn.diseases": {
+   "v": 689,
+   "s": "689",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/diseases"
+  },
+  "tier.cold.withdrawn.kge_max": {
+   "v": 0.6270918176929651,
+   "s": "0.627",
+   "src": "computed from other keys"
+  },
+  "tier.cold.withdrawn.kge_min": {
+   "v": 0.559242616520337,
+   "s": "0.559",
+   "src": "computed from other keys"
+  },
+  "tier.cold.withdrawn.pairs": {
+   "v": 3028,
+   "s": "3,028",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/pairs"
+  },
+  "tier.cold.withdrawn.proposed": {
+   "v": 0.559242616520337,
+   "s": "0.559",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/proposed",
+   "lo": 0.5375874550598816,
+   "hi": 0.5814188992916437,
+   "s_ci": "0.559 [0.538, 0.581]"
+  },
+  "tier.cold.withdrawn.rule_degree": {
+   "v": 0.553384712083955,
+   "s": "0.553",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/rule_degree",
+   "lo": 0.5288682638036798,
+   "hi": 0.5764316664350643,
+   "s_ci": "0.553 [0.529, 0.576]"
+  },
+  "tier.cold.withdrawn.rule_few_targets": {
+   "v": 0.6884222153560938,
+   "s": "0.688",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/rule_few_targets",
+   "lo": 0.6657686604580156,
+   "hi": 0.7121492874611604,
+   "s_ci": "0.688 [0.666, 0.712]"
+  },
+  "tier.cold.withdrawn.rule_ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/rule_ind_count",
+   "lo": 0.5,
+   "hi": 0.5,
+   "s_ci": "0.500 [0.500, 0.500]"
+  },
+  "tier.cold.withdrawn.rule_no_targets": {
+   "v": 0.6333955060121235,
+   "s": "0.633",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/rule_no_targets",
+   "lo": 0.6193973800297333,
+   "hi": 0.6471128891855134,
+   "s_ci": "0.633 [0.619, 0.647]"
+  },
+  "tier.cold.withdrawn.share": {
+   "v": 0.5758843666793457,
+   "s": "57.6%",
+   "src": "computed from other keys"
+  },
+  "tier.cold.withdrawn.tt_decoupled": {
+   "v": 0.7720682671266237,
+   "s": "0.772",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/tt_decoupled",
+   "lo": 0.7541195304340186,
+   "hi": 0.7894497929709491,
+   "s_ci": "0.772 [0.754, 0.789]"
+  },
+  "tier.cold.withdrawn.tt_ind_only": {
+   "v": 0.5609390007091137,
+   "s": "0.561",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/tt_ind_only",
+   "lo": 0.5388673345942122,
+   "hi": 0.5838647595001925,
+   "s_ci": "0.561 [0.539, 0.584]"
+  },
+  "tier.cold.withdrawn.tt_joint_contra": {
+   "v": 0.561121960981226,
+   "s": "0.561",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/tt_joint_contra",
+   "lo": 0.5378353452659019,
+   "hi": 0.5835035666934257,
+   "s_ci": "0.561 [0.538, 0.584]"
+  },
+  "tier.cold.withdrawn.uniform_joint": {
+   "v": 0.6270918176929651,
+   "s": "0.627",
+   "src": "results/1.0/per_tier/summary.json :: splits/cold_drug_tanimoto/withdrawn/scorers/uniform_joint",
+   "lo": 0.6036483983134234,
+   "hi": 0.6491481601375557,
+   "s_ci": "0.627 [0.604, 0.649]"
+  },
+  "tier.warm.abs.contra_a050": {
+   "v": 0.9177875243664717,
+   "s": "0.918",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/contra_a050",
+   "lo": 0.8748221247563354,
+   "hi": 0.9554105750487331,
+   "s_ci": "0.918 [0.875, 0.955]"
+  },
+  "tier.warm.abs.diseases": {
+   "v": 114,
+   "s": "114",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/diseases"
+  },
+  "tier.warm.abs.kge_max": {
+   "v": 0.9430218173639225,
+   "s": "0.943",
+   "src": "computed from other keys"
+  },
+  "tier.warm.abs.kge_min": {
+   "v": 0.8476023391812866,
+   "s": "0.848",
+   "src": "computed from other keys"
+  },
+  "tier.warm.abs.pairs": {
+   "v": 378,
+   "s": "378",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/pairs"
+  },
+  "tier.warm.abs.proposed": {
+   "v": 0.9430218173639225,
+   "s": "0.943",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/proposed",
+   "lo": 0.9084821093867146,
+   "hi": 0.9737586688409057,
+   "s_ci": "0.943 [0.908, 0.974]"
+  },
+  "tier.warm.abs.rule_degree": {
+   "v": 0.2910327939604256,
+   "s": "0.291",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/rule_degree",
+   "lo": 0.2246230646181304,
+   "hi": 0.35707337709804815,
+   "s_ci": "0.291 [0.225, 0.357]"
+  },
+  "tier.warm.abs.rule_few_targets": {
+   "v": 0.5692239010989011,
+   "s": "0.569",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/rule_few_targets",
+   "lo": 0.5046404844242016,
+   "hi": 0.6342973218302166,
+   "s_ci": "0.569 [0.505, 0.634]"
+  },
+  "tier.warm.abs.rule_ind_count": {
+   "v": 0.8617721922327186,
+   "s": "0.862",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/rule_ind_count",
+   "lo": 0.8051009381091617,
+   "hi": 0.9111858130904184,
+   "s_ci": "0.862 [0.805, 0.911]"
+  },
+  "tier.warm.abs.rule_no_targets": {
+   "v": 0.5178588163785532,
+   "s": "0.518",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/rule_no_targets",
+   "lo": 0.4788425892455498,
+   "hi": 0.5564827868281815,
+   "s_ci": "0.518 [0.479, 0.556]"
+  },
+  "tier.warm.abs.share": {
+   "v": 0.18966382338183643,
+   "s": "19.0%",
+   "src": "computed from other keys"
+  },
+  "tier.warm.abs.tt_decoupled": {
+   "v": 0.8643842369949644,
+   "s": "0.864",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/tt_decoupled",
+   "lo": 0.8128735293161847,
+   "hi": 0.9118553042232947,
+   "s_ci": "0.864 [0.813, 0.912]"
+  },
+  "tier.warm.abs.tt_ind_only": {
+   "v": 0.853578255536809,
+   "s": "0.854",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/tt_ind_only",
+   "lo": 0.8039042933829605,
+   "hi": 0.897196960757048,
+   "s_ci": "0.854 [0.804, 0.897]"
+  },
+  "tier.warm.abs.tt_joint_contra": {
+   "v": 0.8914865698134695,
+   "s": "0.891",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/tt_joint_contra",
+   "lo": 0.8461989266997393,
+   "hi": 0.9309384422013941,
+   "s_ci": "0.891 [0.846, 0.931]"
+  },
+  "tier.warm.abs.uniform_joint": {
+   "v": 0.8476023391812866,
+   "s": "0.848",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_abs/scorers/uniform_joint",
+   "lo": 0.7891853070175439,
+   "hi": 0.8992235623781675,
+   "s_ci": "0.848 [0.789, 0.899]"
+  },
+  "tier.warm.all.contra_a050": {
+   "v": 0.9886526616138267,
+   "s": "0.989",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/contra_a050",
+   "lo": 0.9823898424256434,
+   "hi": 0.9941368350051603,
+   "s_ci": "0.989 [0.982, 0.994]"
+  },
+  "tier.warm.all.diseases": {
+   "v": 619,
+   "s": "619",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/diseases"
+  },
+  "tier.warm.all.kge_max": {
+   "v": 0.9889940076105125,
+   "s": "0.989",
+   "src": "computed from other keys"
+  },
+  "tier.warm.all.kge_min": {
+   "v": 0.9772311534204738,
+   "s": "0.977",
+   "src": "computed from other keys"
+  },
+  "tier.warm.all.pairs": {
+   "v": 1993,
+   "s": "1,993",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/pairs"
+  },
+  "tier.warm.all.proposed": {
+   "v": 0.9889940076105125,
+   "s": "0.989",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/proposed",
+   "lo": 0.9822161880954358,
+   "hi": 0.9947200839882878,
+   "s_ci": "0.989 [0.982, 0.995]"
+  },
+  "tier.warm.all.rule_degree": {
+   "v": 0.6991442519046903,
+   "s": "0.699",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/rule_degree",
+   "lo": 0.66969173508681,
+   "hi": 0.727090203005102,
+   "s_ci": "0.699 [0.670, 0.727]"
+  },
+  "tier.warm.all.rule_few_targets": {
+   "v": 0.6064635482873854,
+   "s": "0.606",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/rule_few_targets",
+   "lo": 0.580354796752548,
+   "hi": 0.6335587025776077,
+   "s_ci": "0.606 [0.580, 0.634]"
+  },
+  "tier.warm.all.rule_ind_count": {
+   "v": 0.9750496876865308,
+   "s": "0.975",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/rule_ind_count",
+   "lo": 0.9641889690044031,
+   "hi": 0.9845187016648341,
+   "s_ci": "0.975 [0.964, 0.985]"
+  },
+  "tier.warm.all.rule_no_targets": {
+   "v": 0.6167931371395088,
+   "s": "0.617",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/rule_no_targets",
+   "lo": 0.6022344490657726,
+   "hi": 0.6317575332471681,
+   "s_ci": "0.617 [0.602, 0.632]"
+  },
+  "tier.warm.all.tt_decoupled": {
+   "v": 0.8734569406080459,
+   "s": "0.873",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/tt_decoupled",
+   "lo": 0.853492506999058,
+   "hi": 0.8915516107036908,
+   "s_ci": "0.873 [0.853, 0.892]"
+  },
+  "tier.warm.all.tt_ind_only": {
+   "v": 0.9399479862266085,
+   "s": "0.940",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/tt_ind_only",
+   "lo": 0.9271777568982466,
+   "hi": 0.9518871813994444,
+   "s_ci": "0.940 [0.927, 0.952]"
+  },
+  "tier.warm.all.tt_joint_contra": {
+   "v": 0.9419996631926656,
+   "s": "0.942",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/tt_joint_contra",
+   "lo": 0.93009844564801,
+   "hi": 0.9537050739126772,
+   "s_ci": "0.942 [0.930, 0.954]"
+  },
+  "tier.warm.all.uniform_joint": {
+   "v": 0.9772311534204738,
+   "s": "0.977",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/all/scorers/uniform_joint",
+   "lo": 0.9672252459873818,
+   "hi": 0.9860546519284382,
+   "s_ci": "0.977 [0.967, 0.986]"
+  },
+  "tier.warm.boxed.contra_a050": {
+   "v": 0.9991412958626074,
+   "s": "0.999",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/contra_a050",
+   "lo": 0.9977361436377831,
+   "hi": 1.0,
+   "s_ci": "0.999 [0.998, 1.000]"
+  },
+  "tier.warm.boxed.diseases": {
+   "v": 427,
+   "s": "427",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/diseases"
+  },
+  "tier.warm.boxed.kge_max": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "computed from other keys"
+  },
+  "tier.warm.boxed.kge_min": {
+   "v": 0.9991412958626074,
+   "s": "0.999",
+   "src": "computed from other keys"
+  },
+  "tier.warm.boxed.pairs": {
+   "v": 985,
+   "s": "985",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/pairs"
+  },
+  "tier.warm.boxed.proposed": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/proposed",
+   "lo": 1.0,
+   "hi": 1.0,
+   "s_ci": "1.000 [1.000, 1.000]"
+  },
+  "tier.warm.boxed.rule_degree": {
+   "v": 0.7226994317158252,
+   "s": "0.723",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/rule_degree",
+   "lo": 0.6900465246762084,
+   "hi": 0.7536350435603947,
+   "s_ci": "0.723 [0.690, 0.754]"
+  },
+  "tier.warm.boxed.rule_few_targets": {
+   "v": 0.5987989437052669,
+   "s": "0.599",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/rule_few_targets",
+   "lo": 0.5661094579698209,
+   "hi": 0.6314716925021375,
+   "s_ci": "0.599 [0.566, 0.631]"
+  },
+  "tier.warm.boxed.rule_ind_count": {
+   "v": 0.9994730679156908,
+   "s": "0.999",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/rule_ind_count",
+   "lo": 0.9986533957845434,
+   "hi": 1.0,
+   "s_ci": "0.999 [0.999, 1.000]"
+  },
+  "tier.warm.boxed.rule_no_targets": {
+   "v": 0.630041348191231,
+   "s": "0.630",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/rule_no_targets",
+   "lo": 0.612621022452697,
+   "hi": 0.6475287441058811,
+   "s_ci": "0.630 [0.613, 0.648]"
+  },
+  "tier.warm.boxed.share": {
+   "v": 0.4942298043151029,
+   "s": "49.4%",
+   "src": "computed from other keys"
+  },
+  "tier.warm.boxed.tt_decoupled": {
+   "v": 0.871617548442366,
+   "s": "0.872",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/tt_decoupled",
+   "lo": 0.8460305310959204,
+   "hi": 0.8960698120704204,
+   "s_ci": "0.872 [0.846, 0.896]"
+  },
+  "tier.warm.boxed.tt_ind_only": {
+   "v": 0.9547069876145303,
+   "s": "0.955",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/tt_ind_only",
+   "lo": 0.940145368790442,
+   "hi": 0.9675702197797696,
+   "s_ci": "0.955 [0.940, 0.968]"
+  },
+  "tier.warm.boxed.tt_joint_contra": {
+   "v": 0.9459649501620304,
+   "s": "0.946",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/tt_joint_contra",
+   "lo": 0.9303666948420597,
+   "hi": 0.9601698730439605,
+   "s_ci": "0.946 [0.930, 0.960]"
+  },
+  "tier.warm.boxed.uniform_joint": {
+   "v": 0.9996096799375489,
+   "s": "1.000",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/warning_boxed/scorers/uniform_joint",
+   "lo": 0.9988290398126464,
+   "hi": 1.0,
+   "s_ci": "1.000 [0.999, 1.000]"
+  },
+  "tier.warm.rel.contra_a050": {
+   "v": 0.9259259259259259,
+   "s": "0.926",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/contra_a050",
+   "lo": 0.8148148148148148,
+   "hi": 1.0,
+   "s_ci": "0.926 [0.815, 1.000]"
+  },
+  "tier.warm.rel.diseases": {
+   "v": 28,
+   "s": "28",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/diseases"
+  },
+  "tier.warm.rel.kge_max": {
+   "v": 0.9259259259259259,
+   "s": "0.926",
+   "src": "computed from other keys"
+  },
+  "tier.warm.rel.kge_min": {
+   "v": 0.8796296296296297,
+   "s": "0.880",
+   "src": "computed from other keys"
+  },
+  "tier.warm.rel.pairs": {
+   "v": 39,
+   "s": "39",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/pairs"
+  },
+  "tier.warm.rel.proposed": {
+   "v": 0.8796296296296297,
+   "s": "0.880",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/proposed",
+   "lo": 0.7590277777777779,
+   "hi": 0.9907407407407407,
+   "s_ci": "0.880 [0.759, 0.991]"
+  },
+  "tier.warm.rel.rule_degree": {
+   "v": 0.5327380952380952,
+   "s": "0.533",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/rule_degree",
+   "lo": 0.36607142857142855,
+   "hi": 0.6904761904761905,
+   "s_ci": "0.533 [0.366, 0.690]"
+  },
+  "tier.warm.rel.rule_few_targets": {
+   "v": 0.6398809523809523,
+   "s": "0.640",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/rule_few_targets",
+   "lo": 0.5029761904761905,
+   "hi": 0.7767857142857143,
+   "s_ci": "0.640 [0.503, 0.777]"
+  },
+  "tier.warm.rel.rule_ind_count": {
+   "v": 0.7276785714285714,
+   "s": "0.728",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/rule_ind_count",
+   "lo": 0.5848214285714286,
+   "hi": 0.8616071428571429,
+   "s_ci": "0.728 [0.585, 0.862]"
+  },
+  "tier.warm.rel.rule_no_targets": {
+   "v": 0.6026785714285714,
+   "s": "0.603",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/rule_no_targets",
+   "lo": 0.5043526785714285,
+   "hi": 0.7053571428571429,
+   "s_ci": "0.603 [0.504, 0.705]"
+  },
+  "tier.warm.rel.share": {
+   "v": 0.019568489713998997,
+   "s": "2.0%",
+   "src": "computed from other keys"
+  },
+  "tier.warm.rel.tt_decoupled": {
+   "v": 0.7133333333333333,
+   "s": "0.713",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/tt_decoupled",
+   "lo": 0.5599999999999999,
+   "hi": 0.8666666666666666,
+   "s_ci": "0.713 [0.560, 0.867]"
+  },
+  "tier.warm.rel.tt_ind_only": {
+   "v": 0.8111111111111111,
+   "s": "0.811",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/tt_ind_only",
+   "lo": 0.6733333333333333,
+   "hi": 0.9288888888888889,
+   "s_ci": "0.811 [0.673, 0.929]"
+  },
+  "tier.warm.rel.tt_joint_contra": {
+   "v": 0.8022222222222223,
+   "s": "0.802",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/tt_joint_contra",
+   "lo": 0.6866666666666665,
+   "hi": 0.9088888888888889,
+   "s_ci": "0.802 [0.687, 0.909]"
+  },
+  "tier.warm.rel.uniform_joint": {
+   "v": 0.8796296296296297,
+   "s": "0.880",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/contraindication_rel/scorers/uniform_joint",
+   "lo": 0.7590277777777779,
+   "hi": 0.9907407407407407,
+   "s_ci": "0.880 [0.759, 0.991]"
+  },
+  "tier.warm.withdrawn.contra_a050": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/contra_a050",
+   "lo": 1.0,
+   "hi": 1.0,
+   "s_ci": "1.000 [1.000, 1.000]"
+  },
+  "tier.warm.withdrawn.diseases": {
+   "v": 304,
+   "s": "304",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/diseases"
+  },
+  "tier.warm.withdrawn.kge_max": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "computed from other keys"
+  },
+  "tier.warm.withdrawn.kge_min": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "computed from other keys"
+  },
+  "tier.warm.withdrawn.pairs": {
+   "v": 591,
+   "s": "591",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/pairs"
+  },
+  "tier.warm.withdrawn.proposed": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/proposed",
+   "lo": 1.0,
+   "hi": 1.0,
+   "s_ci": "1.000 [1.000, 1.000]"
+  },
+  "tier.warm.withdrawn.rule_degree": {
+   "v": 0.8675908521303259,
+   "s": "0.868",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/rule_degree",
+   "lo": 0.8341938831453635,
+   "hi": 0.8975606496710526,
+   "s_ci": "0.868 [0.834, 0.898]"
+  },
+  "tier.warm.withdrawn.rule_few_targets": {
+   "v": 0.6233023966165414,
+   "s": "0.623",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/rule_few_targets",
+   "lo": 0.5834485301796157,
+   "hi": 0.663341818086884,
+   "s_ci": "0.623 [0.583, 0.663]"
+  },
+  "tier.warm.withdrawn.rule_ind_count": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/rule_ind_count",
+   "lo": 1.0,
+   "hi": 1.0,
+   "s_ci": "1.000 [1.000, 1.000]"
+  },
+  "tier.warm.withdrawn.rule_no_targets": {
+   "v": 0.6231881787802841,
+   "s": "0.623",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/rule_no_targets",
+   "lo": 0.6033017439431912,
+   "hi": 0.6463264443661237,
+   "s_ci": "0.623 [0.603, 0.646]"
+  },
+  "tier.warm.withdrawn.share": {
+   "v": 0.2965378825890617,
+   "s": "29.7%",
+   "src": "computed from other keys"
+  },
+  "tier.warm.withdrawn.tt_decoupled": {
+   "v": 0.8721491004319287,
+   "s": "0.872",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/tt_decoupled",
+   "lo": 0.8410814797809747,
+   "hi": 0.8994800275482093,
+   "s_ci": "0.872 [0.841, 0.899]"
+  },
+  "tier.warm.withdrawn.tt_ind_only": {
+   "v": 0.9583154780124478,
+   "s": "0.958",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/tt_ind_only",
+   "lo": 0.9435650698908273,
+   "hi": 0.9718122513008877,
+   "s_ci": "0.958 [0.944, 0.972]"
+  },
+  "tier.warm.withdrawn.tt_joint_contra": {
+   "v": 0.9484754956977178,
+   "s": "0.948",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/tt_joint_contra",
+   "lo": 0.9315813224841003,
+   "hi": 0.9643581649831651,
+   "s_ci": "0.948 [0.932, 0.964]"
+  },
+  "tier.warm.withdrawn.uniform_joint": {
+   "v": 1.0,
+   "s": "1.000",
+   "src": "results/1.0/per_tier/summary.json :: splits/warm/withdrawn/scorers/uniform_joint",
+   "lo": 1.0,
+   "hi": 1.0,
+   "s_ci": "1.000 [1.000, 1.000]"
+  },
   "tt.cfg.epochs": {
    "v": 40,
    "s": "40",
@@ -2337,6 +3506,71 @@
    "s": "353",
    "src": "results/1.0/twotower/decoupled_warm_s42/result.json :: metrics/test/sc_n_within_drug"
   },
+  "x11.atc.both_have_targets": {
+   "v": 0.7598149173463661,
+   "s": "0.760",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: runs/*/both_have_targets_auroc (3 runs)",
+   "sd": 0.04326487432579878,
+   "min": 0.7296460351797972,
+   "max": 0.8093845474539537,
+   "n": 3,
+   "s_sd": "0.760 ± 0.043",
+   "s_range": "0.730–0.809"
+  },
+  "x11.atc.disease_part": {
+   "v": 0.5608546762589531,
+   "s": "0.561",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: runs/*/disease_part_auroc (3 runs)",
+   "sd": 0.011441978296264924,
+   "min": 0.5487597044400029,
+   "max": 0.5715067913452782,
+   "n": 3,
+   "s_sd": "0.561 ± 0.011",
+   "s_range": "0.549–0.572"
+  },
+  "x11.atc.drug_only": {
+   "v": 0.7812432713786893,
+   "s": "0.781",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: runs/*/drug_only_auroc (3 runs)",
+   "sd": 0.05009230292215382,
+   "min": 0.7519453228977656,
+   "max": 0.8390832339518077,
+   "n": 3,
+   "s_sd": "0.781 ± 0.050",
+   "s_range": "0.752–0.839"
+  },
+  "x11.atc.few_targets_both": {
+   "v": 0.6252832660541573,
+   "s": "0.625",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: priors/few_targets_prior/both_have_targets_auroc"
+  },
+  "x11.atc.few_targets_polarity": {
+   "v": 0.7568742566321407,
+   "s": "0.757",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: priors/few_targets_prior/polarity_auroc"
+  },
+  "x11.atc.polarity": {
+   "v": 0.7821448519120517,
+   "s": "0.782",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: runs/*/polarity_auroc (3 runs)",
+   "sd": 0.0464318551515901,
+   "min": 0.7531660489426076,
+   "max": 0.835699441309567,
+   "n": 3,
+   "s_sd": "0.782 ± 0.046",
+   "s_range": "0.753–0.836"
+  },
+  "x11.atc.within_drug": {
+   "v": 0.5224813921610626,
+   "s": "0.522",
+   "src": "results/1.0/drug_level_splits/cold_drug_target_atc/summary.json :: runs/*/sc_within_drug (3 runs)",
+   "sd": 0.04030503965705097,
+   "min": 0.4795495716454795,
+   "max": 0.5595081607553911,
+   "n": 3,
+   "s_sd": "0.522 ± 0.040",
+   "s_range": "0.480–0.560"
+  },
   "x11.benefit_no_targets": {
    "v": 0.20197793837961203,
    "s": "20.2%",
@@ -2385,6 +3619,71 @@
    "n": 3,
    "s_sd": "0.742 ± 0.012",
    "s_range": "0.732–0.756"
+  },
+  "x11.double.both_have_targets": {
+   "v": 0.6874964338668637,
+   "s": "0.687",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: runs/*/both_have_targets_auroc (3 runs)",
+   "sd": 0.04241223558921606,
+   "min": 0.662300325027347,
+   "max": 0.7364629471787113,
+   "n": 3,
+   "s_sd": "0.687 ± 0.042",
+   "s_range": "0.662–0.736"
+  },
+  "x11.double.disease_part": {
+   "v": 0.5112741115630876,
+   "s": "0.511",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: runs/*/disease_part_auroc (3 runs)",
+   "sd": 0.0183950498939163,
+   "min": 0.4977065175727245,
+   "max": 0.5322112882106408,
+   "n": 3,
+   "s_sd": "0.511 ± 0.018",
+   "s_range": "0.498–0.532"
+  },
+  "x11.double.drug_only": {
+   "v": 0.8016084905004685,
+   "s": "0.802",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: runs/*/drug_only_auroc (3 runs)",
+   "sd": 0.03687804880321655,
+   "min": 0.7781731490547046,
+   "max": 0.8441170537408265,
+   "n": 3,
+   "s_sd": "0.802 ± 0.037",
+   "s_range": "0.778–0.844"
+  },
+  "x11.double.few_targets_both": {
+   "v": 0.6073088588375921,
+   "s": "0.607",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: priors/few_targets_prior/both_have_targets_auroc"
+  },
+  "x11.double.few_targets_polarity": {
+   "v": 0.7709164249306905,
+   "s": "0.771",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: priors/few_targets_prior/polarity_auroc"
+  },
+  "x11.double.polarity": {
+   "v": 0.7967034836667296,
+   "s": "0.797",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: runs/*/polarity_auroc (3 runs)",
+   "sd": 0.04065489776231257,
+   "min": 0.7651320287482128,
+   "max": 0.8425766360375708,
+   "n": 3,
+   "s_sd": "0.797 ± 0.041",
+   "s_range": "0.765–0.843"
+  },
+  "x11.double.within_drug": {
+   "v": 0.5203210890158922,
+   "s": "0.520",
+   "src": "results/1.0/drug_level_splits/double_cold/summary.json :: runs/*/sc_within_drug (3 runs)",
+   "sd": 0.049897800051689506,
+   "min": 0.4911868225602612,
+   "max": 0.5779368730770104,
+   "n": 3,
+   "s_sd": "0.520 ± 0.050",
+   "s_range": "0.491–0.578"
   },
   "x11.exactly_one_no_targets": {
    "v": 0.20749334347660708,
@@ -2489,10 +3788,115 @@
    "s": "1,118",
    "src": "results/1.0/drug_level/summary.json :: diseases"
   },
+  "x11.others.disease_part_max": {
+   "v": 0.5608546762589531,
+   "s": "0.561",
+   "src": "computed from other keys"
+  },
+  "x11.others.disease_part_min": {
+   "v": 0.5112741115630876,
+   "s": "0.511",
+   "src": "computed from other keys"
+  },
+  "x11.others.drug_only_max": {
+   "v": 0.8016084905004685,
+   "s": "0.802",
+   "src": "computed from other keys"
+  },
+  "x11.others.drug_only_min": {
+   "v": 0.6451094709477565,
+   "s": "0.645",
+   "src": "computed from other keys"
+  },
+  "x11.others.polarity_max": {
+   "v": 0.7967034836667296,
+   "s": "0.797",
+   "src": "computed from other keys"
+  },
+  "x11.others.polarity_min": {
+   "v": 0.6517245878361262,
+   "s": "0.652",
+   "src": "computed from other keys"
+  },
+  "x11.others.within_drug_max": {
+   "v": 0.5837554219418876,
+   "s": "0.584",
+   "src": "computed from other keys"
+  },
+  "x11.others.within_drug_min": {
+   "v": 0.5203210890158922,
+   "s": "0.520",
+   "src": "computed from other keys"
+  },
   "x11.prior_few_targets_both": {
    "v": 0.5734888836770358,
    "s": "0.573",
    "src": "results/1.0/drug_level/summary.json :: priors/few_targets_prior/both_have_targets_auroc"
+  },
+  "x11.umap.both_have_targets": {
+   "v": 0.629321723435223,
+   "s": "0.629",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: runs/*/both_have_targets_auroc (3 runs)",
+   "sd": 0.017886820703333327,
+   "min": 0.6146377664073978,
+   "max": 0.6492424303974698,
+   "n": 3,
+   "s_sd": "0.629 ± 0.018",
+   "s_range": "0.615–0.649"
+  },
+  "x11.umap.disease_part": {
+   "v": 0.5235630609127396,
+   "s": "0.524",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: runs/*/disease_part_auroc (3 runs)",
+   "sd": 0.010305262221581202,
+   "min": 0.5130185346103818,
+   "max": 0.5336111122972589,
+   "n": 3,
+   "s_sd": "0.524 ± 0.010",
+   "s_range": "0.513–0.534"
+  },
+  "x11.umap.drug_only": {
+   "v": 0.6451094709477565,
+   "s": "0.645",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: runs/*/drug_only_auroc (3 runs)",
+   "sd": 0.014140147995094512,
+   "min": 0.6293814515309948,
+   "max": 0.6567703002782224,
+   "n": 3,
+   "s_sd": "0.645 ± 0.014",
+   "s_range": "0.629–0.657"
+  },
+  "x11.umap.few_targets_both": {
+   "v": 0.633185599115574,
+   "s": "0.633",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: priors/few_targets_prior/both_have_targets_auroc"
+  },
+  "x11.umap.few_targets_polarity": {
+   "v": 0.7384088389845697,
+   "s": "0.738",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: priors/few_targets_prior/polarity_auroc"
+  },
+  "x11.umap.polarity": {
+   "v": 0.6517245878361262,
+   "s": "0.652",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: runs/*/polarity_auroc (3 runs)",
+   "sd": 0.017693490740626393,
+   "min": 0.6322062865361325,
+   "max": 0.6667121751894437,
+   "n": 3,
+   "s_sd": "0.652 ± 0.018",
+   "s_range": "0.632–0.667"
+  },
+  "x11.umap.within_drug": {
+   "v": 0.5837554219418876,
+   "s": "0.584",
+   "src": "results/1.0/drug_level_splits/cold_drug_umap/summary.json :: runs/*/sc_within_drug (3 runs)",
+   "sd": 0.03944749860793057,
+   "min": 0.5493251359214432,
+   "max": 0.6267973281994754,
+   "n": 3,
+   "s_sd": "0.584 ± 0.039",
+   "s_range": "0.549–0.627"
   }
  },
  "tables": {
@@ -2969,6 +4373,378 @@
     "llm.medgemma2_e4b.zeroshot",
     "llm.qwen3_8b.name_masked",
     "llm.qwen3_8b.zeroshot"
+   ]
+  },
+  "tiers_cold": {
+   "header": [
+    "pair accuracy (new drugs)",
+    "contra-indication",
+    "relative contra-indication",
+    "withdrawn drug",
+    "boxed warning",
+    "all pairs"
+   ],
+   "rows": [
+    [
+     "pairs",
+     "433",
+     "25",
+     "3,028",
+     "1,772",
+     "5,258"
+    ],
+    [
+     "diseases",
+     "121",
+     "22",
+     "689",
+     "660",
+     "942"
+    ],
+    [
+     "Embedding, plain negatives",
+     "0.684",
+     "0.538",
+     "0.627",
+     "0.648",
+     "0.641"
+    ],
+    [
+     "Embedding, harmful-drug negatives",
+     "0.794",
+     "0.500",
+     "0.599",
+     "0.667",
+     "0.645"
+    ],
+    [
+     "Embedding, our new loss",
+     "0.754",
+     "0.614",
+     "0.559",
+     "0.618",
+     "0.600"
+    ],
+    [
+     "Two-tower, indications only",
+     "0.517",
+     "0.576",
+     "0.561",
+     "0.604",
+     "0.566"
+    ],
+    [
+     "Two-tower, harmful-drug negatives",
+     "0.545",
+     "0.553",
+     "0.561",
+     "0.546",
+     "0.543"
+    ],
+    [
+     "Two-tower, separate heads",
+     "0.622",
+     "0.742",
+     "0.772",
+     "0.707",
+     "0.733"
+    ],
+    [
+     "Rule: no known target",
+     "0.521",
+     "0.636",
+     "0.633",
+     "0.599",
+     "0.615"
+    ],
+    [
+     "Rule: fewer known targets",
+     "0.491",
+     "0.784",
+     "0.688",
+     "0.595",
+     "0.649"
+    ],
+    [
+     "Rule: graph degree",
+     "0.399",
+     "0.398",
+     "0.553",
+     "0.538",
+     "0.549"
+    ],
+    [
+     "Rule: counts known uses",
+     "0.500",
+     "0.500",
+     "0.500",
+     "0.500",
+     "0.500"
+    ]
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "widths": [
+    "2.6fr",
+    "1.2fr",
+    "1.2fr",
+    "1.2fr",
+    "1.2fr",
+    "1.2fr"
+   ],
+   "keys": [
+    "tier.cold.abs.contra_a050",
+    "tier.cold.abs.diseases",
+    "tier.cold.abs.pairs",
+    "tier.cold.abs.proposed",
+    "tier.cold.abs.rule_degree",
+    "tier.cold.abs.rule_few_targets",
+    "tier.cold.abs.rule_ind_count",
+    "tier.cold.abs.rule_no_targets",
+    "tier.cold.abs.tt_decoupled",
+    "tier.cold.abs.tt_ind_only",
+    "tier.cold.abs.tt_joint_contra",
+    "tier.cold.abs.uniform_joint",
+    "tier.cold.all.contra_a050",
+    "tier.cold.all.diseases",
+    "tier.cold.all.pairs",
+    "tier.cold.all.proposed",
+    "tier.cold.all.rule_degree",
+    "tier.cold.all.rule_few_targets",
+    "tier.cold.all.rule_ind_count",
+    "tier.cold.all.rule_no_targets",
+    "tier.cold.all.tt_decoupled",
+    "tier.cold.all.tt_ind_only",
+    "tier.cold.all.tt_joint_contra",
+    "tier.cold.all.uniform_joint",
+    "tier.cold.boxed.contra_a050",
+    "tier.cold.boxed.diseases",
+    "tier.cold.boxed.pairs",
+    "tier.cold.boxed.proposed",
+    "tier.cold.boxed.rule_degree",
+    "tier.cold.boxed.rule_few_targets",
+    "tier.cold.boxed.rule_ind_count",
+    "tier.cold.boxed.rule_no_targets",
+    "tier.cold.boxed.tt_decoupled",
+    "tier.cold.boxed.tt_ind_only",
+    "tier.cold.boxed.tt_joint_contra",
+    "tier.cold.boxed.uniform_joint",
+    "tier.cold.rel.contra_a050",
+    "tier.cold.rel.diseases",
+    "tier.cold.rel.pairs",
+    "tier.cold.rel.proposed",
+    "tier.cold.rel.rule_degree",
+    "tier.cold.rel.rule_few_targets",
+    "tier.cold.rel.rule_ind_count",
+    "tier.cold.rel.rule_no_targets",
+    "tier.cold.rel.tt_decoupled",
+    "tier.cold.rel.tt_ind_only",
+    "tier.cold.rel.tt_joint_contra",
+    "tier.cold.rel.uniform_joint",
+    "tier.cold.withdrawn.contra_a050",
+    "tier.cold.withdrawn.diseases",
+    "tier.cold.withdrawn.pairs",
+    "tier.cold.withdrawn.proposed",
+    "tier.cold.withdrawn.rule_degree",
+    "tier.cold.withdrawn.rule_few_targets",
+    "tier.cold.withdrawn.rule_ind_count",
+    "tier.cold.withdrawn.rule_no_targets",
+    "tier.cold.withdrawn.tt_decoupled",
+    "tier.cold.withdrawn.tt_ind_only",
+    "tier.cold.withdrawn.tt_joint_contra",
+    "tier.cold.withdrawn.uniform_joint"
+   ]
+  },
+  "tiers_warm": {
+   "header": [
+    "pair accuracy (seen drugs)",
+    "contra-indication",
+    "relative contra-indication",
+    "withdrawn drug",
+    "boxed warning",
+    "all pairs"
+   ],
+   "rows": [
+    [
+     "pairs",
+     "378",
+     "39",
+     "591",
+     "985",
+     "1,993"
+    ],
+    [
+     "diseases",
+     "114",
+     "28",
+     "304",
+     "427",
+     "619"
+    ],
+    [
+     "Embedding, plain negatives",
+     "0.848",
+     "0.880",
+     "1.000",
+     "1.000",
+     "0.977"
+    ],
+    [
+     "Embedding, harmful-drug negatives",
+     "0.918",
+     "0.926",
+     "1.000",
+     "0.999",
+     "0.989"
+    ],
+    [
+     "Embedding, our new loss",
+     "0.943",
+     "0.880",
+     "1.000",
+     "1.000",
+     "0.989"
+    ],
+    [
+     "Two-tower, indications only",
+     "0.854",
+     "0.811",
+     "0.958",
+     "0.955",
+     "0.940"
+    ],
+    [
+     "Two-tower, harmful-drug negatives",
+     "0.891",
+     "0.802",
+     "0.948",
+     "0.946",
+     "0.942"
+    ],
+    [
+     "Two-tower, separate heads",
+     "0.864",
+     "0.713",
+     "0.872",
+     "0.872",
+     "0.873"
+    ],
+    [
+     "Rule: no known target",
+     "0.518",
+     "0.603",
+     "0.623",
+     "0.630",
+     "0.617"
+    ],
+    [
+     "Rule: fewer known targets",
+     "0.569",
+     "0.640",
+     "0.623",
+     "0.599",
+     "0.606"
+    ],
+    [
+     "Rule: graph degree",
+     "0.291",
+     "0.533",
+     "0.868",
+     "0.723",
+     "0.699"
+    ],
+    [
+     "Rule: counts known uses",
+     "0.862",
+     "0.728",
+     "1.000",
+     "0.999",
+     "0.975"
+    ]
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "widths": [
+    "2.6fr",
+    "1.2fr",
+    "1.2fr",
+    "1.2fr",
+    "1.2fr",
+    "1.2fr"
+   ],
+   "keys": [
+    "tier.warm.abs.contra_a050",
+    "tier.warm.abs.diseases",
+    "tier.warm.abs.pairs",
+    "tier.warm.abs.proposed",
+    "tier.warm.abs.rule_degree",
+    "tier.warm.abs.rule_few_targets",
+    "tier.warm.abs.rule_ind_count",
+    "tier.warm.abs.rule_no_targets",
+    "tier.warm.abs.tt_decoupled",
+    "tier.warm.abs.tt_ind_only",
+    "tier.warm.abs.tt_joint_contra",
+    "tier.warm.abs.uniform_joint",
+    "tier.warm.all.contra_a050",
+    "tier.warm.all.diseases",
+    "tier.warm.all.pairs",
+    "tier.warm.all.proposed",
+    "tier.warm.all.rule_degree",
+    "tier.warm.all.rule_few_targets",
+    "tier.warm.all.rule_ind_count",
+    "tier.warm.all.rule_no_targets",
+    "tier.warm.all.tt_decoupled",
+    "tier.warm.all.tt_ind_only",
+    "tier.warm.all.tt_joint_contra",
+    "tier.warm.all.uniform_joint",
+    "tier.warm.boxed.contra_a050",
+    "tier.warm.boxed.diseases",
+    "tier.warm.boxed.pairs",
+    "tier.warm.boxed.proposed",
+    "tier.warm.boxed.rule_degree",
+    "tier.warm.boxed.rule_few_targets",
+    "tier.warm.boxed.rule_ind_count",
+    "tier.warm.boxed.rule_no_targets",
+    "tier.warm.boxed.tt_decoupled",
+    "tier.warm.boxed.tt_ind_only",
+    "tier.warm.boxed.tt_joint_contra",
+    "tier.warm.boxed.uniform_joint",
+    "tier.warm.rel.contra_a050",
+    "tier.warm.rel.diseases",
+    "tier.warm.rel.pairs",
+    "tier.warm.rel.proposed",
+    "tier.warm.rel.rule_degree",
+    "tier.warm.rel.rule_few_targets",
+    "tier.warm.rel.rule_ind_count",
+    "tier.warm.rel.rule_no_targets",
+    "tier.warm.rel.tt_decoupled",
+    "tier.warm.rel.tt_ind_only",
+    "tier.warm.rel.tt_joint_contra",
+    "tier.warm.rel.uniform_joint",
+    "tier.warm.withdrawn.contra_a050",
+    "tier.warm.withdrawn.diseases",
+    "tier.warm.withdrawn.pairs",
+    "tier.warm.withdrawn.proposed",
+    "tier.warm.withdrawn.rule_degree",
+    "tier.warm.withdrawn.rule_few_targets",
+    "tier.warm.withdrawn.rule_ind_count",
+    "tier.warm.withdrawn.rule_no_targets",
+    "tier.warm.withdrawn.tt_decoupled",
+    "tier.warm.withdrawn.tt_ind_only",
+    "tier.warm.withdrawn.tt_joint_contra",
+    "tier.warm.withdrawn.uniform_joint"
    ]
   },
   "heads": {
@@ -3751,6 +5527,171 @@
     "temporal.cold.tt_ind_only",
     "temporal.cold.tt_joint_contra",
     "temporal.cold.uniform_joint"
+   ]
+  },
+  "tiers": {
+   "rows": [
+    {
+     "label": "Contraindication: embedding, plain",
+     "key": "tier.cold.abs.uniform_joint",
+     "v": 0.6844538206706541,
+     "s": "0.684",
+     "group": "model",
+     "gap": false,
+     "frac": 0.5689076413413081
+    },
+    {
+     "label": "Contraindication: embedding, harmful",
+     "key": "tier.cold.abs.contra_a050",
+     "v": 0.7944297643297208,
+     "s": "0.794",
+     "group": "model",
+     "gap": false,
+     "frac": 0.7888595286594415
+    },
+    {
+     "label": "Contraindication: two-tower",
+     "key": "tier.cold.abs.tt_decoupled",
+     "v": 0.6216505378532348,
+     "s": "0.622",
+     "group": "model",
+     "gap": false,
+     "frac": 0.4433010757064695
+    },
+    {
+     "label": "Contraindication: rule",
+     "key": "tier.cold.abs.rule_few_targets",
+     "v": 0.490638163308346,
+     "s": "0.491",
+     "group": "rule",
+     "gap": false,
+     "frac": 0.1812763266166919
+    },
+    {
+     "label": "Withdrawn drug: embedding, plain",
+     "key": "tier.cold.withdrawn.uniform_joint",
+     "v": 0.6270918176929651,
+     "s": "0.627",
+     "group": "model",
+     "gap": true,
+     "frac": 0.4541836353859301
+    },
+    {
+     "label": "Withdrawn drug: embedding, harmful",
+     "key": "tier.cold.withdrawn.contra_a050",
+     "v": 0.5992032504418399,
+     "s": "0.599",
+     "group": "model",
+     "gap": false,
+     "frac": 0.3984065008836797
+    },
+    {
+     "label": "Withdrawn drug: two-tower",
+     "key": "tier.cold.withdrawn.tt_decoupled",
+     "v": 0.7720682671266237,
+     "s": "0.772",
+     "group": "model",
+     "gap": false,
+     "frac": 0.7441365342532473
+    },
+    {
+     "label": "Withdrawn drug: rule",
+     "key": "tier.cold.withdrawn.rule_few_targets",
+     "v": 0.6884222153560938,
+     "s": "0.688",
+     "group": "rule",
+     "gap": false,
+     "frac": 0.5768444307121876
+    },
+    {
+     "label": "Boxed warning: embedding, plain",
+     "key": "tier.cold.boxed.uniform_joint",
+     "v": 0.6480062729211189,
+     "s": "0.648",
+     "group": "model",
+     "gap": true,
+     "frac": 0.49601254584223775
+    },
+    {
+     "label": "Boxed warning: embedding, harmful",
+     "key": "tier.cold.boxed.contra_a050",
+     "v": 0.666704176468809,
+     "s": "0.667",
+     "group": "model",
+     "gap": false,
+     "frac": 0.5334083529376179
+    },
+    {
+     "label": "Boxed warning: two-tower",
+     "key": "tier.cold.boxed.tt_decoupled",
+     "v": 0.7073011533218142,
+     "s": "0.707",
+     "group": "model",
+     "gap": false,
+     "frac": 0.6146023066436284
+    },
+    {
+     "label": "Boxed warning: rule",
+     "key": "tier.cold.boxed.rule_few_targets",
+     "v": 0.5952704407186276,
+     "s": "0.595",
+     "group": "rule",
+     "gap": false,
+     "frac": 0.39054088143725507
+    }
+   ],
+   "lo": 0.4,
+   "hi": 0.9,
+   "chance": 0.19999999999999996,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.19999999999999996,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.3999999999999999,
+     "label": "0.6"
+    },
+    {
+     "frac": 0.5999999999999999,
+     "label": "0.7"
+    },
+    {
+     "frac": 0.8,
+     "label": "0.8"
+    },
+    {
+     "frac": 1.0,
+     "label": "0.9"
+    }
+   ],
+   "legend": [
+    {
+     "group": "model",
+     "label": "Trained model"
+    },
+    {
+     "group": "rule",
+     "label": "Rule that ignores the disease"
+    }
+   ],
+   "keys": [
+    "tier.cold.abs.contra_a050",
+    "tier.cold.abs.rule_few_targets",
+    "tier.cold.abs.tt_decoupled",
+    "tier.cold.abs.uniform_joint",
+    "tier.cold.boxed.contra_a050",
+    "tier.cold.boxed.rule_few_targets",
+    "tier.cold.boxed.tt_decoupled",
+    "tier.cold.boxed.uniform_joint",
+    "tier.cold.withdrawn.contra_a050",
+    "tier.cold.withdrawn.rule_few_targets",
+    "tier.cold.withdrawn.tt_decoupled",
+    "tier.cold.withdrawn.uniform_joint"
    ]
   }
  }

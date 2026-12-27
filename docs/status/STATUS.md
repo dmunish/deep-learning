@@ -2,14 +2,14 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 45, todo 6, blocked 1, deferred 1.
+Updated 2026-12-26. done 47, todo 6, blocked 1, deferred 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
 | **G1** Data frozen (release 1.0 built, verified, published) | 7/7 | D1, D2, D3, D4, D5, D6, D7 |
-| **G2** Experiments rerun on release 1.0 | 15/15 | X1, X2, X2b, X9, X10, X11, X12, X3, X4, X5, X6, X7, L1, L2, L3 |
+| **G2** Experiments rerun on release 1.0 | 17/17 | X1, X2, X2b, X9, X10, X11, X12, X13, X14, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 2/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
 | **GH** Arms ready to hand to the GPU people | 12/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
@@ -97,6 +97,8 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | X10 | Network-proximity test: are a drug's targets closer to the genes of a disease it helps than of one it harms? (no training; works on unseen drugs that have targets) | T3 | DONE | 2 | cpu | D7 |  |
 | X11 | Drug-level check of the two-tower cold-drug result: how much of the polarity AUROC is the drug alone, and how much is the 'no known target' cue (saved predictions, no training) | T3 | DONE | 1 | cpu | X4 |  |
 | X12 | Language models and trained models scored on the same matched pairs (are the two accuracies the same quantity, and can they share a table?) | T3 | DONE | 1 | cpu | X4, L2 |  |
+| X13 | Do the disease-gene edges behind the mechanism score carry known-drug evidence? (recompute them without it) | T3 | DONE | 2 | cpu | X10 |  |
+| X14 | Results by kind of harm label (contraindication, relative contraindication, withdrawn, boxed warning), saved predictions only | T3 | DONE | 1 | cpu | X1, X2, X4 |  |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | DONE | 0.3 | cpu | X2 |  |
 | X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | DONE | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
 | X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | DONE | 1.5 | cpu | D7 |  |

@@ -5,6 +5,7 @@
     modal run tools/modal_run.py --task bench                   # one epoch of the full preset on each GPU type: seconds and $ per epoch
     modal run tools/modal_run.py --task a2 --gpus L4            # task A2 on one GPU: epoch timing and the 40-epoch convergence cell
     modal run --detach tools/modal_run.py --task x4 --max-usd 4        # task X4: the two-tower runs, one split and variant (all seeds) per T4
+    modal run --detach tools/modal_run.py --task x4 --cells "cold_drug_umap|decoupled,double_cold|decoupled" --max-usd 2   # only those split|variant units
     modal run --detach tools/modal_run.py --task xh --max-usd 4        # the heads ablation of X2, one cell per T4
     modal run --detach tools/modal_run.py --task l1 --max-usd 6        # task L1: the LLM probe's 20-pair smoke test, one model per GPU (needs the Modal secret hf-token)
     modal run --detach tools/modal_run.py --task l2 --max-usd 12       # task L2: the full probe (600 pairs), one model per GPU
@@ -416,11 +417,11 @@ def _run_units(task: str, release: str, gpu: str, cells: str, kinds: str, shard:
         raise SystemExit(1)
 
 
-def _run_keyed(task: str, release: str, gpu: str, max_usd: float, out: str) -> None:
+def _run_keyed(task: str, release: str, gpu: str, max_usd: float, out: str, cells: str = "") -> None:
     """Tasks x4 and xh: one container per unit (two-tower split and variant, or one heads cell); archives come back through the volume."""
     if gpu not in KEYED_FUNCTIONS[task]:
         raise SystemExit(f"--gpu {gpu}: {task} is set up for {', '.join(KEYED_FUNCTIONS[task])}")
-    r = subprocess.run([_venv_python(), "-m", "polarity.models.kge.units", task], capture_output=True, text=True)
+    r = subprocess.run([_venv_python(), "-m", "polarity.models.kge.units", task, *(["--cells", cells] if cells else [])], capture_output=True, text=True)
     if r.returncode:
         raise SystemExit((r.stderr or r.stdout).strip()[-800:])
     info = json.loads(r.stdout.strip().splitlines()[-1])
@@ -573,7 +574,7 @@ def main(task: str = "plan", gpus: str = BENCH_GPUS, release: str = "1.0", max_u
     if task == "plan":
         return
     if task in KEYED:
-        return _run_keyed(task, release, gpu, max_usd, out)
+        return _run_keyed(task, release, gpu, max_usd, out, cells)
     if task in LLM_TASKS:
         return _run_llm(task, release, "L40S" if gpu == "T4" else gpu, models, max_usd, out, batch)  # the T4 default of the KGE tasks is too small for these models
     if task in UNIT_FUNCTIONS:

@@ -101,6 +101,15 @@ def test_x4_and_heads_units_follow_the_loops_of_their_notebooks():
     assert h[0] == "heads" and h[h.index("--only") + 1] == cells[0] and units.xh_run_dir(cells[0]) == f"{cells[0]}_s42"
 
 
+def test_x4_can_be_told_which_units_to_run_even_for_splits_outside_the_plan():
+    assert units.x4_units(["cold_drug_umap|decoupled", "double_cold|decoupled"]) == ["cold_drug_umap|decoupled", "double_cold|decoupled"]
+    assert units.x4_run_dirs("cold_drug_umap|decoupled") == [f"decoupled_cold_drug_umap_s{s}" for s in arms.seeds()]
+    for bad in (["umap|decoupled"], ["warm|nope"], ["warm"], ["warm|decoupled|x"]):
+        with pytest.raises(SystemExit, match="not a split"):
+            units.x4_units(bad)
+    assert units.x4_units([]) == units.x4_units()  # nothing named: the plan's units
+
+
 def test_baseline_units_have_a_folder_of_their_own_and_skip_the_run_stage_one_made():
     us = units.x2_units(["baseline"])
     plan = arms.stage2_plan()

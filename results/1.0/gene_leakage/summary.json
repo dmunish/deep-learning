@@ -1,0 +1,126 @@
+{
+ "split": "cold_drug_tanimoto",
+ "open_targets_release": [
+  "26.09"
+ ],
+ "cutoff": 0.3,
+ "ot_csv_sha256": "b71bfa01563f47f0e31a794559a28d784c1191d812e71be516d3188b9254ad16",
+ "diseases": {
+  "test": 942,
+  "unknown_to_open_targets": 129,
+  "found_by_name": 475,
+  "with_genes_and_known": 730
+ },
+ "edges": {
+  "ours": 125550,
+  "still_in_open_targets": 98146,
+  "need_drug_evidence": 13526,
+  "share_in_open_targets": 0.7817283950617284,
+  "share_need_drug_evidence_of_confirmed": 0.13781509180200927,
+  "share_need_drug_evidence_of_ours": 0.10773397052966946
+ },
+ "variants": {
+  "without_drug_evidence": {
+   "diseases_with_genes_left": 693,
+   "genes_removed": 13526,
+   "genes_before": 125297,
+   "genes_after": 112024,
+   "original": {
+    "polarity_auroc": 0.6383195953919215,
+    "matched_pair_acc": 0.6173037767296985,
+    "polarity_auroc_ci": [
+     0.6198122045841822,
+     0.6570295333856054
+    ],
+    "matched_pair_acc_ci": [
+     0.5909755569055932,
+     0.643787502726551
+    ],
+    "diseases": 637,
+    "pairs": 3264
+   },
+   "removed": {
+    "polarity_auroc": 0.582750368445731,
+    "matched_pair_acc": 0.5455350564273065,
+    "polarity_auroc_ci": [
+     0.5644853075012486,
+     0.6011219773127728
+    ],
+    "matched_pair_acc_ci": [
+     0.5187775537943313,
+     0.5721822106937141
+    ],
+    "diseases": 637,
+    "pairs": 3264
+   },
+   "random_control": {
+    "polarity_auroc": {
+     "mean": 0.623865701407845,
+     "min": 0.623247824855203,
+     "max": 0.6242372535913735
+    },
+    "matched_pair_acc": {
+     "mean": 0.6007153654600762,
+     "min": 0.6005276401172505,
+     "max": 0.6010134652419498
+    },
+    "seeds": [
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  "without_helpful_drug_targets": {
+   "diseases_with_genes_left": 688,
+   "genes_removed": 13013,
+   "genes_before": 125371,
+   "genes_after": 112537,
+   "original": {
+    "polarity_auroc": 0.6342853977511155,
+    "matched_pair_acc": 0.6127747043813765,
+    "polarity_auroc_ci": [
+     0.6142907913461111,
+     0.6532557816073519
+    ],
+    "matched_pair_acc_ci": [
+     0.5857603538833673,
+     0.6392224820351448
+    ],
+    "diseases": 632,
+    "pairs": 3281
+   },
+   "removed": {
+    "polarity_auroc": 0.5260998203374935,
+    "matched_pair_acc": 0.4900492815689412,
+    "polarity_auroc_ci": [
+     0.5066505657695497,
+     0.5452922150609013
+    ],
+    "matched_pair_acc_ci": [
+     0.4626974732050393,
+     0.5170581705348634
+    ],
+    "diseases": 632,
+    "pairs": 3281
+   },
+   "random_control": {
+    "polarity_auroc": {
+     "mean": 0.6202716793494577,
+     "min": 0.6174057265803983,
+     "max": 0.6228361193743426
+    },
+    "matched_pair_acc": {
+     "mean": 0.6044081850586732,
+     "min": 0.5994733923401269,
+     "max": 0.6097708559675603
+    },
+    "seeds": [
+     0,
+     1,
+     2
+    ]
+   }
+  }
+ }
+}
