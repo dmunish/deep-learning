@@ -32,3 +32,12 @@ Still to do before submission (not part of the paper file):
   contain names or account names: leave these out or rewrite them in the archive. `results/pilot/subgraph_check.json` has a local path.
 * Do not upload the git history: commit author names and e-mail addresses are in it. Use `git archive` of a cleaned tree.
 * The release 1.0 data are fetched from a public GitHub release (`hub.py`); an anonymous mirror of those files is needed for reviewers.
+
+## Slides
+
+`slides.typ` is the course talk, written as a story: the problem, the playground (data and test), the contenders, the findings, the take-aways. It is deliberately plain: default Typst fonts, one heading per slide, native lists and tables. A designed version (task P6) will follow, using this file as the storyboard.
+
+- Build: `make slides` writes `slides.pdf`.
+- Numbers: none is typed. Text uses `num("key")`, charts read `numbers.json`; `make paper-lint` checks the paper and the slides.
+- Drawings and charts: `slides_lib.typ`. Add a number to a slide by adding its key in `polarity/paper_numbers.py`, not by typing it.
+- Writing rules (also at the top of `slides.typ`): one idea per slide and the title is the claim; an example before the term; define a word once and keep using it; each slide uses only what earlier slides introduced; plain words and few numbers, each with what it means; show the failures and the limits; nothing below 18pt (`tests/test_slides.py` checks).

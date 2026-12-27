@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 48, todo 5, blocked 1, deferred 1.
+Updated 2026-12-26. done 49, todo 5, blocked 1, deferred 1.
 
 ## Gates
 
@@ -10,7 +10,7 @@ Updated 2026-12-26. done 48, todo 5, blocked 1, deferred 1.
 |---|---|---|
 | **G1** Data frozen (release 1.0 built, verified, published) | 7/7 | D1, D2, D3, D4, D5, D6, D7 |
 | **G2** Experiments rerun on release 1.0 | 17/17 | X1, X2, X2b, X9, X10, X11, X12, X13, X14, X3, X4, X5, X6, X7, L1, L2, L3 |
-| **G3** Paper and talk | 3/5 | P1, P2, P3, P4, P5 |
+| **G3** Paper and talk | 4/6 | P1, P2, P3, P4, P5, P6 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
 | **GH** Arms ready to hand to the GPU people | 12/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
 | **GV** Label validity evidence without human reviewers (DEC-036) | 2/2 | D6, D9 |
@@ -36,7 +36,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **P3** Final figures from locked results (any, ~1.5 h, cpu)
-- **P5** Slides for the course presentation (any, ~3 h, cpu)
+- **P6** Designed version of the talk in HTML/CSS/JS (same story and numbers as P5) (any, ~4 h, cpu)
 
 ## Engineering
 
@@ -121,6 +121,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | DONE | 4 | cpu | P1, D9 |  |
 | P3 | Final figures from locked results | any | TODO | 1.5 | cpu | X7, L3 |  |
 | P4 | Citation audit and anonymity checklist | any | DONE | 2 | cpu | P2 |  |
-| P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
+| P5 | Slides for the course presentation (plain Typst version: the story, with explanatory text, small drawings and charts) | any | DONE | 3 | cpu | P2 |  |
+| P6 | Designed version of the talk in HTML/CSS/JS (same story and numbers as P5) | any | TODO | 4 | cpu | P5 |  |
 
-Estimated hours still open: 9.5 on a CPU (work and short jobs), 0 GPU hours.
+Estimated hours still open: 10.5 on a CPU (work and short jobs), 0 GPU hours.

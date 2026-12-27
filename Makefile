@@ -1,7 +1,7 @@
 PYTHON ?= python
 
 .PHONY: help setup test check status data-status fetch subgraph build verify pull publish \
-        baselines symbolic temporal audit mechanism datasheet figures paper paper-numbers paper-lint clean
+        baselines symbolic temporal audit mechanism datasheet figures paper paper-numbers paper-lint slides clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -51,9 +51,9 @@ figures:         ## figures from result files
 	$(PYTHON) -m polarity.reporting
 paper-numbers:   ## write paper/numbers.json from results/ (every number in the paper)
 	$(PYTHON) -m polarity.paper_numbers
-paper-lint:      ## fail on a stale numbers file, a typed number or an unknown key in paper.typ
+paper-lint:      ## fail on a stale numbers file, a typed number or an unknown key in paper.typ and slides.typ
 	$(PYTHON) -m polarity.paper_numbers --check
-	$(PYTHON) -m polarity.paper_numbers --lint
+	$(PYTHON) -m polarity.paper_numbers --lint paper/paper.typ paper/slides.typ
 paper:           ## compile paper/paper.typ (after paper-lint)
 	$(PYTHON) -m polarity.paper_numbers --check
 	$(PYTHON) -m polarity.paper_numbers --lint
@@ -61,3 +61,7 @@ paper:           ## compile paper/paper.typ (after paper-lint)
 
 clean:
 	$(PYTHON) -c "import pathlib, shutil; [shutil.rmtree(p, ignore_errors=True) for pat in ('.pytest_cache', '**/__pycache__', '*.egg-info') for p in pathlib.Path('.').glob(pat)]"
+slides:          ## compile paper/slides.typ to paper/slides.pdf (after paper-lint)
+	$(PYTHON) -m polarity.paper_numbers --check
+	$(PYTHON) -m polarity.paper_numbers --lint paper/slides.typ
+	$(PYTHON) -c "import typst; typst.compile('paper/slides.typ', root='.', output='paper/slides.pdf')"
