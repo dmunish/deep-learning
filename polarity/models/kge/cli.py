@@ -6,6 +6,7 @@
     python -m polarity.models.kge.cli grid --stage 2 --split warm --seeds 42   # other splits get their own folder: stage2_warm
     python -m polarity.models.kge.cli heads --bench data/releases/pilot --out results/pilot/kge_heads
     python -m polarity.models.kge.cli proposed --bench data/releases/pilot --out results/pilot/neg_sampling_grid --seeds 42 43 44
+    python -m polarity.models.kge.cli tables --out results/1.0/neg_sampling_grid/stage1   # rebuild grid_results*.csv after merging runs from several machines
 """
 
 from __future__ import annotations
@@ -42,20 +43,27 @@ def _stage_name(name: str, split: str) -> str:
     return name if split == arms.selection_split() else f"{name}_{split}"
 
 
-def _select(cells: list, only: Sequence[str] | None) -> list:
-    """Restrict a grid to the named cells (smoke runs, convergence checks); an unknown name is an error, not a no-op."""
+def _select(cells: list, only: Sequence[str] | None, elsewhere: Sequence[str] = ()) -> list:
+    """Restrict a grid to the named cells (smoke runs, convergence checks).
+
+    A name that no grid has is an error, not a no-op. A name that belongs to a sibling grid (``elsewhere``: the cells of the
+    other grids, or of this one but not promoted) is skipped here, so one ``--only`` list can serve every command of a notebook.
+    """
     if not only:
         return cells
-    names = [c[0] for c in cells]
-    missing = sorted(set(only) - set(names))
+    names = {c[0] for c in cells}
+    missing = sorted(set(only) - names - set(elsewhere))
     if missing:
-        raise SystemExit(f"--only: no such cell {missing}; this grid has: {', '.join(names)}")
-    return [c for c in cells if c[0] in set(only)]
+        raise SystemExit(f"--only: no such cell {missing}; this grid has: {', '.join(c[0] for c in cells)}")
+    chosen = [c for c in cells if c[0] in set(only)]
+    if not chosen:  # every name belongs to another grid: running nothing would look like success
+        raise SystemExit(f"--only: none of {sorted(only)} is a cell this command runs; it runs: {', '.join(c[0] for c in cells) or '(none)'}")
+    return chosen
 
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["epoch-bench", "grid", "heads", "proposed", "aggregate"])
+    ap.add_argument("cmd", choices=["epoch-bench", "grid", "heads", "proposed", "aggregate", "tables"])
     ap.add_argument("--bench", default=str(paths.release_dir()))
     ap.add_argument("--split", default=None, help="default: the selection split (config/training.yaml arms.selection_split)")
     ap.add_argument("--out", default=str(paths.results_dir() / "neg_sampling_grid"))
@@ -81,6 +89,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
+    if args.cmd == "tables":  # a view of the run folders already there: no run, so nothing to stamp
+        rows = grid.rebuild_tables(args.out)
+        print(f"{len(rows)} runs -> {Path(args.out) / 'grid_results.csv'}")
+        return 0
     args.split = args.split or arms.selection_split()
     args.seeds = args.seeds or list(arms.seeds())
     args.k_promote = args.k_promote or arms.k_promote()
@@ -127,14 +139,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             promoted = set(grid.promote(out / "stage1", args.k_promote))  # always from the selection split's stage 1
             cells = [c for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base) if c[0] in promoted]
             seeds = args.seeds
-        cells = _select(cells, args.only)
+        cells = _select(cells, args.only, [c[0] for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base)])
         stage_dir = out / _stage_name(f"stage{args.stage}", args.split)
         rows = grid.run_grid(args.bench, args.split, cells, stage_dir, seeds=seeds, **run_kw)
         print(f"{len(rows)} runs -> {stage_dir / 'grid_results.csv'}")
         return 0
 
     if args.cmd == "proposed":
-        rows = grid.run_grid(args.bench, args.split, _select(grid.proposed_grid(base), args.only),
+        rows = grid.run_grid(args.bench, args.split, _select(grid.proposed_grid(base), args.only, [c[0] for c in grid.neg_sampling_grid(base)]),
                              out / _stage_name("proposed", args.split), seeds=args.seeds, **run_kw)
         print(f"{len(rows)} runs")
         return 0

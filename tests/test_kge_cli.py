@@ -57,3 +57,39 @@ def test_epoch_bench_separates_the_training_epoch_from_the_scoring_after_it(env)
     assert rep["train_seconds_per_epoch"] > 0 and rep["scoring_seconds"] >= 0
     assert abs(rep["train_seconds_per_epoch"] + rep["scoring_seconds"] - rep["seconds_per_epoch"]) < 0.2
     assert rep["resume_ok"] is True
+
+
+def test_one_only_list_serves_every_command_of_the_smoke_notebook(env):
+    out = paths.results_dir("r1") / "neg_sampling_grid"
+    only = ["--only", "uniform_joint", "proposed_a0.15_lc0.5"]  # a cell of each grid, as the smoke run sets it
+    common = ["--preset", "smoke", "--device", "cpu", "--no-temporal", "--out", str(out)]
+    assert cli.main(["grid", "--stage", "1", *only, *common]) == 0
+    assert {r["cell"] for r in _runs(out / "stage1")} == {"uniform_joint"}  # the proposed-loss cell is not in stage 1
+    assert cli.main(["proposed", "--seeds", "42", *only, *common]) == 0
+    assert {r["cell"] for r in _runs(out / "proposed")} == {"proposed_a0.15_lc0.5"}  # and uniform_joint is not a proposed-loss cell
+    with pytest.raises(SystemExit, match="no such cell"):  # a name no grid has is still an error
+        cli.main(["proposed", "--seeds", "42", "--only", "uniform_jiont", *common])
+    with pytest.raises(SystemExit, match="none of"):  # a real cell of another grid alone would run nothing: also an error
+        cli.main(["proposed", "--seeds", "42", "--only", "uniform_joint", *common])
+
+
+def test_tables_rebuilt_from_runs_done_one_cell_at_a_time_equal_the_tables_of_one_machine(env, tmp_path):
+    import shutil
+
+    cells = [c[0] for c in grid.neg_sampling_grid(TrainConfig())][:2]
+    common = ["--preset", "smoke", "--device", "cpu", "--no-temporal"]
+    whole = paths.results_dir("r1") / "whole"
+    assert cli.main(["grid", "--stage", "1", "--only", *cells, *common, "--out", str(whole)]) == 0
+    merged = tmp_path / "merged" / "stage1"
+    for i, name in enumerate(reversed(cells)):  # one machine per cell, merged in the opposite order
+        part = paths.results_dir("r1") / f"part{i}"
+        assert cli.main(["grid", "--stage", "1", "--only", name, *common, "--out", str(part)]) == 0
+        for d in (part / "stage1").glob("*_s*"):
+            shutil.copytree(d, merged / d.name)
+    assert not (merged / "grid_results.csv").exists()
+    assert cli.main(["tables", "--out", str(merged)]) == 0
+    for table in ("grid_results.csv", "grid_results_cal.csv"):
+        rebuilt = list(csv.DictReader((merged / table).open(encoding="utf-8")))
+        original = list(csv.DictReader((whole / "stage1" / table).open(encoding="utf-8")))
+        drop = lambda rows: [{k: v for k, v in r.items() if k != "seconds"} for r in rows]  # noqa: E731  (wall-clock differs between runs)
+        assert [r["cell"] for r in rebuilt] == cells and drop(rebuilt) == drop(original)  # same cells, same order, same scores

@@ -15,7 +15,7 @@ Decisions: Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_um
 Uses: `notebooks/kge.ipynb`, `notebooks/twotower.ipynb`
 
 Steps:
-1. Run notebooks/kge.ipynb with PRESET = 'smoke' and ONLY = ['uniform_joint'] (set in its first cell): it must finish and pass the audit in its last cell
+1. Run notebooks/kge.ipynb with PRESET = 'smoke' and ONLY = ['uniform_joint', 'proposed_a0.15_lc0.5'] (one cell of each grid; set in its first cell): it must finish and pass the audit in its last cell
 2. Run notebooks/twotower.ipynb with EPOCHS = 1: same
 3. Anything that fails is fixed in the repository by whoever owns that file, then the failing step is rerun; do not work around it inside a notebook cell
 4. Send back one line per arm: ok, or the error and the fix
@@ -35,20 +35,21 @@ Steps:
 
 ## X1: Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed)
 
-Owner T1 · GPU · about 10 GPU hours · **WAITING**
+Owner T1 · GPU · about 10 GPU hours · **READY**
 
-Hardware: one GPU, 8 GB or more; 12 GB RAM; GPU memory use peaks at 3 GB. 26 runs (one seed, cold_drug_tanimoto only) x about 22 minutes each (A2 and the E16 profile on a T4 at size 256 and 40 epochs: about 20 minutes of training and 2 of scoring and saving) = about 10 GPU hours. The score files are compressed (about 30 MB a run), so about 3 GB of free disk is enough
+Hardware: Modal (the default): one T4 per cell, all 26 cells at once (the free plan runs 10 GPUs at a time and queues the rest), about 75 minutes and about $8; a cell needs a GPU with 8 GB or more (peak use 3 GB) and 12 GB of RAM. In total 26 runs (one seed, cold_drug_tanimoto only) x about 22 minutes each (A2 and the E16 profile on a T4 at size 256 and 40 epochs) = about 10 GPU hours. On one Colab GPU through the notebook it is those 10 hours in a row, and about 3 GB of free disk
 
-Needs finished first: D7 (done), A4 (todo)
+Needs finished first: D7 (done), A2 (done), E15 (done), E16 (done)
 Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.), Q7 (settled: Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32.), Q8 (settled: Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits).)
-Uses: `notebooks/kge.ipynb`, `polarity/check.py`
+Uses: `tools/modal_run.py`, `polarity/models/kge/cli.py`, `notebooks/kge.ipynb`, `polarity/check.py`
 
 Steps:
-1. On the GPU machine open notebooks/kge.ipynb (on Google Colab: File > Open notebook > GitHub, repository dmunish/deep-learning, branch phase-3), and run its first cells: on Colab they put the repository and every result on Google Drive and install it
-2. Leave the first cell as it is (RELEASE = '1.0', PRESET = None: the budget is whatever config/training.yaml says, decision Q7); run the cells top to bottom
-3. The preflight cell must print 'preflight ok'; if it does not, stop and send its output
-4. Stage 1 writes results/1.0/neg_sampling_grid/stage1/, one folder per cell; if the session is interrupted, rerun the same cell and finished cells are skipped
-5. The last cell packs results/1.0/ into an archive and prints its sha256; send the archive back (upload it to the GitHub release data-1.0 with `gh`, or share a link)
+1. On Modal (needs `modal` logged in on the machine and the commit pushed): `modal run tools/modal_run.py --task x1 --max-usd 16`. It starts one T4 per cell, packs each finished cell onto the Modal volume polarity-results, downloads it, unpacks it into results/1.0/neg_sampling_grid/stage1/ and rebuilds grid_results.csv from the run folders (`kge.cli tables`)
+2. If the command is interrupted, run it again: cells already unpacked are skipped, cells already on the volume are downloaded instead of rerun
+3. A trial of the whole path for a few cents first: `modal run tools/modal_run.py --task x1 --cells uniform_joint --preset smoke` (its own folder, results/1.0/trial_kge)
+4. Another workspace (`modal profile activate NAME`) takes the same command; `--cells a,b,c` splits the grid between workspaces
+5. On Google Colab instead (needs A4): notebooks/kge.ipynb, first cell as it is (RELEASE = '1.0', PRESET = None: the budget is whatever config/training.yaml says, decision Q7), cells top to bottom; its preflight cell must print 'preflight ok'
+6. Either way the result is results/1.0/neg_sampling_grid/stage1/, one folder per cell, and every folder is stamped with the commit that ran it
 
 Produces: `results/1.0/neg_sampling_grid/stage1/grid_results.csv`
 

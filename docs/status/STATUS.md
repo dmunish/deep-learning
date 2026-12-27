@@ -35,6 +35,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
 - **A3** Smoke run of the KGE and two-tower arms on a real GPU using the notebooks; fix what breaks (T1, ~1 h, gpu)
+- **X1** Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) (T1, ~10 h, gpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **L1** Accept the MedGemma terms (read them first) and get a Hugging Face token, check that all three Q5 models load (the Gemma models need transformers 5.10.1 or later; use the transformers loader if vLLM cannot), run a 20-pair smoke test, and replace the placeholder speeds in config/llm.yaml with measured ones (T3, ~1.5 h, gpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
@@ -90,7 +91,7 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |  |
-| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 10 | gpu | D7, A4 | Q1, Q3, Q4, Q6, Q7, Q8 |
+| X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | TODO | 10 | gpu | D7, A2, E15, E16 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X2 | Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs) | T1 | TODO | 21 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | TODO | 0.3 | cpu | X2 |  |
 | X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | TODO | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |

@@ -59,7 +59,7 @@ def test_notebooks_are_clean_valid_and_have_no_stored_output(name):
 
 @pytest.mark.parametrize("name,edits", [
     ("kge", [("PRESET = None  ", 'PRESET = "full"  ')]),
-    ("kge", [("PRESET = None  ", 'PRESET = "smoke"  '), ("ONLY = None  ", 'ONLY = ["uniform_joint"]  ')]),
+    ("kge", [("PRESET = None  ", 'PRESET = "smoke"  '), ("ONLY = None  ", 'ONLY = ["uniform_joint", "proposed_a0.15_lc0.5"]  ')]),
     ("twotower", []),
     ("twotower", [("EPOCHS = None  ", "EPOCHS = 1  ")]),
 ])
@@ -95,11 +95,12 @@ def test_kge_notebook_follows_the_settled_plan(monkeypatch):
 
 
 def test_smoke_runs_never_write_into_the_real_results_folders(monkeypatch):
-    log, ns = _replay("kge", monkeypatch, [("PRESET = None  ", 'PRESET = "smoke"  '), ("ONLY = None  ", 'ONLY = ["uniform_joint"]  ')])
+    log, ns = _replay("kge", monkeypatch, [("PRESET = None  ", 'PRESET = "smoke"  '), ("ONLY = None  ", 'ONLY = ["uniform_joint", "proposed_a0.15_lc0.5"]  ')])
     outs = {a[a.index("--out") + 1] for m, a in log if m == "polarity.models.kge.cli"}
     assert all("trial_kge" in o for o in outs) and not any(m == "polarity.eval.decision_gate" for m, _ in log)
-    assert ("preflight", ["A3", "cuda"]) in log and ns["ONLY"] == ["uniform_joint"]
+    assert ("preflight", ["A3", "cuda"]) in log and ns["ONLY"] == ["uniform_joint", "proposed_a0.15_lc0.5"]
     assert "uniform_joint" in [c[0] for c in grid.neg_sampling_grid(TrainConfig())]
+    assert "proposed_a0.15_lc0.5" in [c[0] for c in grid.proposed_grid(TrainConfig())]
     log2, _ = _replay("twotower", monkeypatch, [("EPOCHS = None  ", "EPOCHS = 1  ")])
     assert ("preflight", ["A3", "cuda"]) in log2 and all("trial_twotower" in a[a.index("--out") + 1] for m, a in log2 if m == "polarity.models.twotower")
 

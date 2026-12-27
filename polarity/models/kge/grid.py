@@ -197,6 +197,29 @@ def run_grid(
     return rows
 
 
+def rebuild_tables(stage_dir: Path | str) -> list[dict[str, Any]]:
+    """Write ``grid_results.csv`` and ``grid_results_cal.csv`` again from the ``<cell>_s<seed>/result.json`` files in ``stage_dir``.
+
+    A grid run on several machines, one cell each, leaves one table per machine and none for the whole. The run folders are the
+    record and the tables are a view of them; rows come out in grid order, then by seed, as a single machine would write them.
+    """
+    stage_dir = Path(stage_dir)
+    base = TrainConfig()
+    order = {name: i for i, (name, _) in enumerate(neg_sampling_grid(base) + proposed_grid(base))}
+    found = []
+    for rf in stage_dir.glob("*/result.json"):
+        name, _, seed = rf.parent.name.rpartition("_s")
+        found.append((order.get(name, len(order)), name, int(seed), rf))
+    rows, cal_rows = [], []
+    for _, name, seed, rf in sorted(found):
+        res = json.loads(rf.read_text(encoding="utf-8"))
+        rows.append(_flat(res, name, seed))
+        cal_rows.append(_flat(res, name, seed, part="cal"))
+    write_table(rows, stage_dir / "grid_results.csv")
+    write_table(cal_rows, stage_dir / "grid_results_cal.csv")
+    return rows
+
+
 def write_table(rows: Sequence[Mapping[str, Any]], path: Path) -> None:
     if not rows:
         return
