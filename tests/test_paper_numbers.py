@@ -179,3 +179,16 @@ def test_every_number_records_where_it_came_from_and_no_cell_is_missing():
     assert all(all(cell and cell != "n/a" for row in t["rows"] for cell in row) for t in data["tables"].values())
     assert all(all(0.0 <= r["frac"] <= 1.0 for r in c["rows"]) and c["rows"] for c in data["charts"].values())
     assert set(data["sources"]) >= {"results/1.0/decision_gate.json", "data/releases/1.0/manifest.json"}
+
+
+def test_every_citation_resolves_every_entry_is_cited_and_no_author_is_missing():
+    """P4: the bibliography and the paper agree, and no entry is a placeholder."""
+    import re
+    bib = (REPO / "paper/refs.bib").read_text(encoding="utf-8")
+    keys = re.findall(r"^@\w+\{([\w-]+),", bib, re.M)
+    text = (REPO / "paper/paper.typ").read_text(encoding="utf-8")
+    cited = set(re.findall(r"(?<![\w@])@([a-z][a-z0-9_]*)(?![\w-])", text))  # a label such as @sec-intro has a hyphen and is not a citation
+    assert sorted(cited - set(keys)) == [] and sorted(set(keys) - cited) == [], (sorted(cited - set(keys)), sorted(set(keys) - cited))
+    assert len(keys) == len(set(keys))
+    assert not re.search(r"omitted|unverified|\bTODO\b", bib, re.I) and "title={" in bib
+    assert all("author={" in entry and "year={" in entry for entry in re.split(r"\n@", bib)[1:])
