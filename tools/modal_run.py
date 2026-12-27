@@ -4,6 +4,8 @@
     modal run tools/modal_run.py --task selftest                # CPU only: build the image, pull the data, preflight (cents)
     modal run tools/modal_run.py --task bench                   # one epoch of the full preset on each GPU type: seconds and $ per epoch
     modal run tools/modal_run.py --task a2 --gpus L4            # task A2 on one GPU: epoch timing and the 40-epoch convergence cell
+    modal run --detach tools/modal_run.py --task l1 --max-usd 6        # task L1: the LLM probe's 20-pair smoke test, one model per GPU (needs the Modal secret hf-token)
+    modal run --detach tools/modal_run.py --task l2 --max-usd 12       # task L2: the full probe (600 pairs), one model per GPU
     modal run --detach tools/modal_run.py --task x1 --max-usd 16   # task X1 (--detach: the cloud runs go on if this machine goes offline): stage 1 of the KGE grid, one T4 per cell, all cells at once
     modal run tools/modal_run.py --task x1 --shard 0/2          # every second run: the other workspace takes --shard 1/2 (MODAL_PROFILE=name picks it)
     modal run tools/modal_run.py --task x2 --kinds proposed     # task X2's proposed-loss runs: they need no stage-1 result
@@ -23,6 +25,12 @@ stage is rebuilt from the run folders (`kge.cli tables`). Use `modal run --detac
 unpacked are skipped, cells already on the volume are downloaded instead of rerun, only the rest is started. Everything
 else (a task, a volume) belongs to the workspace of the active profile (`modal profile list`, `modal profile activate NAME`):
 the same command works unchanged on another workspace, which creates its own volume.
+
+Tasks l1 and l2 run the LLM probe (polarity.models.llm.probe), one model per container on an L40S (48 GB: the probe's own check wants 24 GB
+free, and a 24 GB card reports less than that). The Hugging Face token comes from a Modal secret named hf-token that holds HF_TOKEN
+(`modal secret create hf-token HF_TOKEN=...`); it is only attached to these two tasks, and the model weights are kept on the volume
+`polarity-hf-cache` so the full run does not download them again. Each model's predictions are unpacked into results/<release>/llm_smoke
+or llm_probe, with a timing_<model>.json next to them; the analysis over all three models is run here afterwards.
 
 Prices are Modal's published per-second rates (modal.com/pricing, read 2026-12-26) plus the CPU and memory asked for here.
 The bill on the Modal dashboard is the authority; these numbers are for choosing.
@@ -48,9 +56,14 @@ GPU_USD_PER_S = {"T4": 0.000150, "L4": 0.000206, "A10": 0.000275, "L40S": 0.0005
 CPU_USD_PER_CORE_S, MEM_USD_PER_GIB_S = 0.0000131, 0.00000222
 BENCH_GPUS = "T4,L4,A10,L40S,A100-40GB"
 # hard limits (seconds): the container is stopped when one is reached
-LIMIT = {"selftest": 900, "bench": 1500, "a2": 7200, "x1": 2700, "x2": 2700}  # x1: one cell takes about 22 minutes on a T4; A2's slow machine took 43
+LIMIT = {"selftest": 900, "bench": 1500, "a2": 7200, "x1": 2700, "x2": 2700,
+         "l1": 2400, "l2": 5400}  # x1: one cell takes about 22 minutes on a T4; A2's slow machine took 43
 VOLUME_NAME, VOLUME_PATH = "polarity-results", "/vol"
 VOLUME = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)  # per workspace; finished archives wait here until downloaded
+LLM_TASKS = {"l1": {"folder": "llm_smoke", "n_pairs": 20}, "l2": {"folder": "llm_probe", "n_pairs": 600}}
+HF_CACHE_PATH = "/root/.cache/huggingface"
+# the LLM functions need the secret hf-token (and the weights volume) in the workspace; register them only when a run asks for them, so the other tasks work without
+WITH_LLM = (not modal.is_local()) or any(a in LLM_TASKS for a in sys.argv)
 
 
 def x1_folder(preset: str) -> str:
@@ -89,6 +102,7 @@ image = (
     .run_commands(f"git clone --branch {BRANCH} {REPO_URL} /repo && cd /repo && git checkout -q {COMMIT or BRANCH}",
                   "cd /repo && pip install -e '.[kge]'")  # torch from PyPI is the CUDA build on Linux
 )
+llm_image = image.run_commands("cd /repo && pip install -e '.[kge,llm]'")  # transformers 5.10.1 or later for the Gemma models
 app = modal.App("polarity-gpu")
 
 
@@ -127,7 +141,7 @@ def _pack(release: str, only: str, log: list) -> bytes:
     return Path("/tmp/out.tar.gz").read_bytes()
 
 
-def _job(task: str, release: str, gpu: str | None, cell: str = "", preset: str = "") -> dict:
+def _job(task: str, release: str, gpu: str | None, cell: str = "", preset: str = "", batch: int = 16) -> dict:
     t0 = time.time()
     log: list = []
     info = {"task": task, "gpu": gpu, "gpu_seen": _gpu_info(log) if gpu else "", "commit": COMMIT, "release": release, "cell": cell}
@@ -170,6 +184,26 @@ def _job(task: str, release: str, gpu: str | None, cell: str = "", preset: str =
                          "val_hits_at_10": res["metrics"]["val"]["hits_at_10"], "val_polarity_auroc": res["metrics"]["val"]["polarity_auroc"]}
         except Exception as e:  # a summary that cannot be read must not cost the run
             out[task] = {"summary_error": repr(e)}
+    elif task in LLM_TASKS:  # one model of the LLM probe (cell = its key in config/llm.yaml)
+        from polarity.core import paths
+
+        folder = f"results/{release}/{LLM_TASKS[task]['folder']}"
+        _sh(f"python -m polarity.models.llm.probe check --models {cell}", log)
+        run = _sh(f"python -m polarity.models.llm.probe run --bench-dir {paths.release_dir(release)} --split cold_drug_tanimoto --models {cell} "
+                  f"--n-pairs {LLM_TASKS[task]['n_pairs']} --batch-size {batch} --out-dir {folder}", log, must=False)
+        d = Path("/repo") / folder
+        if not (d / "timing.json").exists():  # written after the last regime is scored; without it the run did not finish
+            raise RuntimeError(f"the probe run for {cell} did not finish:\n{run[-1500:]}")
+        (d / "analysis.json").unlink(missing_ok=True)  # one model's analysis is not the paper's: it is made here once all models are together
+        (d / "timing.json").rename(d / f"timing_{cell}.json")
+        HF_CACHE.commit()  # the weights stay for the next task
+        archive = _pack(release, LLM_TASKS[task]["folder"], log)
+        dest = Path(VOLUME_PATH) / volume_folder(task, "")
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / f"{cell}.tar.gz").write_bytes(archive)
+        VOLUME.commit()
+        info["archive_mb"] = round(len(archive) / 1e6, 1)
+        out[task] = json.loads((d / f"timing_{cell}.json").read_text(encoding="utf-8"))[cell]
     info |= out | {"steps": log, "container_seconds": round(time.time() - t0, 1)}
     return info
 
@@ -177,11 +211,14 @@ def _job(task: str, release: str, gpu: str | None, cell: str = "", preset: str =
 def _register(task: str, gpu: str | None):
     name = f"{task}_{(gpu or 'cpu').lower().replace('-', '_')}"
 
-    def fn(release: str = "1.0", cell: str = "", preset: str = "") -> dict:
-        return _job(task, release, gpu, cell, preset)
+    def fn(release: str = "1.0", cell: str = "", preset: str = "", batch: int = 16) -> dict:
+        return _job(task, release, gpu, cell, preset, batch)
 
-    return app.function(image=image, gpu=gpu, cpu=CPU, memory=MEMORY_MIB, timeout=LIMIT[task], name=name, serialized=False,
-                        volumes={VOLUME_PATH: VOLUME} if task in ("x1", "x2") else {})(_named(fn, name))
+    llm = task in LLM_TASKS
+    return app.function(image=llm_image if llm else image, gpu=gpu, cpu=CPU, memory=MEMORY_MIB * (2 if llm else 1), timeout=LIMIT[task], name=name,
+                        serialized=False, secrets=[modal.Secret.from_name("hf-token", required_keys=["HF_TOKEN"])] if llm else [],
+                        volumes=({VOLUME_PATH: VOLUME} if task in ("x1", "x2") + tuple(LLM_TASKS) else {})
+                        | ({HF_CACHE_PATH: HF_CACHE} if llm else {}))(_named(fn, name))
 
 
 def _named(fn, name):
@@ -196,6 +233,9 @@ A2 = {g: _register("a2", g) for g in ("T4", "L4", "A10", "L40S", "A100-40GB")}
 X1 = {g: _register("x1", g) for g in ("T4", "L4", "A10")}
 X2 = {g: _register("x2", g) for g in ("T4", "L4", "A10")}
 UNIT_FUNCTIONS = {"x1": X1, "x2": X2}
+if WITH_LLM:
+    HF_CACHE = modal.Volume.from_name("polarity-hf-cache", create_if_missing=True)
+    UNIT_FUNCTIONS |= {t: {"L40S": _register(t, "L40S")} for t in LLM_TASKS}
 
 
 # ----------------------------------------------------------------------------- on your machine
@@ -348,15 +388,94 @@ def _run_units(task: str, release: str, gpu: str, cells: str, kinds: str, shard:
         raise SystemExit(1)
 
 
+def _llm_models(wanted: str) -> list[str]:
+    """The model keys of config/llm.yaml (read by the project's own Python), or the comma-separated ones asked for."""
+    r = subprocess.run([_venv_python(), "-c", "import json; from polarity.core import config; print(json.dumps(list(config.section('llm')['models'])))"],
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit((r.stderr or r.stdout).strip()[-800:])
+    known = json.loads(r.stdout.strip().splitlines()[-1])
+    keys = wanted.split(",") if wanted else known
+    if set(keys) - set(known):
+        raise SystemExit(f"no such model {sorted(set(keys) - set(known))}; config/llm.yaml has {known}")
+    return keys
+
+
+def _run_llm(task: str, release: str, gpu: str, models: str, max_usd: float, out: str, batch: int) -> None:
+    """Tasks l1 and l2: one container per model; each model's predictions come back through the volume and are unpacked here."""
+    if gpu not in UNIT_FUNCTIONS[task]:
+        raise SystemExit(f"--gpu {gpu}: {task} is set up for {', '.join(UNIT_FUNCTIONS[task])}")
+    keys = _llm_models(models)
+    base = Path("results") / release / LLM_TASKS[task]["folder"]
+    folder = volume_folder(task, "")
+    waiting = _volume_ids(folder)
+    have = [k for k in keys if (base / f"timing_{k}.json").exists()]
+    fetch = [k for k in keys if k not in have and k in waiting]
+    run = [k for k in keys if k not in have and k not in waiting]
+    worst = len(run) * LIMIT[task] * rate_per_s(gpu)
+    print(f"{task} on {gpu}: {len(keys)} models, {LLM_TASKS[task]['n_pairs']} pairs each; {len(have)} already here, {len(fetch)} finished earlier on the volume, "
+          f"{len(run)} to run; worst case ${worst:.2f} if each hits its {LIMIT[task] // 60}-minute limit")
+    if worst > max_usd:
+        raise SystemExit(f"worst case ${worst:.2f} is over --max-usd {max_usd}")
+    calls = {k: UNIT_FUNCTIONS[task][gpu].spawn(release, k, "", batch) for k in run}
+    failed, billed, unpacked = {}, 0.0, []
+
+    def take(k: str) -> None:
+        dest = Path(out) / task / f"{k}.tar.gz"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+
+        def download() -> None:
+            with dest.open("wb") as fh:
+                for chunk in VOLUME.read_file(f"{folder}/{k}.tar.gz"):
+                    fh.write(chunk)
+
+        _patiently(download)
+        with _Lock(out):
+            p = subprocess.run([_venv_python(), "-m", "polarity.results", "unpack", str(dest)], capture_output=True, text=True)
+        tail = (p.stdout + p.stderr).strip().splitlines()
+        print(f"  unpack {k}: {'ok' if p.returncode == 0 else 'FAILED'}  {tail[-1][:150] if tail else ''}", flush=True)
+        if p.returncode == 0:
+            unpacked.append(k)
+
+    for k in fetch:
+        take(k)
+    for k, call in calls.items():
+        try:
+            r = _patiently(call.get)
+        except Exception as e:  # one model failing does not stop the others
+            failed[k] = f"{type(e).__name__}: {str(e)[-400:]}"
+            print(f"  FAILED {k}: {failed[k]}", flush=True)
+            continue
+        billed += r["container_seconds"] * rate_per_s(gpu)
+        print(f"  finished {k}: {r['container_seconds'] / 60:.1f} min, about ${r['container_seconds'] * rate_per_s(gpu):.2f}; {r['gpu_seen']}", flush=True)
+        take(k)
+    print(f"\n{'model':<16}{'prompts':>9}{'seconds':>9}{'prompts/s':>11}{'unscorable':>12}{'engine':>14}")
+    for k in keys:
+        f = base / f"timing_{k}.json"
+        if not f.exists():
+            print(f"{k:<16}{'missing':>9}")
+            continue
+        t = json.loads(f.read_text(encoding="utf-8"))[k]
+        print(f"{k:<16}{t['prompts']:>9}{t['seconds']:>9.0f}{t['prompts_per_s']:>11.1f}{t['unscorable']:>12}{t['engine']:>14}")
+    print(f"\n{len(unpacked)} of {len(run) + len(fetch)} models unpacked; about ${billed:.2f} billed for this call (the dashboard is the authority)")
+    for k, why in failed.items():
+        print(f"  {k}: {why}")
+    if failed or len(unpacked) < len(run) + len(fetch) - len(failed):
+        raise SystemExit(1)
+
+
 @app.local_entrypoint()
 def main(task: str = "plan", gpus: str = BENCH_GPUS, release: str = "1.0", max_usd: float = 5.0, out: str = "modal_results",
-         gpu: str = "T4", cells: str = "", preset: str = "", kinds: str = "proposed,stage2", shard: str = ""):
-    plan = {"selftest": [None], "bench": gpus.split(","), "a2": gpus.split(","), "x1": [gpu] * 26, "x2": [gpu] * 52}  # the grids' run counts; the launcher reads the real ones
+         gpu: str = "T4", cells: str = "", preset: str = "", kinds: str = "proposed,stage2", shard: str = "", models: str = "", batch: int = 16):
+    plan = {"selftest": [None], "bench": gpus.split(","), "a2": gpus.split(","), "x1": [gpu] * 26, "x2": [gpu] * 52,
+            "l1": ["L40S"] * 3, "l2": ["L40S"] * 3}  # the grids' run counts; the launcher reads the real ones
     print(f"commit {COMMIT[:10] or '(none)'} on {BRANCH}; release {release}; container {CPU} cores, {MEMORY_MIB // 1024} GiB")
     for t, g in plan.items():
         print(f"  worst case if every limit is reached, {t:<9} on {','.join(map(str, g)):<32} ${_worst_case(t, g):5.2f}")
     if task == "plan":
         return
+    if task in LLM_TASKS:
+        return _run_llm(task, release, "L40S" if gpu == "T4" else gpu, models, max_usd, out, batch)  # the T4 default of the KGE tasks is too small for these models
     if task in UNIT_FUNCTIONS:
         return _run_units(task, release, gpu, cells, kinds, shard, max_usd, out, preset)
     worst = _worst_case(task, plan[task])
