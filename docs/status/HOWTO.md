@@ -4,35 +4,6 @@
 
 Start a task only when its section says READY. If it says WAITING, do not begin: the decision or the tooling is missing, and work started now would have to be redone.
 
-## A3: Smoke run of the KGE and two-tower arms on a real GPU using the notebooks; fix what breaks
-
-Owner T1 · GPU · about 1 GPU hours · **READY**
-
-Hardware: any CUDA GPU with 8 GB or more (a free Colab T4 is enough); about 30 minutes of runs plus time to fix what breaks
-
-Needs finished first: N1 (done), N2 (done), A2 (done), E15 (done), E16 (done)
-Decisions: Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.)
-Uses: `notebooks/kge.ipynb`, `notebooks/twotower.ipynb`
-
-Steps:
-1. Run notebooks/kge.ipynb with PRESET = 'smoke' and ONLY = ['uniform_joint', 'proposed_a0.15_lc0.5'] (one cell of each grid; set in its first cell): it must finish and pass the audit in its last cell
-2. Run notebooks/twotower.ipynb with EPOCHS = 1: same
-3. Anything that fails is fixed in the repository by whoever owns that file, then the failing step is rerun; do not work around it inside a notebook cell
-4. Send back one line per arm: ok, or the error and the fix
-5. The LLM probe has its own smoke test (L1); this task no longer waits for it
-
-## A4: Freeze the KGE and two-tower hand-off: set the notebooks to a tag, tag the commit, send each person their section of docs/status/HOWTO.md
-
-Owner any · CPU · about 1 hours · **WAITING**
-
-Needs finished first: A3 (todo), D7 (done)
-
-Steps:
-1. `python -m polarity.check` on a clean working tree must say 'preflight ok'
-2. Set REF = 'handoff-1' in the set-up cell of notebooks/kge.ipynb and notebooks/twotower.ipynb (Colab clones that tag, so nothing changes under people while they run), commit, then `git tag handoff-1 && git push origin handoff-1`
-3. Release 1.0 is already published (D7): do not publish it again, which would overwrite the assets people download
-4. Send each person only their section of docs/status/HOWTO.md (X1 and X2 for KGE, X4 for two-tower); the LLM probe (L2) is handed over separately after L1
-
 ## X2: Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs)
 
 Owner T1 · GPU · about 21 GPU hours · **READY**
@@ -56,11 +27,11 @@ Produces: `results/1.0/neg_sampling_grid/stage2/grid_results.csv`, `results/1.0/
 
 ## X4: Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold
 
-Owner T1 · GPU · about 1.5 GPU hours · **WAITING**
+Owner T1 · GPU · about 1.5 GPU hours · **READY**
 
 Hardware: one GPU, 8 GB or more; 8 GB RAM; 2 GB free disk. Estimate from the pilot (about 2.5 minutes per run): 18 runs, 1 to 1.5 GPU hours
 
-Needs finished first: D7 (done), A4 (todo)
+Needs finished first: D7 (done), A4 (done)
 Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.)
 Uses: `notebooks/twotower.ipynb`, `polarity/check.py`
 

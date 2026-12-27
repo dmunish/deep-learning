@@ -4,7 +4,7 @@
     modal run tools/modal_run.py --task selftest                # CPU only: build the image, pull the data, preflight (cents)
     modal run tools/modal_run.py --task bench                   # one epoch of the full preset on each GPU type: seconds and $ per epoch
     modal run tools/modal_run.py --task a2 --gpus L4            # task A2 on one GPU: epoch timing and the 40-epoch convergence cell
-    modal run tools/modal_run.py --task x1 --max-usd 16         # task X1: stage 1 of the KGE grid, one T4 per cell, all cells at once
+    modal run --detach tools/modal_run.py --task x1 --max-usd 16   # task X1 (--detach: the cloud runs go on if this machine goes offline): stage 1 of the KGE grid, one T4 per cell, all cells at once
     modal run tools/modal_run.py --task x1 --shard 0/2          # every second run: the other workspace takes --shard 1/2 (MODAL_PROFILE=name picks it)
     modal run tools/modal_run.py --task x2 --kinds proposed     # task X2's proposed-loss runs: they need no stage-1 result
     modal run tools/modal_run.py --task x2 --kinds stage2       # X2's stage-2 runs: the cells to promote are chosen from the finished stage 1
@@ -19,7 +19,7 @@ refuses to start a task whose worst case costs more.
 Tasks x1 and x2 run one cell, split and seed of the KGE grids on each machine (they are independent), so the wait is one run, not 26 or 52: Modal's free
 plan runs 10 GPUs at a time and queues the rest. Each finished cell is packed onto the Modal volume `polarity-results` (free
 below 1 TiB) before anything is sent back, then downloaded and unpacked into results/<release>/ here; the table of the whole
-stage is rebuilt from the run folders (`kge.cli tables`). If this process dies, run the same command again: cells already
+stage is rebuilt from the run folders (`kge.cli tables`). Use `modal run --detach`: without it, Modal stops the cloud runs when this process ends. If this process dies, run the same command again: cells already
 unpacked are skipped, cells already on the volume are downloaded instead of rerun, only the rest is started. Everything
 else (a task, a volume) belongs to the workspace of the active profile (`modal profile list`, `modal profile activate NAME`):
 the same command works unchanged on another workspace, which creates its own volume.
@@ -236,6 +236,20 @@ def _volume_ids(folder: str) -> set[str]:
         return set()
 
 
+def _patiently(fn, *args, patience: float = 1800.0):
+    """``fn(*args)``, but a lost connection on this side (a DNS blip, Wi-Fi) is waited out, up to ``patience`` seconds: the work is in the cloud."""
+    t0 = time.time()
+    while True:
+        try:
+            return fn(*args)
+        except Exception as e:
+            transient = "Connection" in type(e).__name__ or "Timeout" in type(e).__name__ or "getaddrinfo" in str(e) or isinstance(e, OSError)
+            if not transient or time.time() - t0 > patience:
+                raise
+            print(f"  (connection problem, waiting: {type(e).__name__}: {str(e)[:80]})", flush=True)
+            time.sleep(20)
+
+
 class _Lock:
     """One launcher at a time writes into results/ (two workspaces may run together): a lock file, waited for up to 10 minutes."""
 
@@ -293,9 +307,12 @@ def _run_units(task: str, release: str, gpu: str, cells: str, kinds: str, shard:
     def take(u: dict) -> None:  # download the archive from the volume and unpack it here
         dest = Path(out) / task / f"{u['id']}.tar.gz"
         dest.parent.mkdir(parents=True, exist_ok=True)
-        with dest.open("wb") as fh:
-            for chunk in VOLUME.read_file(f"{folder}/{u['id']}.tar.gz"):
-                fh.write(chunk)
+        def download() -> None:
+            with dest.open("wb") as fh:
+                for chunk in VOLUME.read_file(f"{folder}/{u['id']}.tar.gz"):
+                    fh.write(chunk)
+
+        _patiently(download)
         with _Lock(out):
             p = subprocess.run([_venv_python(), "-m", "polarity.results", "unpack", str(dest)], capture_output=True, text=True)
             if p.returncode == 0:
@@ -309,7 +326,7 @@ def _run_units(task: str, release: str, gpu: str, cells: str, kinds: str, shard:
         take(u)
     for uid, (u, call) in calls.items():
         try:
-            r = call.get()
+            r = _patiently(call.get)
         except Exception as e:  # one failed run does not stop the others; its archive is simply not there
             failed[uid] = f"{type(e).__name__}: {str(e)[-300:]}"
             print(f"  FAILED {uid}: {failed[uid]}", flush=True)
