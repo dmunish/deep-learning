@@ -108,6 +108,50 @@
   draw-bars(rs, lo: lo, hi: hi, ..args)
 }
 
+// several panels of bars that share one set of row labels: rows are (label, group, keys) with one key per panel, titles are the panel headings.
+// The dashed line in every panel is a coin flip (0.5).
+#let panels(rows, titles, lo: 0.4, hi: 1.0, ticks: (0.4, 0.6, 0.8, 1.0), label-w: 9.4cm, bar-w: 5.2cm, pad: 1.7cm, height: 0.78cm, gutter: 0.3cm, size: 20pt, head: 1.5cm, legend: false) = {
+  assert(size >= MIN, message: "text below the minimum size")
+  let f(v) = (v - lo) / (hi - lo)
+  let pitch = bar-w + pad
+  let ys = ()
+  let y = head
+  let prev = none
+  for r in rows {
+    if prev != none and r.group != prev { y += gutter }
+    ys.push(y)
+    y += height
+    prev = r.group
+  }
+  let groups = rows.map(r => r.group).dedup()
+  block(width: label-w + pitch * titles.len(), height: y + 0.9cm + if legend { 0.9cm } else { 0cm }, breakable: false, {
+    for (p, t) in titles.enumerate() {
+      let x0 = label-w + p * pitch
+      place(top + left, dx: x0, dy: 0cm, box(width: pitch - 0.2cm, height: head - 0.15cm, align(left + bottom, text(size: size, weight: "bold")[#t])))
+      for tk in ticks {
+        let t10 = int(calc.round(tk * 10))
+        place(top + left, dx: x0 + f(tk) * bar-w, dy: head - 0.1cm, line(angle: 90deg, length: y - head + 0.1cm, stroke: 0.7pt + faint))
+        place(top + left, dx: x0 + f(tk) * bar-w - 0.7cm, dy: y + 0.05cm, box(width: 1.4cm, align(center, text(size: MIN, fill: muted)[#str(calc.quo(t10, 10)).#str(calc.rem(t10, 10))])))
+      }
+      place(top + left, dx: x0 + f(0.5) * bar-w, dy: head - 0.1cm, line(angle: 90deg, length: y - head + 0.1cm, stroke: (paint: ink, thickness: 1.4pt, dash: "dashed")))
+      for (i, r) in rows.enumerate() {
+        let key = r.keys.at(p)
+        assert(key in N.values, message: "unknown number key: " + key)
+        let e = N.values.at(key)
+        place(top + left, dx: x0, dy: ys.at(i) + 0.08cm, rect(width: calc.max(f(e.v), 0) * bar-w, height: height - 0.16cm, fill: group-color.at(r.group), stroke: none))
+        place(top + left, dx: x0 + f(e.v) * bar-w + 0.2cm, dy: ys.at(i), box(height: height, align(horizon, text(size: size, weight: "bold")[#e.s])))
+      }
+    }
+    for (i, r) in rows.enumerate() {
+      place(top + left, dx: 0cm, dy: ys.at(i), box(width: label-w - 0.3cm, height: height, align(right + horizon, text(size: size)[#short-label(r.label)])))
+    }
+    if legend {
+      let items = groups.filter(g => g in group-name).map(g => box(inset: (right: 0.9cm), [#box(rect(width: 0.4cm, height: 0.4cm, fill: group-color.at(g), stroke: none), baseline: 0.05cm) #h(0.15cm) #text(size: MIN)[#group-name.at(g)]]))
+      place(top + left, dx: label-w, dy: y + 0.8cm, stack(dir: ltr, ..items, box(inset: (right: 0.9cm), text(size: MIN)[dashed line: coin flip])))
+    }
+  })
+}
+
 // a table from numbers.json at slide size
 #let jtable(name, size: 18pt) = {
   assert(size >= MIN, message: "text below the minimum size")

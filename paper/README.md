@@ -35,7 +35,7 @@ Still to do before submission (not part of the paper file):
 
 ## Slides
 
-`slides.typ` is the course talk, written as a story: the problem, the playground (data and test), the contenders, the findings, the take-aways. It is deliberately plain: default Typst fonts, one heading per slide, native lists and tables. A designed version (task P6) will follow, using this file as the storyboard.
+`slides.typ` is the talk, written as a story: the problem, the data and the test, the models, the findings, the checklist. It runs to 25 slides plus 4 tables of detail at the end; there are no section dividers or recap slides. It is deliberately plain: default Typst fonts, one heading per slide, native lists and tables. A designed version (task P6) will follow, using this file as the storyboard.
 
 - Build: `make slides` writes `slides.pdf`.
 - Numbers: none is typed. Text uses `num("key")`, charts read `numbers.json`; `make paper-lint` checks the paper and the slides.
