@@ -8,7 +8,7 @@
 #set text(font: "New Computer Modern", size: 10pt)
 #set par(justify: true, leading: 0.62em, spacing: 0.85em)
 #set heading(numbering: "1.", supplement: [Section])
-#set document(title: "Cure or Cause? A Reality Check on Drug-Repurposing Models")
+#set document(title: "Cure or Cause? A Reality Check on Polarity Blindness in Drug-Repurposing Models")
 #show heading.where(level: 1): set block(above: 1.3em, below: 0.7em)
 #set figure(placement: none)
 #show figure.caption: set text(size: 9pt)
@@ -16,7 +16,7 @@
 
 #align(center)[
   #text(size: 19pt, weight: "bold")[Cure or Cause?] \
-  #text(size: 13.5pt, weight: "bold")[A Reality Check on Drug-Repurposing Models] \
+  #text(size: 13.5pt, weight: "bold")[A Reality Check on Polarity Blindness in Drug-Repurposing Models] \
   #v(0.35em)
   #text(size: 10.5pt, style: "italic")[Headline scores hide shortcuts, training on known harms helps only partly, and new drugs stay out of reach] \
   #v(0.4em) Anonymous submission

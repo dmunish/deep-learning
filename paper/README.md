@@ -1,4 +1,4 @@
-# Paper (Cure or Cause? A Reality Check on Drug-Repurposing Models)
+# Paper (Cure or Cause? A Reality Check on Polarity Blindness in Drug-Repurposing Models)
 
 `paper.typ` is the paper; `numbers.json` holds every number, table and chart in it (built from `results/` by `python -m polarity.paper_numbers`);
 `lib.typ` draws them. The old v2.0 draft is `archive_draft_v2.typ`.

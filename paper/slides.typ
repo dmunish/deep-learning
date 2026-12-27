@@ -12,7 +12,7 @@
 //  6. Show the honest result, including the failures and the limits.
 //  7. Nothing below 18pt. No section dividers, no agenda, no recap slides: the story carries itself.
 //  8. The page is about 29.7 by 16.7 cm: if a slide overflows, cut words, do not shrink the type.
-#set document(title: "Cure or Cause? A Reality Check on Drug-Repurposing Models", author: ("Danish Munib", "Abdur Rehman Shafique", "Mohammad Taimoor Asad"))
+#set document(title: "Cure or Cause? A Reality Check on Polarity Blindness in Drug-Repurposing Models", author: ("Danish Munib", "Abdur Rehman Shafique", "Mohammad Taimoor Asad"))
 #import "slides_lib.typ": *
 #import "lib.typ": num, numsd, numci, numto
 
