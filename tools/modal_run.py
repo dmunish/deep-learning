@@ -57,7 +57,7 @@ CPU_USD_PER_CORE_S, MEM_USD_PER_GIB_S = 0.0000131, 0.00000222
 BENCH_GPUS = "T4,L4,A10,L40S,A100-40GB"
 # hard limits (seconds): the container is stopped when one is reached
 LIMIT = {"selftest": 900, "bench": 1500, "a2": 7200, "x1": 2700, "x2": 2700,
-         "l1": 2400, "l2": 5400}  # x1: one cell takes about 22 minutes on a T4; A2's slow machine took 43
+         "l1": 2400, "l2": 2400}  # x1: one cell takes about 22 minutes on a T4; A2's slow machine took 43
 VOLUME_NAME, VOLUME_PATH = "polarity-results", "/vol"
 VOLUME = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)  # per workspace; finished archives wait here until downloaded
 LLM_TASKS = {"l1": {"folder": "llm_smoke", "n_pairs": 20}, "l2": {"folder": "llm_probe", "n_pairs": 600}}
