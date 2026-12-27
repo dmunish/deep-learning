@@ -3,6 +3,7 @@
     python -m polarity.models.kge.units x1                              # the stage-1 runs
     python -m polarity.models.kge.units x2 --kinds proposed             # the proposed-loss runs: they need no stage-1 result
     python -m polarity.models.kge.units x2 --kinds stage2,proposed --stage1 results/1.0/neg_sampling_grid/stage1
+    python -m polarity.models.kge.units x2 --kinds baseline             # the plain-negatives cells with more seeds, in their own folder
     python -m polarity.models.kge.units x4                              # two-tower: one unit per split and variant (all seeds inside it)
     python -m polarity.models.kge.units xh                              # the heads ablation: one unit per cell
 
@@ -25,7 +26,9 @@ from polarity.models.kge import grid
 from polarity.models.kge.cli import _stage_name
 from polarity.models.kge.trainer import TrainConfig
 
-KINDS = ("stage1", "stage2", "proposed")
+KINDS = ("stage1", "stage2", "proposed", "baseline")
+BASELINE_CELLS = ("uniform_joint", "uniform_decoupled")  # no contraindication negatives: the "before" of the paper's comparison, with the seeds stage 1 did not give them
+BASELINE_ROOT = "neg_sampling_grid_baselines"  # kept apart from the grid: the decision gate reads stage2 and proposed, and must not see these
 
 
 @dataclass(frozen=True)
@@ -52,9 +55,14 @@ class Unit:
         return Unit(kind, split, cell, int(seed))
 
     @property
+    def root(self) -> str:
+        """The folder under results/<release>/ that this unit's stage folder is in."""
+        return BASELINE_ROOT if self.kind == "baseline" else "neg_sampling_grid"
+
+    @property
     def stage_dir(self) -> str:
-        """Folder under the arm's results folder: ``stage1``, ``stage2``, ``stage2_warm``, ``proposed``..."""
-        return _stage_name(self.kind, self.split)
+        """Folder under ``root``: ``stage1``, ``stage2``, ``stage2_warm``, ``proposed``... (a baseline is a stage-2 run in its own root)."""
+        return _stage_name("stage2" if self.kind == "baseline" else self.kind, self.split)
 
     @property
     def run_dir(self) -> str:
@@ -64,7 +72,7 @@ class Unit:
         common = ["--bench", str(bench), "--device", device, "--preset", preset, "--split", self.split, "--out", str(out)]
         if self.kind == "stage1":
             return ["grid", "--stage", "1", *common, "--only", self.cell]  # stage 1 uses the first seed
-        if self.kind == "stage2":
+        if self.kind in ("stage2", "baseline"):
             return ["grid", "--stage", "2", *common, "--seeds", str(self.seed), "--promoted", self.cell]
         return ["proposed", *common, "--seeds", str(self.seed), "--only", self.cell]
 
@@ -82,9 +90,9 @@ def x2_units(kinds: Sequence[str], stage1_dir: Path | str | None = None) -> list
 
     ``stage2`` needs a finished stage 1 in ``stage1_dir``: the cells to promote are chosen from it.
     """
-    unknown = sorted(set(kinds) - {"stage2", "proposed"})
+    unknown = sorted(set(kinds) - {"stage2", "proposed", "baseline"})
     if unknown:
-        raise ValueError(f"x2 kinds are stage2 and proposed, not {unknown}")
+        raise ValueError(f"x2 kinds are stage2, proposed and baseline, not {unknown}")
     promoted: list[str] = []
     if "stage2" in kinds:
         if stage1_dir is None or (gap := missing_stage1(stage1_dir)):
@@ -97,6 +105,11 @@ def x2_units(kinds: Sequence[str], stage1_dir: Path | str | None = None) -> list
         for seed in arms.seeds_for(split, plan):
             units += [Unit("stage2", split, c, seed) for c in promoted] if "stage2" in kinds else []
             units += [Unit("proposed", split, c, seed) for c in proposed] if "proposed" in kinds else []
+    for split in plan if "baseline" in kinds else ():
+        for seed in arms.seeds_for(split, plan):
+            if split == arms.selection_split() and seed == arms.seeds()[0]:
+                continue  # that run is the stage-1 one (X1): the baselines have it already
+            units += [Unit("baseline", split, c, seed) for c in BASELINE_CELLS]
     for split in extra if "stage2" in kinds else ():
         units += [Unit("stage2", split, c, seed) for seed in arms.seeds_for(split, extra) for c in promoted]
     return units

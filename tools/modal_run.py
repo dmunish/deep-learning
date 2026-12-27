@@ -69,9 +69,10 @@ HF_CACHE_PATH = "/root/.cache/huggingface"
 WITH_LLM = (not modal.is_local()) or any(a in LLM_TASKS for a in sys.argv)
 
 
-def x1_folder(preset: str) -> str:
-    """Where the runs of X1 and X2 go under results/<release>/: the notebook's folders for the real run and for the smoke trial."""
-    return "trial_kge" if preset == "smoke" else "neg_sampling_grid"
+def x1_folder(preset: str, kind: str = "") -> str:
+    """Where the runs of X1 and X2 go under results/<release>/: the notebook's folders for the real run and for the smoke trial
+    (the extra-seed baselines have a folder of their own, so the decision gate never sees them)."""
+    return "trial_kge" if preset == "smoke" else "neg_sampling_grid_baselines" if kind == "baseline" else "neg_sampling_grid"
 
 
 def _key_id(key: str) -> str:
@@ -177,10 +178,10 @@ def _job(task: str, release: str, gpu: str | None, cell: str = "", preset: str =
 
         u = units.Unit.parse(cell)
         preset = preset or config.section("training")["kge"]["default_preset"]
-        folder = f"results/{release}/{x1_folder(preset)}"
+        folder = f"results/{release}/{x1_folder(preset, u.kind)}"
         _sh("python -m polarity.models.kge.cli " + " ".join(u.cli_args(paths.release_dir(release), "cuda", preset, folder)), log)
         _sh(f"rm -f {folder}/*/grid_results.csv {folder}/*/grid_results_cal.csv", log)  # one run here: the tables are rebuilt from all of them
-        archive = _pack(release, x1_folder(preset), log)
+        archive = _pack(release, x1_folder(preset, u.kind), log)
         dest = Path(VOLUME_PATH) / volume_folder(task, preset)
         dest.mkdir(parents=True, exist_ok=True)
         (dest / f"{u.id}.tar.gz").write_bytes(archive)  # the work is safe on the volume before anything else is read
@@ -345,7 +346,8 @@ def _run_units(task: str, release: str, gpu: str, cells: str, kinds: str, shard:
     units = [dict(zip(("kind", "split", "cell", "seed"), k.split("|")), key=k) for k in keys]
     for u in units:
         u["id"] = f"{u['kind']}.{u['split']}.{u['cell']}.s{u['seed']}"
-        u["dir"] = base / (u["kind"] if u["split"] == "cold_drug_tanimoto" else f"{u['kind']}_{u['split']}")
+        stage = "stage2" if u["kind"] == "baseline" else u["kind"]  # a baseline is a stage-2 run in its own folder
+        u["dir"] = Path("results") / release / x1_folder(preset, u["kind"]) / (stage if u["split"] == "cold_drug_tanimoto" else f"{stage}_{u['split']}")
         u["result"] = u["dir"] / f"{u['cell']}_s{u['seed']}" / "result.json"
     if cells:
         want = set(cells.split(","))

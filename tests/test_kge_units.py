@@ -99,3 +99,17 @@ def test_x4_and_heads_units_follow_the_loops_of_their_notebooks():
     assert cells == [c[0] for c in grid.head_ablation_cells(TrainConfig())] and len(cells) == 4
     h = units.xh_cli_args(cells[0], "B", "cuda", "full", "O")
     assert h[0] == "heads" and h[h.index("--only") + 1] == cells[0] and units.xh_run_dir(cells[0]) == f"{cells[0]}_s42"
+
+
+def test_baseline_units_have_a_folder_of_their_own_and_skip_the_run_stage_one_made():
+    us = units.x2_units(["baseline"])
+    plan = arms.stage2_plan()
+    assert len(us) == len(units.BASELINE_CELLS) * (sum(plan.values()) - 1) and {u.cell for u in us} == set(units.BASELINE_CELLS)
+    assert not any(u.split == arms.selection_split() and u.seed == arms.seeds()[0] for u in us)  # that is stage 1's run
+    cold, warm = us[0], next(u for u in us if u.split == "warm")
+    assert cold.root == "neg_sampling_grid_baselines" and cold.stage_dir == "stage2" and warm.stage_dir == "stage2_warm"
+    assert units.Unit("stage2", "warm", "uniform_joint", 42).root == "neg_sampling_grid"  # the grid's own folders are unchanged
+    assert units.Unit.parse(cold.key) == cold and "|" not in cold.id and cold.id.startswith("baseline.")
+    a = cold.cli_args("B", "cuda", "full", "O")
+    assert a[:3] == ["grid", "--stage", "2"] and a[a.index("--promoted") + 1] == cold.cell
+    assert not [u for u in units.x2_units(["proposed"]) if u.kind == "baseline"]  # asking for the grid never brings the baselines
