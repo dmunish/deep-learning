@@ -5,8 +5,10 @@
     python -m polarity.models.kge.cli grid --bench data/releases/pilot --stage 2 --out results/pilot/neg_sampling_grid   # seeds: arms.seeds
     python -m polarity.models.kge.cli grid --stage 2 --split warm --seeds 42   # other splits get their own folder: stage2_warm
     python -m polarity.models.kge.cli heads --bench data/releases/pilot --out results/pilot/kge_heads
+    python -m polarity.models.kge.cli heads --only heads_rotate_warm --out results/1.0/kge_heads   # one cell of the ablation (the cells run apart)
     python -m polarity.models.kge.cli proposed --bench data/releases/pilot --out results/pilot/neg_sampling_grid --seeds 42 43 44
     python -m polarity.models.kge.cli tables --out results/1.0/neg_sampling_grid/stage1   # rebuild grid_results*.csv after merging runs from several machines
+    python -m polarity.models.kge.cli tables --heads --out results/1.0/kge_heads          # the same for heads_results.csv
 """
 
 from __future__ import annotations
@@ -80,7 +82,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--eval-every", type=int, default=None)
     ap.add_argument("--promoted", nargs="+", default=None, metavar="CELL",
                     help="stage 2: rerun these cells instead of choosing them from out/stage1 (a machine that holds one run cannot choose)")
-    ap.add_argument("--only", nargs="+", default=None, metavar="CELL", help="grid/proposed: run only these named cells")
+    ap.add_argument("--only", nargs="+", default=None, metavar="CELL", help="grid/proposed/heads: run only these named cells")
+    ap.add_argument("--heads", action="store_true", help="tables: rebuild heads_results.csv (the heads ablation) instead of the grid tables")
     ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
     ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
                     help="what to keep of the weights after a run (default: config/training.yaml)")
@@ -92,8 +95,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
     if args.cmd == "tables":  # a view of the run folders already there: no run, so nothing to stamp
-        rows = grid.rebuild_tables(args.out)
-        print(f"{len(rows)} runs -> {Path(args.out) / 'grid_results.csv'}")
+        rows = grid.rebuild_head_table(args.out) if args.heads else grid.rebuild_tables(args.out)
+        print(f"{len(rows)} {'rows' if args.heads else 'runs'} -> {Path(args.out) / ('heads_results.csv' if args.heads else 'grid_results.csv')}")
         return 0
     args.split = args.split or arms.selection_split()
     args.seeds = args.seeds or list(arms.seeds())
@@ -158,15 +161,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.cmd == "heads":
         rows, temporal_by_split = [], {}
-        for name, split, cfg in grid.head_ablation_cells(base):
+        for name, split, cfg in _select(grid.head_ablation_cells(base), args.only):
             g = load_graph(args.bench, split)
             if split not in temporal_by_split:
                 temporal_by_split[split] = prospective.load_temporal(args.bench, split, enabled=temporal_enabled)
             res = grid.run_cell(g, name, cfg, out, heads=("ind", "diff", "dual"), temporal=temporal_by_split[split],
                                 keep_checkpoints=keep)
-            for head, per_part in (res.get("heads") or {}).items():
-                rows.append({"cell": name, "split": split, "model": cfg.model, "head": head,
-                             **{k: per_part["test"].get(k) for k in ("hits_at_10", "mrr", "polarity_auroc", "matched_pair_acc")}})
+            rows += grid.head_rows(res, name, split, cfg.model)
         grid.write_table(rows, out / "heads_results.csv")
         return 0
 

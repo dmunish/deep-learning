@@ -84,3 +84,18 @@ def test_a_stage2_unit_runs_alone_on_a_machine_that_has_no_stage_one(env):
     bad = ["grid", "--stage", "2", "--promoted", "uniform_jiont", "--bench", str(paths.release_dir("r1")), "--preset", "smoke", "--device", "cpu", "--no-temporal", "--out", str(out)]
     with pytest.raises(SystemExit, match="no such cell"):
         cli.main(bad)
+
+
+def test_x4_and_heads_units_follow_the_loops_of_their_notebooks():
+    from polarity.models.twotower import VARIANTS
+
+    keys = units.x4_units()
+    assert keys == [f"{s}|{v}" for s in arms.splits() for v in VARIANTS] and len(keys) == 6
+    a = units.x4_cli_args("warm|decoupled", "B", "cuda", "O")
+    assert a[0] == "train" and a[a.index("--variant") + 1] == "decoupled" and a[a.index("--split") + 1] == "warm"
+    assert a[a.index("--seeds") + 1 : a.index("--seeds") + 1 + len(arms.seeds())] == [str(s) for s in arms.seeds()]
+    assert units.x4_run_dirs("warm|decoupled") == [f"decoupled_warm_s{s}" for s in arms.seeds()]  # the folder twotower.main writes
+    cells = units.xh_units()
+    assert cells == [c[0] for c in grid.head_ablation_cells(TrainConfig())] and len(cells) == 4
+    h = units.xh_cli_args(cells[0], "B", "cuda", "full", "O")
+    assert h[0] == "heads" and h[h.index("--only") + 1] == cells[0] and units.xh_run_dir(cells[0]) == f"{cells[0]}_s42"

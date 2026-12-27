@@ -93,3 +93,19 @@ def test_tables_rebuilt_from_runs_done_one_cell_at_a_time_equal_the_tables_of_on
         original = list(csv.DictReader((whole / "stage1" / table).open(encoding="utf-8")))
         drop = lambda rows: [{k: v for k, v in r.items() if k != "seconds"} for r in rows]  # noqa: E731  (wall-clock differs between runs)
         assert [r["cell"] for r in rebuilt] == cells and drop(rebuilt) == drop(original)  # same cells, same order, same scores
+
+
+def test_heads_run_one_cell_at_a_time_give_the_table_of_one_machine(env):
+    common = ["--preset", "smoke", "--device", "cpu", "--no-temporal"]
+    whole = paths.results_dir("r1") / "kge_heads_whole"
+    assert cli.main(["heads", *common, "--out", str(whole)]) == 0
+    apart = paths.results_dir("r1") / "kge_heads_apart"
+    names = [c[0] for c in grid.head_ablation_cells(TrainConfig())]
+    for name in names:  # what each machine of the Modal run does: its own cell, its own table, which is then dropped
+        assert cli.main(["heads", *common, "--only", name, "--out", str(apart)]) == 0
+        (apart / "heads_results.csv").unlink()
+    assert cli.main(["tables", "--heads", "--out", str(apart)]) == 0
+    assert (apart / "heads_results.csv").read_bytes() == (whole / "heads_results.csv").read_bytes()
+    assert len((apart / "heads_results.csv").read_text(encoding="utf-8").splitlines()) == 1 + 3 * len(names)  # three heads a cell
+    with pytest.raises(SystemExit, match="no such cell"):
+        cli.main(["heads", *common, "--only", "heads_nope_warm", "--out", str(apart)])

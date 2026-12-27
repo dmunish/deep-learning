@@ -3,6 +3,8 @@
     python -m polarity.models.kge.units x1                              # the stage-1 runs
     python -m polarity.models.kge.units x2 --kinds proposed             # the proposed-loss runs: they need no stage-1 result
     python -m polarity.models.kge.units x2 --kinds stage2,proposed --stage1 results/1.0/neg_sampling_grid/stage1
+    python -m polarity.models.kge.units x4                              # two-tower: one unit per split and variant (all seeds inside it)
+    python -m polarity.models.kge.units xh                              # the heads ablation: one unit per cell
 
 A unit is one cell on one split with one seed. It is the same run the notebook makes inside its loops (``notebooks/kge.ipynb``),
 written to the same folder, so units run apart and merged give the folders a single machine would have written; the stage tables
@@ -100,12 +102,50 @@ def x2_units(kinds: Sequence[str], stage1_dir: Path | str | None = None) -> list
     return units
 
 
+# ----------------------------------------------------------------------------- X4 (two-tower) and the heads ablation
+
+
+def x4_units() -> list[str]:
+    """``split|variant`` for each loop of ``notebooks/twotower.ipynb``; a unit trains every seed of the plan."""
+    from polarity.models.twotower import VARIANTS
+
+    return [f"{split}|{variant}" for split in arms.splits() for variant in VARIANTS]
+
+
+def x4_cli_args(key: str, bench: str | Path, device: str, out: str | Path) -> list[str]:
+    split, variant = key.split("|")
+    return ["train", "--bench", str(bench), "--split", split, "--variant", variant, "--seeds", *map(str, arms.seeds()), "--device", device, "--out", str(out)]
+
+
+def x4_run_dirs(key: str) -> list[str]:
+    split, variant = key.split("|")
+    return [f"{variant}_{split}_s{seed}" for seed in arms.seeds()]
+
+
+def xh_units() -> list[str]:
+    """The cells of the heads ablation (``heads_<model>_<split>``): one unit each."""
+    return [c[0] for c in grid.head_ablation_cells(TrainConfig())]
+
+
+def xh_cli_args(cell: str, bench: str | Path, device: str, preset: str, out: str | Path) -> list[str]:
+    return ["heads", "--bench", str(bench), "--device", device, "--preset", preset, "--only", cell, "--out", str(out)]
+
+
+def xh_run_dir(cell: str) -> str:
+    return f"{cell}_s{TrainConfig().seed}"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("task", choices=["x1", "x2"])
+    ap.add_argument("task", choices=["x1", "x2", "x4", "xh"])
     ap.add_argument("--kinds", default="stage2,proposed")
     ap.add_argument("--stage1", default=None, help="x2 stage2: the finished stage-1 folder to choose the promoted cells from")
     args = ap.parse_args(argv)
+    if args.task in ("x4", "xh"):
+        keys = x4_units() if args.task == "x4" else xh_units()
+        dirs = {k: x4_run_dirs(k) if args.task == "x4" else [xh_run_dir(k)] for k in keys}  # what each unit leaves behind: how a launcher knows it is done
+        print(json.dumps({"units": keys, "dirs": dirs}))
+        return 0
     units = x1_units() if args.task == "x1" else x2_units(args.kinds.split(","), args.stage1)
     print(json.dumps({"units": [u.key for u in units]}))
     return 0

@@ -220,6 +220,36 @@ def rebuild_tables(stage_dir: Path | str) -> list[dict[str, Any]]:
     return rows
 
 
+HEAD_NAMES = ("ind", "diff", "dual")
+HEAD_METRICS = ("hits_at_10", "mrr", "polarity_auroc", "matched_pair_acc")
+
+
+def head_rows(res: Mapping[str, Any], name: str, split: str, model: str) -> list[dict[str, Any]]:
+    """The rows of ``heads_results.csv`` for one run: one per scoring head, test metrics."""
+    return [{"cell": name, "split": split, "model": model, "head": head, **{k: per_part["test"].get(k) for k in HEAD_METRICS}}
+            for head, per_part in (res.get("heads") or {}).items()]
+
+
+def rebuild_head_table(out_dir: Path | str) -> list[dict[str, Any]]:
+    """Write ``heads_results.csv`` again from the ``heads_<model>_<split>_s<seed>/result.json`` files in ``out_dir``.
+
+    The heads ablation run one cell per machine leaves a table per machine; the run folders are the record, rows come out in
+    the order the ablation lists its cells, as a single machine would write them.
+    """
+    out_dir = Path(out_dir)
+    order = {name: i for i, (name, _, _) in enumerate(head_ablation_cells(TrainConfig()))}
+    found = []
+    for rf in out_dir.glob("heads_*/result.json"):
+        name, _, seed = rf.parent.name.rpartition("_s")
+        found.append((order.get(name, len(order)), name, int(seed), rf))
+    rows: list[dict[str, Any]] = []
+    for _, name, _seed, rf in sorted(found):
+        res = json.loads(rf.read_text(encoding="utf-8"))
+        rows += head_rows(res, name, res["split"], res["config"]["model"])
+    write_table(rows, out_dir / "heads_results.csv")
+    return rows
+
+
 def write_table(rows: Sequence[Mapping[str, Any]], path: Path) -> None:
     if not rows:
         return
