@@ -1,0 +1,258 @@
+{
+ "norm_vs_degree": {
+  "spearman_all": -0.8289785332076544,
+  "spearman_drugs": -0.7320765510757752,
+  "bins_all": [
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 4585,
+    "mean_norm": 0.8034930229187012
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 4585,
+    "mean_norm": 0.8551163673400879
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 4585,
+    "mean_norm": 0.8383855819702148
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 4585,
+    "mean_norm": 0.8433448076248169
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 4585,
+    "mean_norm": 0.8634864687919617
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 4585,
+    "mean_norm": 0.8613930940628052
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 2.0,
+    "n": 4585,
+    "mean_norm": 0.7858506441116333
+   },
+   {
+    "degree_min": 2.0,
+    "degree_max": 2.0,
+    "n": 4585,
+    "mean_norm": 0.8053344488143921
+   },
+   {
+    "degree_min": 2.0,
+    "degree_max": 3.0,
+    "n": 4585,
+    "mean_norm": 0.7829117774963379
+   },
+   {
+    "degree_min": 3.0,
+    "degree_max": 4.0,
+    "n": 4585,
+    "mean_norm": 0.7794923782348633
+   },
+   {
+    "degree_min": 4.0,
+    "degree_max": 5.0,
+    "n": 4585,
+    "mean_norm": 0.7654435038566589
+   },
+   {
+    "degree_min": 5.0,
+    "degree_max": 7.0,
+    "n": 4585,
+    "mean_norm": 0.7491132616996765
+   },
+   {
+    "degree_min": 7.0,
+    "degree_max": 10.0,
+    "n": 4585,
+    "mean_norm": 0.7343521118164062
+   },
+   {
+    "degree_min": 10.0,
+    "degree_max": 16.0,
+    "n": 4585,
+    "mean_norm": 0.7151683568954468
+   },
+   {
+    "degree_min": 16.0,
+    "degree_max": 23.0,
+    "n": 4585,
+    "mean_norm": 0.6995168328285217
+   },
+   {
+    "degree_min": 23.0,
+    "degree_max": 33.0,
+    "n": 4585,
+    "mean_norm": 0.6859917640686035
+   },
+   {
+    "degree_min": 33.0,
+    "degree_max": 48.0,
+    "n": 4585,
+    "mean_norm": 0.6669536828994751
+   },
+   {
+    "degree_min": 48.0,
+    "degree_max": 72.0,
+    "n": 4585,
+    "mean_norm": 0.646228551864624
+   },
+   {
+    "degree_min": 72.0,
+    "degree_max": 124.0,
+    "n": 4585,
+    "mean_norm": 0.6191810965538025
+   },
+   {
+    "degree_min": 124.0,
+    "degree_max": 15164.0,
+    "n": 4584,
+    "mean_norm": 0.5889226198196411
+   }
+  ],
+  "bins_drugs": [
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.8218787312507629
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.8012439012527466
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.8152799010276794
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.8114722371101379
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.7777679562568665
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.7676773071289062
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.8400113582611084
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 1.0,
+    "n": 678,
+    "mean_norm": 0.8453524112701416
+   },
+   {
+    "degree_min": 1.0,
+    "degree_max": 2.0,
+    "n": 678,
+    "mean_norm": 0.7972055673599243
+   },
+   {
+    "degree_min": 2.0,
+    "degree_max": 2.0,
+    "n": 678,
+    "mean_norm": 0.7511005997657776
+   },
+   {
+    "degree_min": 2.0,
+    "degree_max": 2.0,
+    "n": 678,
+    "mean_norm": 0.7379465103149414
+   },
+   {
+    "degree_min": 2.0,
+    "degree_max": 3.0,
+    "n": 678,
+    "mean_norm": 0.766173243522644
+   },
+   {
+    "degree_min": 3.0,
+    "degree_max": 3.0,
+    "n": 678,
+    "mean_norm": 0.7148206830024719
+   },
+   {
+    "degree_min": 3.0,
+    "degree_max": 4.0,
+    "n": 678,
+    "mean_norm": 0.7163419127464294
+   },
+   {
+    "degree_min": 4.0,
+    "degree_max": 5.0,
+    "n": 678,
+    "mean_norm": 0.7007868885993958
+   },
+   {
+    "degree_min": 5.0,
+    "degree_max": 7.0,
+    "n": 677,
+    "mean_norm": 0.6783663034439087
+   },
+   {
+    "degree_min": 7.0,
+    "degree_max": 10.0,
+    "n": 677,
+    "mean_norm": 0.666045069694519
+   },
+   {
+    "degree_min": 10.0,
+    "degree_max": 15.0,
+    "n": 677,
+    "mean_norm": 0.6468490362167358
+   },
+   {
+    "degree_min": 15.0,
+    "degree_max": 26.0,
+    "n": 677,
+    "mean_norm": 0.6302726864814758
+   },
+   {
+    "degree_min": 26.0,
+    "degree_max": 316.0,
+    "n": 677,
+    "mean_norm": 0.5668961405754089
+   }
+  ]
+ },
+ "score_vs_contra_count": {
+  "mean_spearman": 0.23867351228317288,
+  "n_diseases": 1245
+ },
+ "polarity_drift": {
+  "relation_angle": 2.0546815395355225,
+  "head_correlation": 0.5680096857895323
+ }
+}

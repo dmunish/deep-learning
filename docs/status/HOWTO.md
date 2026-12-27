@@ -4,26 +4,22 @@
 
 Start a task only when its section says READY. If it says WAITING, do not begin: the decision or the tooling is missing, and work started now would have to be redone.
 
-## X2: Stage 2, proposed-loss cells, extra splits and the heads ablation on release 1.0 (the Q8 plan: 56 runs)
+## X2b: Heads ablation on release 1.0 (4 runs: rotate and complex, warm and cold_drug_tanimoto)
 
-Owner T1 · GPU · about 21 GPU hours · **READY**
+Owner any · GPU · about 2 GPU hours · **READY**
 
-Hardware: one GPU, 8 GB or more; 12 GB RAM; 56 runs: stage 2 and proposed (10 cells x 3 seeds on cold + 1 seed on warm) = 40, the promoted cells on three more splits = 12, heads = 4. About 22 minutes a run at size 256 and 40 epochs on a T4 (A2, E16) = about 21 GPU hours. The score files are compressed (about 30 MB a run), so about 4 GB of free disk is enough. Promotion keeps the whole Pareto front, so 5 promoted cells instead of 4 would add about 20%
+Hardware: one GPU, 8 GB or more; about 25 to 30 minutes a run at size 256 on a T4
 
 Needs finished first: X1 (done)
-Decisions: Q1 (settled: Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers.), Q3 (settled: Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted.), Q4 (settled: RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models.), Q6 (settled: 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience.), Q7 (settled: Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32.), Q8 (settled: Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits).)
-Uses: `notebooks/kge.ipynb`, `polarity/check.py`, `tools/modal_run.py`, `polarity/models/kge/units.py`, `notebooks/kge_heads.ipynb`
+Decisions: Q7 (settled: Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32.)
+Uses: `notebooks/kge_heads.ipynb`, `polarity/check.py`
 
 Steps:
-1. On Modal: the stage-2 and proposed-loss runs are 52 independent units; `modal run tools/modal_run.py --task x2 --kinds proposed --shard 0/2 --max-usd 8` (the other half with MODAL_PROFILE=<second workspace> and --shard 1/2), then the same with --kinds stage2 once X1 is complete (the cells to promote are chosen from it). Each unit is unpacked into results/1.0/neg_sampling_grid/ and the stage tables are rebuilt
-2. The heads ablation (4 runs) goes to notebooks/kge_heads.ipynb on another machine
-3. Continue in the same notebook after X1: the stage 2, proposed-loss, extra-splits and heads sections
-4. Stage 2 promotes cells from stage 1 automatically from validation metrics (the whole Pareto front, topped up to 4); do not choose cells by hand
-5. Splits and seeds for each section come from config/training.yaml (arms.stage2 and arms.promoted_extra); do not change them in the notebook
-6. Each run scores the temporal test itself, writes diagnostics.json and removes its weights; nothing else is needed afterwards
-7. Pack and send back as in X1
+1. Open notebooks/kge_heads.ipynb from GitHub at tag handoff-1 (a slice of kge.ipynb that runs only the heads ablation) and run the cells top to bottom; leave the first cell's values alone
+2. The preflight cell must print preflight ok; if any cell fails, stop and send its output
+3. The last cell packs the results: share the archive and its sha256, then unpack with `python -m polarity.results unpack`
 
-Produces: `results/1.0/neg_sampling_grid/stage2/grid_results.csv`, `results/1.0/neg_sampling_grid/proposed/grid_results.csv`, `results/1.0/kge_heads/heads_results.csv`
+Produces: `results/1.0/kge_heads/heads_results.csv`
 
 ## X4: Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold
 
