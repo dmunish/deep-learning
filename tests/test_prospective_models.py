@@ -1,7 +1,9 @@
 """Deep-model temporal test, end to end on a tiny CPU benchmark: each run scores the queries itself (no checkpoint
 needed later) and the collector reads those scores back."""
 
+import gzip
 import json
+import math
 
 import polars as pl
 import pytest
@@ -43,7 +45,9 @@ def _cfg():
 def test_a_kge_run_scores_the_temporal_queries_itself_and_drops_its_weights(bench, temporal, tmp_path):
     summary = grid.run_cell(load_graph(bench, "warm"), "k", _cfg(), tmp_path, temporal=temporal, keep_checkpoints="none")
     cell = tmp_path / "k_s42"
-    rows = [json.loads(x) for x in (cell / P.TEMPORAL_PREDS).read_text().splitlines()]
+    assert P.TEMPORAL_PREDS.endswith(".gz") and (cell / P.TEMPORAL_PREDS).exists() and not (cell / P.LEGACY_TEMPORAL_PREDS).exists()
+    with gzip.open(cell / P.TEMPORAL_PREDS, "rt", encoding="utf-8") as fh:
+        rows = [json.loads(x) for x in fh]
     assert rows and all(r["split_id"] == "warm_temporal" and isinstance(r["score"], float) for r in rows)
     info = json.loads((cell / P.TEMPORAL_INFO).read_text())
     assert info["queries_sha256"] == temporal.signature and info["split"] == "warm"
@@ -109,3 +113,25 @@ def test_checkpoint_policy(tmp_path):
     checkpoints.apply_policy(d, "none")  # absent folder is fine
     with pytest.raises(ValueError):
         checkpoints.apply_policy(d, "all")
+
+
+def test_the_collector_still_reads_a_run_made_before_the_scores_were_compressed(bench, temporal, tmp_path):
+    grid.run_cell(load_graph(bench, "warm"), "k", _cfg(), tmp_path / "kge", temporal=temporal)
+    cell = tmp_path / "kge" / "k_s42"
+    gz = cell / P.TEMPORAL_PREDS
+    (cell / P.LEGACY_TEMPORAL_PREDS).write_bytes(gzip.decompress(gz.read_bytes()))  # the old, plain file
+    new_style = PM.collect([cell], bench)
+    gz.unlink()
+    assert P.temporal_preds(cell) == cell / P.LEGACY_TEMPORAL_PREDS
+    assert _same(PM.collect([cell], bench), new_style)  # the same numbers from either form
+
+
+def _same(a, b, tol=1e-9):
+    """Equal nested results; floats to a tolerance (the last digit of a mean may depend on summation order) and NaN equal to NaN."""
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k], tol) for k in a)
+    if isinstance(a, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y, tol) for x, y in zip(a, b))
+    if isinstance(a, float):
+        return (math.isnan(a) and math.isnan(b)) or math.isclose(a, b, rel_tol=tol, abs_tol=tol)
+    return a == b

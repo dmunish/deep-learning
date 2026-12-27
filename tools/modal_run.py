@@ -340,11 +340,11 @@ def main(task: str = "plan", gpus: str = BENCH_GPUS, release: str = "1.0", max_u
         print(f"  worst case if every limit is reached, {t:<9} on {','.join(map(str, g)):<32} ${_worst_case(t, g):5.2f}")
     if task == "plan":
         return
+    if task in UNIT_FUNCTIONS:
+        return _run_units(task, release, gpu, cells, kinds, shard, max_usd, out, preset)
     worst = _worst_case(task, plan[task])
     if worst > max_usd:
         raise SystemExit(f"worst case ${worst:.2f} is over --max-usd {max_usd}")
-    if task in UNIT_FUNCTIONS:
-        return _run_units(task, release, gpu, cells, kinds, shard, max_usd, out, preset)
     if task == "selftest":
         r = selftest.remote(release)
         print(json.dumps({k: v for k, v in r.items() if k != "archive"}, indent=1)[:2000])

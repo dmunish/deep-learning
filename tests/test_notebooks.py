@@ -47,7 +47,7 @@ def _parse(module, args):
     importlib.import_module(module).build_parser().parse_args(args)  # exits (SystemExit) on an unknown or missing option
 
 
-@pytest.mark.parametrize("name", ["kge", "twotower", "a2"])
+@pytest.mark.parametrize("name", ["kge", "twotower", "a2", "kge_heads"])
 def test_notebooks_are_clean_valid_and_have_no_stored_output(name):
     doc = _doc(name)
     assert doc["nbformat"] == 4 and doc["cells"][0]["cell_type"] == "markdown"
@@ -75,7 +75,9 @@ def test_every_command_a_notebook_issues_is_accepted_by_that_commands_parser(nam
     assert sum(m in PARSED for m, _ in log) >= 3
 
 
-def test_kge_notebook_follows_the_settled_plan(monkeypatch):
+def test_kge_notebook_follows_the_settled_plan(monkeypatch, tmp_path):
+    monkeypatch.setenv(paths.ENV_RESULTS, str(tmp_path / "results"))  # a machine with no results yet, whatever this checkout holds
+    config.reload()
     log, _ = _replay("kge", monkeypatch, [("PRESET = None  ", 'PRESET = "full"  ')])
     kge = [a for m, a in log if m == "polarity.models.kge.cli"]
     verbs = [a[0] for a in kge]
@@ -148,3 +150,15 @@ def test_the_a2_notebook_measures_what_the_plan_says_and_nothing_else(monkeypatc
     a2 = next(t for t in plan["tasks"] if t["id"] == "A2")
     assert "notebooks/a2.ipynb" in a2["uses"]
     assert all(f"results/1.0/{x}" in " ".join(a2["produces"]) for x in ("a2_epoch_bench", "a2_convergence"))
+
+
+def test_the_heads_notebook_is_the_heads_part_of_the_kge_notebook_and_nothing_else(monkeypatch):
+    log, _ = _replay("kge_heads", monkeypatch, [("PRESET = None  ", 'PRESET = "full"  ')])
+    kge = [a for m, a in log if m == "polarity.models.kge.cli"]
+    assert [a[0] for a in kge] == ["heads"] and kge[0][kge[0].index("--out") + 1].endswith("kge_heads")
+    _parse("polarity.models.kge.cli", kge[0])
+    assert log[0][0] == "pull" and log[1] == ("preflight", ["X1", "cuda"]) and log[-1][0] == "pack"
+    full, _ = _replay("kge", monkeypatch, [("PRESET = None  ", 'PRESET = "full"  ')])
+    heads_in_kge = [a for m, a in full if m == "polarity.models.kge.cli" and a[0] == "heads"]
+    assert heads_in_kge and [a[a.index("--preset") + 1] for a in heads_in_kge] == [a[a.index("--preset") + 1] for a in kge]  # the same command
+    assert all(m != "polarity.eval.decision_gate" for m, _ in log)  # the gate needs stage 2, which is not here

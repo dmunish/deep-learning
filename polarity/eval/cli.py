@@ -20,16 +20,18 @@ from polarity.core import paths
 import polars as pl
 
 from polarity.eval import harness as H
+from polarity.eval.predictions import open_text
 from polarity.eval import shortcut as S
 
 
 def read_scores(paths: Sequence[Path | str]) -> H.Scores:
     scores: dict[str, dict[str, float]] = defaultdict(dict)
     for p in paths:
-        for line in Path(p).read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                r = json.loads(line)
-                scores[str(r["disease_id"])][str(r["drug_id"])] = float(r["score"])
+        with open_text(Path(p)) as fh:  # compressed (.gz) or plain
+            for line in fh:
+                if line.strip():
+                    r = json.loads(line)
+                    scores[str(r["disease_id"])][str(r["drug_id"])] = float(r["score"])
     return dict(scores)
 
 

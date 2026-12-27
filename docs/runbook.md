@@ -37,7 +37,7 @@ done
 
 ## 4. Temporal test for the deep models
 Nothing extra to run on the GPU: every KGE and two-tower run scores the Open Targets temporal queries with the model it
-has just trained and writes `preds_temporal.jsonl` and `temporal_info.json` into its own folder (switch off with
+has just trained and writes `preds_temporal.jsonl.gz` (compressed: 20 MB, not 232) and `temporal_info.json` into its own folder (switch off with
 `--no-temporal`; it needs `data/external/ot/warn_<old>.parquet` and `warn_<new>.parquet`). Collect and compare with the
 disease-blind priors on any machine, no checkpoints needed:
 ```bash

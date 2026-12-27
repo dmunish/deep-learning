@@ -39,3 +39,6 @@ archive/phase1/data/train_subgraph/
 results/**/preds_*.jsonl
 results/**/preds_*.jsonl.gz
 modal_results/
+
+# smoke and trial runs (tasks A3 and the Modal trial) write to trial_* folders; they are checks, not results
+results/*/trial_*/

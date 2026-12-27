@@ -35,7 +35,8 @@ from polarity.eval import harness as H
 from polarity.eval.predictions import write_predictions_jsonl
 from polarity.eval.shortcut import Covariates, stratified_auroc
 
-TEMPORAL_PREDS = "preds_temporal.jsonl"
+TEMPORAL_PREDS = "preds_temporal.jsonl.gz"  # compressed like the other score files: 232 MB a run uncompressed, 20 MB here
+LEGACY_TEMPORAL_PREDS = "preds_temporal.jsonl"  # runs made before that are still read
 TEMPORAL_INFO = "temporal_info.json"
 
 
@@ -289,6 +290,12 @@ def load_temporal(bench: "Path | str", split: str, *, ot_dir: "Path | str | None
                                 "run `python -m polarity.data.hub pull` (the hosted release carries them) or `hub fetch ot`, or pass --no-temporal")
     queries, cov, info = prepare_queries(bench, pl.read_parquet(old), pl.read_parquet(new), split=split, seed=seed)
     return TemporalSet(split, queries, cov, info)
+
+
+def temporal_preds(cell_dir: "Path | str") -> "Path | None":
+    """The run folder's temporal scores, compressed or not; None if it has none."""
+    cell = Path(cell_dir)
+    return next((p for p in (cell / TEMPORAL_PREDS, cell / LEGACY_TEMPORAL_PREDS) if p.exists()), None)
 
 
 def write_temporal(cell_dir: "Path | str", model_name: str, temporal: TemporalSet, scores: H.Scores) -> None:
