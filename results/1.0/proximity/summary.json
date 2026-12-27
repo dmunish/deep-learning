@@ -1,0 +1,734 @@
+{
+ "network": {
+  "genes": 20260,
+  "ppi_edges": 325043,
+  "drugs_with_targets": 9256,
+  "diseases_with_genes": 16402,
+  "disease_genes_median": 2.0,
+  "disease_genes_p90": 45.0
+ },
+ "splits": {
+  "warm": {
+   "proximity_closest": {
+    "polarity_auroc": 0.6386825676207314,
+    "polarity_auroc_ci": [
+     0.622988887186104,
+     0.6547283988972895
+    ],
+    "matched_pair_acc": 0.5977747423402504,
+    "matched_pair_acc_ci": [
+     0.5682601471261788,
+     0.6275953765836231
+    ],
+    "sc_matched_degree": 0.6402681898650839,
+    "sc_matched_n_contra": 0.6219914824411551,
+    "sc_matched_n_ind": 0.6983044167741234,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   },
+   "proximity_z": {
+    "polarity_auroc": 0.6002588563010286,
+    "polarity_auroc_ci": [
+     0.582957822319556,
+     0.6177271365410414
+    ],
+    "matched_pair_acc": 0.5933645221620173,
+    "matched_pair_acc_ci": [
+     0.5590261712820526,
+     0.6283479462211577
+    ],
+    "sc_matched_degree": 0.606714003262568,
+    "sc_matched_n_contra": 0.592712585708893,
+    "sc_matched_n_ind": 0.6453869889814026,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   },
+   "degree_prior": {
+    "polarity_auroc": 0.4097850745714997,
+    "polarity_auroc_ci": [
+     0.39496508968915284,
+     0.4255773557360358
+    ],
+    "matched_pair_acc": 0.7532735841052756,
+    "matched_pair_acc_ci": [
+     0.7214379776048407,
+     0.7826637334068555
+    ],
+    "sc_matched_degree": 0.4887527978677659,
+    "sc_matched_n_contra": 0.44115177603910716,
+    "sc_matched_n_ind": 0.22646712188387907,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   },
+   "ind_count_prior": {
+    "polarity_auroc": 0.962432519181647,
+    "polarity_auroc_ci": [
+     0.9558055996380854,
+     0.9682727562495189
+    ],
+    "matched_pair_acc": 0.9756058124638666,
+    "matched_pair_acc_ci": [
+     0.9641925849122819,
+     0.9852521277086668
+    ],
+    "sc_matched_degree": 0.9747117135463073,
+    "sc_matched_n_contra": 0.966967975324232,
+    "sc_matched_n_ind": 0.5024359036860557,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   },
+   "contra_count_prior": {
+    "polarity_auroc": 0.5584095776369584,
+    "polarity_auroc_ci": [
+     0.5439392018529813,
+     0.5723648650837851
+    ],
+    "matched_pair_acc": 0.3471792382345671,
+    "matched_pair_acc_ci": [
+     0.3171270859234053,
+     0.37816920190445497
+    ],
+    "sc_matched_degree": 0.5145796689444306,
+    "sc_matched_n_contra": 0.4839406022744684,
+    "sc_matched_n_ind": 0.740786790737935,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   },
+   "many_targets_prior": {
+    "polarity_auroc": 0.32891436063502744,
+    "polarity_auroc_ci": [
+     0.31457923344459576,
+     0.3436463742316785
+    ],
+    "matched_pair_acc": 0.5108196162352274,
+    "matched_pair_acc_ci": [
+     0.4818404179633862,
+     0.5402612153671938
+    ],
+    "sc_matched_degree": 0.3711305149791817,
+    "sc_matched_n_contra": 0.3387068850005177,
+    "sc_matched_n_ind": 0.2946333835612175,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   },
+   "few_targets_prior": {
+    "polarity_auroc": 0.6710856393649726,
+    "polarity_auroc_ci": [
+     0.6563536257683217,
+     0.6854207665554043
+    ],
+    "matched_pair_acc": 0.4891803837647726,
+    "matched_pair_acc_ci": [
+     0.45973878463280615,
+     0.5181595820366138
+    ],
+    "sc_matched_degree": 0.6288694850208183,
+    "sc_matched_n_contra": 0.6612931149994823,
+    "sc_matched_n_ind": 0.7053666164387824,
+    "n_diseases": 993,
+    "matched_pairs_scored": 1442,
+    "matched_pairs_total": 1993
+   }
+  },
+  "cold_drug_tanimoto": {
+   "proximity_closest": {
+    "polarity_auroc": 0.6379418772602011,
+    "polarity_auroc_ci": [
+     0.6205682688476153,
+     0.6544083253299267
+    ],
+    "matched_pair_acc": 0.6137753127968512,
+    "matched_pair_acc_ci": [
+     0.5899240716563342,
+     0.6381102000101795
+    ],
+    "sc_matched_degree": 0.6352362822252879,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   },
+   "proximity_z": {
+    "polarity_auroc": 0.6059589641710843,
+    "polarity_auroc_ci": [
+     0.5877146236234432,
+     0.6233101993954862
+    ],
+    "matched_pair_acc": 0.5923105546255947,
+    "matched_pair_acc_ci": [
+     0.5668827985596433,
+     0.6193962472381085
+    ],
+    "sc_matched_degree": 0.599447812861894,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   },
+   "degree_prior": {
+    "polarity_auroc": 0.451563516473715,
+    "polarity_auroc_ci": [
+     0.4349996530179936,
+     0.46843505131958313
+    ],
+    "matched_pair_acc": 0.5347058533863475,
+    "matched_pair_acc_ci": [
+     0.5114911446476229,
+     0.5576374158441401
+    ],
+    "sc_matched_degree": 0.533835084060069,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   },
+   "ind_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   },
+   "contra_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   },
+   "many_targets_prior": {
+    "polarity_auroc": 0.4275065570673918,
+    "polarity_auroc_ci": [
+     0.41048828316209673,
+     0.44380585462199557
+    ],
+    "matched_pair_acc": 0.4515463327370697,
+    "matched_pair_acc_ci": [
+     0.42936367842439704,
+     0.4741174208416502
+    ],
+    "sc_matched_degree": 0.4572443257632242,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   },
+   "few_targets_prior": {
+    "polarity_auroc": 0.5724934429326082,
+    "polarity_auroc_ci": [
+     0.5561941453780045,
+     0.5895117168379034
+    ],
+    "matched_pair_acc": 0.5484536672629302,
+    "matched_pair_acc_ci": [
+     0.5258825791583497,
+     0.570636321575603
+    ],
+    "sc_matched_degree": 0.5427556742367757,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 880,
+    "matched_pairs_scored": 4046,
+    "matched_pairs_total": 5258
+   }
+  },
+  "cold_drug_umap": {
+   "proximity_closest": {
+    "polarity_auroc": 0.6042225876103982,
+    "polarity_auroc_ci": [
+     0.5870980101914166,
+     0.6211912593185108
+    ],
+    "matched_pair_acc": 0.5691098614476757,
+    "matched_pair_acc_ci": [
+     0.5462932033098835,
+     0.591453874215423
+    ],
+    "sc_matched_degree": 0.6116320160691187,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   },
+   "proximity_z": {
+    "polarity_auroc": 0.5842951333327904,
+    "polarity_auroc_ci": [
+     0.5659567827312627,
+     0.6019070624307378
+    ],
+    "matched_pair_acc": 0.5790868692588982,
+    "matched_pair_acc_ci": [
+     0.5537502934971029,
+     0.6037738897734454
+    ],
+    "sc_matched_degree": 0.59822280730122,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   },
+   "degree_prior": {
+    "polarity_auroc": 0.42562947129695466,
+    "polarity_auroc_ci": [
+     0.4098503877865923,
+     0.4421240251633747
+    ],
+    "matched_pair_acc": 0.523001217100972,
+    "matched_pair_acc_ci": [
+     0.5012291770406205,
+     0.5450146688139923
+    ],
+    "sc_matched_degree": 0.4768652386421143,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   },
+   "ind_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   },
+   "contra_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   },
+   "many_targets_prior": {
+    "polarity_auroc": 0.3704250498672928,
+    "polarity_auroc_ci": [
+     0.354630999148761,
+     0.3878872526803791
+    ],
+    "matched_pair_acc": 0.4141892009477331,
+    "matched_pair_acc_ci": [
+     0.39307336613736005,
+     0.4358106516201245
+    ],
+    "sc_matched_degree": 0.40083521546038337,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   },
+   "few_targets_prior": {
+    "polarity_auroc": 0.6295749501327073,
+    "polarity_auroc_ci": [
+     0.612112747319621,
+     0.645369000851239
+    ],
+    "matched_pair_acc": 0.5858107990522669,
+    "matched_pair_acc_ci": [
+     0.5641893483798756,
+     0.6069266338626399
+    ],
+    "sc_matched_degree": 0.5991647845396166,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 847,
+    "matched_pairs_scored": 4112,
+    "matched_pairs_total": 5151
+   }
+  },
+  "cold_drug_target_atc": {
+   "proximity_closest": {
+    "polarity_auroc": 0.5513694292728772,
+    "polarity_auroc_ci": [
+     0.5346857842281156,
+     0.56858960898615
+    ],
+    "matched_pair_acc": 0.5164542691013724,
+    "matched_pair_acc_ci": [
+     0.4921379147309107,
+     0.5418879421556806
+    ],
+    "sc_matched_degree": 0.5543009102339245,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   },
+   "proximity_z": {
+    "polarity_auroc": 0.5269969274507746,
+    "polarity_auroc_ci": [
+     0.5085245218860487,
+     0.5450188221835329
+    ],
+    "matched_pair_acc": 0.5231274834316999,
+    "matched_pair_acc_ci": [
+     0.496848277803192,
+     0.550639603534319
+    ],
+    "sc_matched_degree": 0.5192073561104494,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   },
+   "degree_prior": {
+    "polarity_auroc": 0.4068681320815515,
+    "polarity_auroc_ci": [
+     0.39165442012819207,
+     0.4232461280538786
+    ],
+    "matched_pair_acc": 0.5050763104212016,
+    "matched_pair_acc_ci": [
+     0.4812123038227536,
+     0.5279916903538001
+    ],
+    "sc_matched_degree": 0.35012559726831183,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   },
+   "ind_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   },
+   "contra_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   },
+   "many_targets_prior": {
+    "polarity_auroc": 0.37729124013363285,
+    "polarity_auroc_ci": [
+     0.35955247606400126,
+     0.3952514112777406
+    ],
+    "matched_pair_acc": 0.4155249781885794,
+    "matched_pair_acc_ci": [
+     0.3946478730016644,
+     0.4368296265491881
+    ],
+    "sc_matched_degree": 0.38333714603722596,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   },
+   "few_targets_prior": {
+    "polarity_auroc": 0.6227087598663673,
+    "polarity_auroc_ci": [
+     0.6047485887222593,
+     0.6404475239359986
+    ],
+    "matched_pair_acc": 0.5844750218114206,
+    "matched_pair_acc_ci": [
+     0.5631703734508118,
+     0.6053521269983356
+    ],
+    "sc_matched_degree": 0.6166628539627741,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 919,
+    "matched_pairs_scored": 4049,
+    "matched_pairs_total": 5252
+   }
+  },
+  "double_cold": {
+   "proximity_closest": {
+    "polarity_auroc": 0.6616923707479371,
+    "polarity_auroc_ci": [
+     0.6259297709735132,
+     0.6954655619587164
+    ],
+    "matched_pair_acc": 0.6434167695422731,
+    "matched_pair_acc_ci": [
+     0.592899593771474,
+     0.6919579720273331
+    ],
+    "sc_matched_degree": 0.6588091828802576,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   },
+   "proximity_z": {
+    "polarity_auroc": 0.616592213196048,
+    "polarity_auroc_ci": [
+     0.579464553078105,
+     0.650857330612
+    ],
+    "matched_pair_acc": 0.6478946174005623,
+    "matched_pair_acc_ci": [
+     0.5920293038477047,
+     0.7007710400499809
+    ],
+    "sc_matched_degree": 0.6341923020199048,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   },
+   "degree_prior": {
+    "polarity_auroc": 0.4358568054876013,
+    "polarity_auroc_ci": [
+     0.397304236388843,
+     0.4770653744322098
+    ],
+    "matched_pair_acc": 0.5810950682093243,
+    "matched_pair_acc_ci": [
+     0.5271154903695903,
+     0.6346652141247593
+    ],
+    "sc_matched_degree": 0.4980760522248607,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   },
+   "ind_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   },
+   "contra_count_prior": {
+    "polarity_auroc": 0.5,
+    "polarity_auroc_ci": [
+     0.5,
+     0.5
+    ],
+    "matched_pair_acc": 0.5,
+    "matched_pair_acc_ci": [
+     0.5,
+     0.5
+    ],
+    "sc_matched_degree": 0.5,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   },
+   "many_targets_prior": {
+    "polarity_auroc": 0.3939766444405509,
+    "polarity_auroc_ci": [
+     0.3612327042422935,
+     0.42915065447443784
+    ],
+    "matched_pair_acc": 0.45383414002789335,
+    "matched_pair_acc_ci": [
+     0.4057516551500702,
+     0.50334791916117
+    ],
+    "sc_matched_degree": 0.44782075405075655,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   },
+   "few_targets_prior": {
+    "polarity_auroc": 0.6060233555594491,
+    "polarity_auroc_ci": [
+     0.5708493455255621,
+     0.6387672957577066
+    ],
+    "matched_pair_acc": 0.5461658599721065,
+    "matched_pair_acc_ci": [
+     0.4966520808388299,
+     0.5942483448499296
+    ],
+    "sc_matched_degree": 0.5521792459492436,
+    "sc_matched_n_contra": null,
+    "sc_matched_n_ind": null,
+    "n_diseases": 178,
+    "matched_pairs_scored": 947,
+    "matched_pairs_total": 1332
+   }
+  }
+ },
+ "overlap": {
+  "warm": {
+   "benefit_drug_touches_disease_gene": 0.5929264909847434,
+   "harm_drug_touches_disease_gene": 0.3287101248266297,
+   "neither_touches": {
+    "matched_pair_acc": 0.5254988913525499,
+    "pairs": 451
+   },
+   "at_least_one_touches": {
+    "matched_pair_acc": 0.6937436932391524,
+    "pairs": 991
+   },
+   "all": {
+    "matched_pair_acc": 0.641123439667129,
+    "pairs": 1442
+   }
+  },
+  "cold_drug_tanimoto": {
+   "benefit_drug_touches_disease_gene": 0.5949085516559565,
+   "harm_drug_touches_disease_gene": 0.4209095402867029,
+   "neither_touches": {
+    "matched_pair_acc": 0.5513900589721988,
+    "pairs": 1187
+   },
+   "at_least_one_touches": {
+    "matched_pair_acc": 0.6855543896467297,
+    "pairs": 2859
+   },
+   "all": {
+    "matched_pair_acc": 0.6461937716262975,
+    "pairs": 4046
+   }
+  },
+  "cold_drug_umap": {
+   "benefit_drug_touches_disease_gene": 0.5824416342412452,
+   "harm_drug_touches_disease_gene": 0.4083171206225681,
+   "neither_touches": {
+    "matched_pair_acc": 0.4581673306772908,
+    "pairs": 1255
+   },
+   "at_least_one_touches": {
+    "matched_pair_acc": 0.6641582079103955,
+    "pairs": 2857
+   },
+   "all": {
+    "matched_pair_acc": 0.6012889105058365,
+    "pairs": 4112
+   }
+  },
+  "cold_drug_target_atc": {
+   "benefit_drug_touches_disease_gene": 0.4976537416646085,
+   "harm_drug_touches_disease_gene": 0.404791306495431,
+   "neither_touches": {
+    "matched_pair_acc": 0.5102473498233215,
+    "pairs": 1415
+   },
+   "at_least_one_touches": {
+    "matched_pair_acc": 0.5958618071374335,
+    "pairs": 2634
+   },
+   "all": {
+    "matched_pair_acc": 0.5659422079525809,
+    "pairs": 4049
+   }
+  },
+  "double_cold": {
+   "benefit_drug_touches_disease_gene": 0.6462513199577613,
+   "harm_drug_touches_disease_gene": 0.5005279831045406,
+   "neither_touches": {
+    "matched_pair_acc": 0.5872340425531914,
+    "pairs": 235
+   },
+   "at_least_one_touches": {
+    "matched_pair_acc": 0.6678370786516854,
+    "pairs": 712
+   },
+   "all": {
+    "matched_pair_acc": 0.6478352692713834,
+    "pairs": 947
+   }
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+  "release": "1.0",
+  "benchmark_version": "1.0",
+  "manifest_sha256": "99974903c5466c9aab9a4de15f70dec844847ed1b501b417bca9d2d2787540ec",
+  "runs": [
+    {
+      "command": "polarity.experiments.proximity",
+      "git_commit": "b145a417295c45f63e85fd2f3bbc5d51c9d59b9f",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "splits": [
+        "warm",
+        "cold_drug_tanimoto",
+        "cold_drug_umap",
+        "cold_drug_target_atc",
+        "double_cold"
+      ]
+    }
+  ]
+}

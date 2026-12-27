@@ -2,14 +2,14 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 39, todo 9, blocked 1, deferred 1.
+Updated 2026-12-26. done 41, todo 8, blocked 1, deferred 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
 | **G1** Data frozen (release 1.0 built, verified, published) | 7/7 | D1, D2, D3, D4, D5, D6, D7 |
-| **G2** Experiments rerun on release 1.0 | 11/12 | X1, X2, X2b, X9, X3, X4, X5, X6, X7, L1, L2, L3 |
+| **G2** Experiments rerun on release 1.0 | 13/13 | X1, X2, X2b, X9, X10, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
 | **GH** Arms ready to hand to the GPU people | 12/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
@@ -34,7 +34,6 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **X6** Collect and tabulate the temporal-test scores the deep-model runs produce (scoring itself runs inside each run, see E9) (T3, ~1 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **P1** Make the paper read its numbers from result files (no typed numbers) (any, ~3 h, cpu)
 - **P3** Final figures from locked results (any, ~1.5 h, cpu)
@@ -95,10 +94,11 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | X2 | Stage 2, proposed-loss cells and extra splits on release 1.0 (the Q8 plan without the heads ablation: 52 runs) | T1 | DONE | 19 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X2b | Heads ablation on release 1.0 (4 runs: rotate and complex, warm and cold_drug_tanimoto) | any | DONE | 2 | gpu | X1 | Q7 |
 | X9 | Plain-negatives baselines with 3 seeds (uniform_joint and uniform_decoupled; 1 seed on warm), so the paper's central comparison has spread on both sides | T1 | DONE | 2 | gpu | X1 |  |
+| X10 | Network-proximity test: are a drug's targets closer to the genes of a disease it helps than of one it harms? (no training; works on unseen drugs that have targets) | T3 | DONE | 2 | cpu | D7 |  |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | DONE | 0.3 | cpu | X2 |  |
 | X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | DONE | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
 | X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | DONE | 1.5 | cpu | D7 |  |
-| X6 | Collect and tabulate the temporal-test scores the deep-model runs produce (scoring itself runs inside each run, see E9) | T3 | TODO | 1 | cpu | X2, X2b, X4 |  |
+| X6 | Collect and tabulate the temporal-test scores the deep-model runs produce (scoring itself runs inside each run, see E9) | T3 | DONE | 1 | cpu | X2, X2b, X4 |  |
 | X7 | Diagnostics plots (loss per stream, norm vs degree, score vs contraindication count, polarity drift) | T1 | DONE | 1.5 | cpu | X2 |  |
 | X8 | Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set | T3 | TODO | 2 | cpu |  |  |
 
@@ -120,4 +120,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 19.5 on a CPU (work and short jobs), 0 GPU hours.
+Estimated hours still open: 18.5 on a CPU (work and short jobs), 0 GPU hours.

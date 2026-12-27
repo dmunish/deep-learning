@@ -1,0 +1,115 @@
+{
+ "split": "double_cold",
+ "flagged_drugs": {
+  "withdrawn": 56,
+  "warning_boxed": 58
+ },
+ "delta_pairs_all": 1478,
+ "delta_pairs_used": 1478,
+ "n_queries": 8811,
+ "n_diseases": 603,
+ "results": {
+  "contra_global_dynamic_a0.25_s42": {
+   "n_queries": 8811,
+   "n_scored": 8811,
+   "n_future": 1478,
+   "n_control": 7333,
+   "harm_auroc": 0.48806408717926103,
+   "harm_auroc_matched": 0.4750346642852107,
+   "paired_acc": 0.49453514739229026,
+   "future_percentile": 0.5082906437270442,
+   "cluster_bootstrap": {
+    "n_drugs": 23,
+    "ci95": [
+     0.3650705184865723,
+     0.5913788896741855
+    ]
+   }
+  },
+  "contra_global_static_a0.15_s42": {
+   "n_queries": 8811,
+   "n_scored": 8811,
+   "n_future": 1478,
+   "n_control": 7333,
+   "harm_auroc": 0.45694662218930976,
+   "harm_auroc_matched": 0.44425669588650485,
+   "paired_acc": 0.44100907029478453,
+   "future_percentile": 0.5412812967616757,
+   "cluster_bootstrap": {
+    "n_drugs": 23,
+    "ci95": [
+     0.344729308947116,
+     0.5540492856420035
+    ]
+   }
+  },
+  "contra_global_static_a0.25_s42": {
+   "n_queries": 8811,
+   "n_scored": 8811,
+   "n_future": 1478,
+   "n_control": 7333,
+   "harm_auroc": 0.4605400319278875,
+   "harm_auroc_matched": 0.4471105261920989,
+   "paired_acc": 0.44543083900226754,
+   "future_percentile": 0.5390029963270829,
+   "cluster_bootstrap": {
+    "n_drugs": 23,
+    "ci95": [
+     0.34430855012370326,
+     0.5590740978961625
+    ]
+   }
+  },
+  "contra_global_static_a0.50_s42": {
+   "n_queries": 8811,
+   "n_scored": 8811,
+   "n_future": 1478,
+   "n_control": 7333,
+   "harm_auroc": 0.45992701353567494,
+   "harm_auroc_matched": 0.44642794659480517,
+   "paired_acc": 0.4424376417233561,
+   "future_percentile": 0.5412611154069206,
+   "cluster_bootstrap": {
+    "n_drugs": 23,
+    "ci95": [
+     0.343715258986979,
+     0.5604079906915616
+    ]
+   }
+  },
+  "degree_prior": {
+   "n_queries": 8811,
+   "n_scored": 8811,
+   "n_future": 1478,
+   "n_control": 7333,
+   "harm_auroc": 0.5035191813676363,
+   "harm_auroc_matched": 0.45366501374820806,
+   "paired_acc": 0.5058390022675737,
+   "future_percentile": 0.5017342093204745,
+   "cluster_bootstrap": {
+    "n_drugs": 23,
+    "ci95": [
+     0.4656185320941821,
+     0.5508802045347678
+    ]
+   }
+  },
+  "contra_count_prior": {
+   "n_queries": 8811,
+   "n_scored": 8811,
+   "n_future": 1478,
+   "n_control": 7333,
+   "harm_auroc": 0.5249130988301166,
+   "harm_auroc_matched": 0.518902284578767,
+   "paired_acc": 0.5263265306122449,
+   "future_percentile": 0.4786262225157692,
+   "cluster_bootstrap": {
+    "n_drugs": 23,
+    "ci95": [
+     0.46637095595146094,
+     0.6504813716067644
+    ]
+   }
+  }
+ }
+}
