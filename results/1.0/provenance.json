@@ -599,6 +599,216 @@
       ],
       "n_pairs": 600,
       "dry_run": false
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "warm",
+      "variant": "ind_only",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.kge.cli heads",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "preset": "full",
+      "split": "cold_drug_tanimoto",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "warm",
+      "variant": "joint_contra",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "warm",
+      "variant": "decoupled",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "cold_drug_tanimoto",
+      "variant": "ind_only",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "cold_drug_tanimoto",
+      "variant": "joint_contra",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.twotower train",
+      "git_commit": "e42b62ec07b1fc74c3220820c75870546e94af6d",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "cold_drug_tanimoto",
+      "variant": "decoupled",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "epochs": 40,
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.kge.cli grid",
+      "git_commit": "33c9450837ae24573946b6bf1d1828ae44177288",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "preset": "full",
+      "split": "cold_drug_tanimoto",
+      "seeds": [
+        43
+      ],
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.kge.cli grid",
+      "git_commit": "33c9450837ae24573946b6bf1d1828ae44177288",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "preset": "full",
+      "split": "cold_drug_tanimoto",
+      "seeds": [
+        44
+      ],
+      "temporal": true,
+      "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.kge.cli grid",
+      "git_commit": "33c9450837ae24573946b6bf1d1828ae44177288",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "preset": "full",
+      "split": "warm",
+      "seeds": [
+        42
+      ],
+      "temporal": true,
+      "keep_checkpoints": "none"
     }
   ],
   "manifest_hash_migrated": "line endings normalised"

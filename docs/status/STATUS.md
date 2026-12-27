@@ -2,14 +2,14 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 36, todo 11, blocked 1, deferred 1.
+Updated 2026-12-26. done 39, todo 9, blocked 1, deferred 1.
 
 ## Gates
 
 | Gate | Done | Tasks |
 |---|---|---|
 | **G1** Data frozen (release 1.0 built, verified, published) | 7/7 | D1, D2, D3, D4, D5, D6, D7 |
-| **G2** Experiments rerun on release 1.0 | 8/11 | X1, X2, X2b, X3, X4, X5, X6, X7, L1, L2, L3 |
+| **G2** Experiments rerun on release 1.0 | 11/12 | X1, X2, X2b, X9, X3, X4, X5, X6, X7, L1, L2, L3 |
 | **G3** Paper and talk | 0/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
 | **GH** Arms ready to hand to the GPU people | 12/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
@@ -21,21 +21,20 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 
 | ID | Question | Status | Recommendation or answer | Holds up |
 |---|---|---|---|---|
-| Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. | X4 |
+| Q1 | Which label tiers train a model, and which are only used to evaluate? | **settled** (DEC-031) | Train only on OptimusKG's own contraindications (tier contraindication_abs); every other tier is evaluation-only; SIDEKICK is the independent check. Value lives in config/training.yaml arms.train_contra_tiers. |  |
 | Q2 | Which external label sources go into release 1.0? | **settled** (DEC-035) | Release 1.0 enables SIDEKICK, the ChEMBL withdrawn flags and ATC, all evaluation-only; DrugCentral contraindications stay out of the labels (audit only); SIDER is left out. Switches in config/benchmark.yaml label_sources. |  |
-| Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. | X4 |
+| Q3 | Which splits does each arm run on? | **settled** (DEC-032) | Every arm runs warm and cold_drug_tanimoto; cold_drug_umap, cold_drug_target_atc and double_cold only for cells promoted to stage 2. Values live in config/training.yaml arms.splits and arms.splits_for_promoted. |  |
 | Q4 | Which KGE model families? | **settled** (DEC-033) | RotatE and ComplEx only. Value lives in config/training.yaml arms.kge_models. |  |
 | Q5 | Which LLMs, and how many GPU hours? | **settled** (DEC-034) | Qwen3-8B, Gemma 4 E4B (general) and MedGemma 2 E4B (medical); about 1 to 1.5 GPU hours in total; no larger model (future work). Values live in config/llm.yaml. |  |
-| Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **settled** (DEC-037) | 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience. | X4 |
-| Q7 | How many epochs and what embedding size for the full KGE runs? | **settled** (DEC-040) | Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32. | X2b |
+| Q6 | How many seeds, how many cells go to stage 2, and when does a run stop? | **settled** (DEC-037) | 3 seeds (42, 43, 44; stage 1 uses the first); promote 4 cells from stage 1; a run stops after 8 evaluations without validation improvement; the pre-registered decision-gate rule is unchanged. Values live in config/training.yaml arms.seeds, k_promote and patience. |  |
+| Q7 | How many epochs and what embedding size for the full KGE runs? | **settled** (DEC-040) | Embedding size 256, at most 40 epochs, validation scored every 2 epochs, stop after 8 scorings without improvement (the full preset in config/training.yaml, now the default preset). Size 256 beat 128 on validation (hits@10 0.220 against 0.179, polarity AUROC 0.681 against 0.652; results/1.0/a2_convergence and a2_dim128) and levels off by epoch 26 to 32. |  |
 | Q8 | Which splits do stage 1, stage 2 and the extra splits use, and with how many seeds each? | **settled** (DEC-038) | Stage 1 on cold_drug_tanimoto only; stage 2 and the proposed cells with 3 seeds on cold_drug_tanimoto and 1 seed on warm; the promoted cells also 1 seed each on cold_drug_umap, cold_drug_target_atc and double_cold; heads on warm and cold. About 82 runs. Values live in config/training.yaml arms (selection_split, stage2, promoted_extra, splits). |  |
 
 ## Can start now
 
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
-- **X2b** Heads ablation on release 1.0 (4 runs: rotate and complex, warm and cold_drug_tanimoto) (any, ~2 h, gpu)
-- **X4** Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold (T1, ~1.5 h, gpu)
+- **X6** Collect and tabulate the temporal-test scores the deep-model runs produce (scoring itself runs inside each run, see E9) (T3, ~1 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
 - **P1** Make the paper read its numbers from result files (no typed numbers) (any, ~3 h, cpu)
 - **P3** Final figures from locked results (any, ~1.5 h, cpu)
@@ -94,9 +93,10 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | X0 | Pilot study on the OptimusKG-only build (grid, heads, proposed loss, two-tower, decision gate, CPU baselines, temporal test) | T1 | DONE | 0 | cpu |  |  |
 | X1 | Stage 1 grid on release 1.0 at the budget settled in Q7 (26 cells, one seed) | T1 | DONE | 10 | gpu | D7, A2, E15, E16 | Q1, Q3, Q4, Q6, Q7, Q8 |
 | X2 | Stage 2, proposed-loss cells and extra splits on release 1.0 (the Q8 plan without the heads ablation: 52 runs) | T1 | DONE | 19 | gpu | X1 | Q1, Q3, Q4, Q6, Q7, Q8 |
-| X2b | Heads ablation on release 1.0 (4 runs: rotate and complex, warm and cold_drug_tanimoto) | any | TODO | 2 | gpu | X1 | Q7 |
+| X2b | Heads ablation on release 1.0 (4 runs: rotate and complex, warm and cold_drug_tanimoto) | any | DONE | 2 | gpu | X1 | Q7 |
+| X9 | Plain-negatives baselines with 3 seeds (uniform_joint and uniform_decoupled; 1 seed on warm), so the paper's central comparison has spread on both sides | T1 | DONE | 2 | gpu | X1 |  |
 | X3 | Decision gate on the new runs (rule unchanged) | T1 | DONE | 0.3 | cpu | X2 |  |
-| X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | TODO | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
+| X4 | Two-tower variants on release 1.0: 3 variants x 3 seeds x warm and cold | T1 | DONE | 1.5 | gpu | D7, A4 | Q1, Q3, Q6 |
 | X5 | CPU baselines, KEGG baseline and temporal test on release 1.0 | T3 | DONE | 1.5 | cpu | D7 |  |
 | X6 | Collect and tabulate the temporal-test scores the deep-model runs produce (scoring itself runs inside each run, see E9) | T3 | TODO | 1 | cpu | X2, X2b, X4 |  |
 | X7 | Diagnostics plots (loss per stream, norm vs degree, score vs contraindication count, polarity drift) | T1 | DONE | 1.5 | cpu | X2 |  |
@@ -120,4 +120,4 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 19.5 on a CPU (work and short jobs), 3.5 GPU hours.
+Estimated hours still open: 19.5 on a CPU (work and short jobs), 0 GPU hours.
