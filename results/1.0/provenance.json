@@ -188,6 +188,27 @@
       ],
       "temporal": false,
       "keep_checkpoints": "none"
+    },
+    {
+      "command": "polarity.models.kge.cli grid",
+      "git_commit": "87292e8ca195181793456ff1b034915ef9b8c666",
+      "git_dirty": false,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "9e3e137f7725d5f1",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "preset": "smoke",
+      "split": "cold_drug_tanimoto",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "temporal": true,
+      "keep_checkpoints": "none"
     }
   ],
   "manifest_hash_migrated": "line endings normalised"

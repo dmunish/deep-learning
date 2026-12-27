@@ -78,6 +78,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--batch", type=int, default=None)
     ap.add_argument("--patience", type=int, default=None)
     ap.add_argument("--eval-every", type=int, default=None)
+    ap.add_argument("--promoted", nargs="+", default=None, metavar="CELL",
+                    help="stage 2: rerun these cells instead of choosing them from out/stage1 (a machine that holds one run cannot choose)")
     ap.add_argument("--only", nargs="+", default=None, metavar="CELL", help="grid/proposed: run only these named cells")
     ap.add_argument("--no-temporal", action="store_true", help="skip the Open Targets temporal-test scoring (default: config/training.yaml)")
     ap.add_argument("--keep-checkpoints", choices=checkpoints.KEEP, default=None,
@@ -136,8 +138,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             cells = grid.neg_sampling_grid(base)
             seeds = args.seeds[:1]
         else:
-            promoted = set(grid.promote(out / "stage1", args.k_promote))  # always from the selection split's stage 1
-            cells = [c for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base) if c[0] in promoted]
+            known = [c for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base)]
+            if args.promoted and (bad := sorted(set(args.promoted) - {c[0] for c in known})):
+                raise SystemExit(f"--promoted: no such cell {bad}")
+            promoted = set(args.promoted or grid.promote(out / "stage1", args.k_promote))  # else from the selection split's stage 1
+            cells = [c for c in known if c[0] in promoted]
             seeds = args.seeds
         cells = _select(cells, args.only, [c[0] for c in grid.neg_sampling_grid(base) + grid.proposed_grid(base)])
         stage_dir = out / _stage_name(f"stage{args.stage}", args.split)

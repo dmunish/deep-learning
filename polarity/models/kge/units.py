@@ -1,0 +1,115 @@
+"""The runs of X1 and X2 as independent units, one per machine (``tools/modal_run.py`` sends each to its own GPU).
+
+    python -m polarity.models.kge.units x1                              # the stage-1 runs
+    python -m polarity.models.kge.units x2 --kinds proposed             # the proposed-loss runs: they need no stage-1 result
+    python -m polarity.models.kge.units x2 --kinds stage2,proposed --stage1 results/1.0/neg_sampling_grid/stage1
+
+A unit is one cell on one split with one seed. It is the same run the notebook makes inside its loops (``notebooks/kge.ipynb``),
+written to the same folder, so units run apart and merged give the folders a single machine would have written; the stage tables
+are rebuilt from them (``kge.cli tables``). The promoted cells of stage 2 are chosen here, from the finished stage 1, and
+handed to each run (``--promoted``): a machine that has only its own run could not choose them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence
+
+from polarity.core import arms
+from polarity.models.kge import grid
+from polarity.models.kge.cli import _stage_name
+from polarity.models.kge.trainer import TrainConfig
+
+KINDS = ("stage1", "stage2", "proposed")
+
+
+@dataclass(frozen=True)
+class Unit:
+    kind: str
+    split: str
+    cell: str
+    seed: int
+
+    @property
+    def id(self) -> str:
+        """A file-name-safe name: ``stage2.cold_drug_tanimoto.uniform_joint.s43``."""
+        return f"{self.kind}.{self.split}.{self.cell}.s{self.seed}"
+
+    @property
+    def key(self) -> str:
+        return "|".join((self.kind, self.split, self.cell, str(self.seed)))
+
+    @staticmethod
+    def parse(key: str) -> "Unit":
+        kind, split, cell, seed = key.split("|")
+        if kind not in KINDS:
+            raise ValueError(f"unit kind {kind!r} is none of {KINDS}")
+        return Unit(kind, split, cell, int(seed))
+
+    @property
+    def stage_dir(self) -> str:
+        """Folder under the arm's results folder: ``stage1``, ``stage2``, ``stage2_warm``, ``proposed``..."""
+        return _stage_name(self.kind, self.split)
+
+    @property
+    def run_dir(self) -> str:
+        return f"{self.stage_dir}/{self.cell}_s{self.seed}"
+
+    def cli_args(self, bench: str | Path, device: str, preset: str, out: str | Path) -> list[str]:
+        common = ["--bench", str(bench), "--device", device, "--preset", preset, "--split", self.split, "--out", str(out)]
+        if self.kind == "stage1":
+            return ["grid", "--stage", "1", *common, "--only", self.cell]  # stage 1 uses the first seed
+        if self.kind == "stage2":
+            return ["grid", "--stage", "2", *common, "--seeds", str(self.seed), "--promoted", self.cell]
+        return ["proposed", *common, "--seeds", str(self.seed), "--only", self.cell]
+
+
+def x1_units() -> list[Unit]:
+    return [Unit("stage1", arms.selection_split(), c[0], arms.seeds()[0]) for c in grid.neg_sampling_grid(TrainConfig())]
+
+
+def missing_stage1(stage1_dir: Path | str) -> list[str]:
+    return [u.cell for u in x1_units() if not (Path(stage1_dir) / f"{u.cell}_s{u.seed}" / "result.json").exists()]
+
+
+def x2_units(kinds: Sequence[str], stage1_dir: Path | str | None = None) -> list[Unit]:
+    """The stage-2 and proposed-loss runs of the notebook's sections 4 and 5, one unit per cell, split and seed.
+
+    ``stage2`` needs a finished stage 1 in ``stage1_dir``: the cells to promote are chosen from it.
+    """
+    unknown = sorted(set(kinds) - {"stage2", "proposed"})
+    if unknown:
+        raise ValueError(f"x2 kinds are stage2 and proposed, not {unknown}")
+    promoted: list[str] = []
+    if "stage2" in kinds:
+        if stage1_dir is None or (gap := missing_stage1(stage1_dir)):
+            raise SystemExit(f"stage 1 is not complete here (missing {gap if stage1_dir else 'its folder'}): the cells to promote cannot be chosen yet")
+        promoted = grid.promote(stage1_dir, arms.k_promote())
+    proposed = [c[0] for c in grid.proposed_grid(TrainConfig())]
+    plan, extra = arms.stage2_plan(), arms.promoted_extra_plan()
+    units: list[Unit] = []
+    for split in plan:
+        for seed in arms.seeds_for(split, plan):
+            units += [Unit("stage2", split, c, seed) for c in promoted] if "stage2" in kinds else []
+            units += [Unit("proposed", split, c, seed) for c in proposed] if "proposed" in kinds else []
+    for split in extra if "stage2" in kinds else ():
+        units += [Unit("stage2", split, c, seed) for seed in arms.seeds_for(split, extra) for c in promoted]
+    return units
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("task", choices=["x1", "x2"])
+    ap.add_argument("--kinds", default="stage2,proposed")
+    ap.add_argument("--stage1", default=None, help="x2 stage2: the finished stage-1 folder to choose the promoted cells from")
+    args = ap.parse_args(argv)
+    units = x1_units() if args.task == "x1" else x2_units(args.kinds.split(","), args.stage1)
+    print(json.dumps({"units": [u.key for u in units]}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
