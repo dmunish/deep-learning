@@ -1,70 +1,179 @@
-// P1 skeleton. Every number is read from paper/numbers.json (python -m polarity.paper_numbers), none is typed here;
-// `make paper-lint` fails if one is. The wording is a first pass that P2 rewrites; the structure is the spine.
-// Build: make paper   (typst via the python package; root = repository root). Double-blind: no authors, no repo links.
-// The v2.0 draft is paper/archive_draft_v2.typ.
-#import "lib.typ": num, numsd, numrange, numci, numto, jtable
+// Every number in this paper is read from paper/numbers.json (python -m polarity.paper_numbers); none is typed here, and
+// `make paper-lint` fails if one is. Build: make paper. Double-blind: no authors, no repo links.
+// The main text is written to be read in layers: the abstract, then the "findings at a glance" list, then one "In short"
+// box per section, then the section, then the appendices. The v2.0 draft is paper/archive_draft_v2.typ.
+#import "lib.typ": num, numsd, numrange, numci, numto, jtable, jchart, short, terms
 
-#set page(paper: "a4", margin: (x: 2.2cm, y: 2.4cm), numbering: "1")
+#set page(paper: "a4", margin: (x: 2.2cm, y: 2.3cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 10pt)
-#set par(justify: true, leading: 0.62em, spacing: 0.9em)
-#set heading(numbering: "1.1")
-#set figure(placement: auto)
+#set par(justify: true, leading: 0.62em, spacing: 0.85em)
+#set heading(numbering: "1.", supplement: [Section])
+#show heading.where(level: 1): set block(above: 1.3em, below: 0.7em)
+#set figure(placement: none)
+#show figure.caption: set text(size: 9pt)
 #let todo(body) = text(fill: rgb("#b00020"))[\[TODO: #body\]]
 
 #align(center)[
-  #text(size: 15pt, weight: "bold")[Looks Solved, Is Not: Link Predictors for Drug Repurposing Cannot Tell a Drug That Helps From One That Harms]
-  #v(0.3em) Anonymous submission
+  #text(size: 19pt, weight: "bold")[Helps or Harms?] \
+  #text(size: 13.5pt, weight: "bold")[A Reality Check on Drug-Repurposing Models] \
+  #v(0.35em)
+  #text(size: 10.5pt, style: "italic")[Headline scores hide shortcuts, training on known harms helps only partly, and new drugs stay out of reach] \
+  #v(0.4em) Anonymous submission
 ]
 
-#heading(numbering: none)[Abstract]
-Drug-repurposing models are scored on whether they recover known indications, so a drug that _harms_ a disease is, to the objective, one more plausible pair. We ask whether link predictors can tell the two apart, on a benchmark of #num("bench.n_drugs") drugs whose helpful and harmful drug--disease pairs are matched on graph degree and number of targets. On drugs seen in training every model reaches a polarity AUROC of #num("warm.models_min") to #num("warm.models_max"), but a rule that ignores the disease and only counts a drug's training indications reaches #num("prior.warm.ind_count.polarity") and falls to #num("prior.warm.ind_count.matched_n_ind") once pairs are matched on that count: the score is a shortcut. On unseen drugs the knowledge-graph embeddings are close to chance (#num("cold.kge_min") to #num("cold.kge_max")). Our pre-registered fix, a decoupled curriculum loss, ended as a negative result (verdict #raw(num("gate.verdict"))), and the one unseen-drug model that scored higher (#num("tt.cold.decoupled.polarity")) is a per-drug effect: the part of its score that depends on the disease scores #num("x11.decoupled.disease_part"). In a temporal test on #num("temporal.n_pairs") pairs that became harmful only after the training snapshot, no model ranks them below plausible controls.
+#v(0.3em)
+#heading(numbering: none, outlined: false)[Abstract]
+Computer models suggest existing drugs for new diseases, but a drug that _harms_ a disease can look as promising as one that helps. We test whether current models can tell the two apart, using #num("bench.n_matched_pairs") matched pairs of helpful and harmful drugs built from a biomedical knowledge graph. On drugs seen in training, high scores are matched by a rule that never looks at the disease. Training with known harmful drugs as negative examples helps a strict same-drug check, but a more elaborate loss, tested under a rule we wrote in advance, fails it: it costs too much ranking quality. On new drugs the models do no better than disease-blind rules, and no model flags drugs that were later withdrawn or given boxed warnings. Language models do well only when drug names are visible.
 
-= Introduction
-Repurposing candidates are ranked by how likely a drug is to treat a disease. Hits\@k and AUROC against unlabeled pairs reward recovering known indications and say nothing about what else sits in the top ranks. We ask a narrower question: _does the model separate drugs that help a disease from drugs known to harm it?_ A model that cannot is unsafe for candidate prioritisation however high its Hits\@10. Graph foundation models do score contraindications @txgnn, and degree is a known shortcut in this kind of benchmark @leakage. Our answer, in order: the number looks solved on seen drugs and is a shortcut; it collapses on unseen drugs; the fixes we tried do not rescue it; and no model sees future harm coming.
-#todo[Contributions list and the related-work section: reuse the text in archive_draft_v2.typ (contraindication negatives, leakage, signed graphs, shortcut auditing); the literature gap from the Asta report goes here; verify every citation in P4.]
+= Introduction <sec-intro>
+Drug repurposing means finding new uses for medicines that already exist. Models help by ranking, for each disease, the existing drugs most likely to work. They learn from a network of facts about drugs, genes and diseases, and they are scored on how often they put _known_ uses near the top.
 
-= Benchmark and metrics <sec-bench>
-The benchmark is built from the OptimusKG knowledge graph @optimuskg: #num("bench.n_disease_nodes") disease nodes, #num("bench.n_drugs") drugs and #num("bench.n_label_rows") labelled drug--disease pairs, of which #num("bench.tier.indication") are indications and the rest are harm labels in tiers (#num("bench.tier.contraindication_abs") absolute and #num("bench.tier.contraindication_rel") relative contraindications, #num("bench.tier.withdrawn") withdrawn and #num("bench.tier.warning_boxed") boxed-warning pairs). Each matched pair is one helpful and one harmful drug for the same disease, matched on degree and on number of targets (#num("bench.n_matched_pairs") pairs in total; #num("bench.cold.n_pairs") pairs over #num("cmp.test_diseases") diseases in the cold-drug test split). Polarity AUROC is averaged over the #num("bench.cold.n_diseases") test diseases that have both a helpful and a harmful drug. Leakage checks all pass: #num("bench.leakage_all_pass").
+There is a catch. A drug that makes a disease _worse_ often acts on the same biology as one that helps it, so both look equally "related" to the disease. We call a model's ability to tell them apart *polarity*: does the link point towards benefit or towards harm? Suggesting a harmful drug is worse than missing a helpful one, yet the usual scores do not measure polarity. So we ask: *can today's models tell a drug that helps a disease from one that harms it?*
 
-_Polarity AUROC_ is, per disease, the chance that a helpful drug is scored above a harmful one, averaged over diseases (one half is blind). _Matched-pair accuracy_ is the same question on the matched pairs. Two controls expose shortcuts: _matched polarity_ (the AUROC inside bins of a drug covariate such as degree or number of training indications) and _within-drug polarity_ (does the same drug rank higher where it helps than where it harms; a score that depends only on the drug gives one half). Disease-blind priors pass through the same code and set the floor a model must beat.
+Short answer: not as well as their scores suggest. The findings at a glance, each in its own section:
++ *Seen drugs: a high score hides a shortcut* (@sec-seen). Models score #numto("warm.models_min", "warm.models_max"), but a rule that never looks at the disease scores #num("prior.warm.ind_count.polarity").
++ *Teaching with known harmful drugs helps one strict check; a fancier loss fails our pre-registered test* (@sec-teach).
++ *New drugs: no better than disease-blind rules, and language models rely on names* (@sec-new).
++ *No model sees future harm coming* (@sec-future).
++ *What to do about it* (@sec-discuss): always report disease-blind baselines and strict checks.
 
-= It looks solved on drugs seen in training <sec-warm>
-#figure(jtable("headline"), kind: table, caption: [Polarity AUROC on the test partition. Warm: drugs seen in training. Cold: unseen drugs (Tanimoto split). Mean ± sd over seeds where there are several; a single value is one seed. The priors never look at the disease.])
-On the warm split every trained model scores between #num("warm.models_min") and #num("warm.models_max"). A prior that counts a drug's training indications scores #num("prior.warm.ind_count.polarity"), above all of them by #num("warm.gap_to_ind_count"), and drops to #num("prior.warm.ind_count.matched_n_ind") when matched on that count. Warm-split polarity therefore measures how many diseases a drug is known to treat, not whether it harms this one.
+#terms[*How to read this paper.* Every section opens with an _In short_ box. Technical details (how the data are split, the model designs, the exact scores, full tables) are in Appendices A to D. Words in _italics_ are defined where they first appear and in the box at the end of @sec-setup.]
 
-= It collapses on unseen drugs <sec-cold>
-On unseen drugs the count shortcut is unavailable and the knowledge-graph embeddings fall to #num("cold.kge_min") to #num("cold.kge_max") (uniform negatives #numsd("kge.cold.uniform_joint.polarity"), contraindication negatives #numsd("kge.cold.contra_a050.polarity")), with matched-pair accuracy #numsd("kge.cold.uniform_joint.pair_acc") and #numsd("kge.cold.contra_a050.pair_acc"). Contraindication negatives change it only by about the seed spread. The matched pairs themselves carry a cue: #num("x11.benefit_no_targets") of the helpful drugs have no known target against #num("x11.harm_no_targets") of the harmful ones, so a rule that ignores the disease and prefers drugs with no targets already reaches #num("prior.cold.no_targets.pair_acc") matched-pair accuracy (#num("prior.cold.few_targets.pair_acc") for "fewer targets"). Any model can use this cue.
+= How we test it <sec-setup>
+#short[We show a model one disease and two drugs, one that helps and one that harms, and ask which it ranks higher. We repeat this for thousands of pairs, with drugs the model has seen in training and with drugs it has not.]
 
-= The fixes we tried <sec-fix>
-We fixed the decision rule for our decoupled curriculum loss before running it. The candidate (#raw(num("gate.candidate"))) is compared with the best contraindication-negative baseline (#raw(num("gate.baseline"))) over three seeds. Mean paired differences: within-drug polarity #num("gate.diff.within_drug") (the rule asks for at least #num("gate.margin")), degree-matched polarity #num("gate.diff.matched_degree"), Hits\@10 #num("gate.diff.hits10") (the rule allows a loss of at most #num("gate.hits_tol")). The polarity-gain check is #num("gate.check.polarity_gain") and the Hits-preserved check is #num("gate.check.hits_preserved"), so the verdict is #raw(num("gate.verdict")). We report it as a negative result.
-_Plain negatives, with seeds._ Uniform negatives with three seeds reach polarity #numsd("kge.cold.uniform_joint.polarity") and Hits\@10 #numsd("kge.cold.uniform_joint.hits10"). Contraindication negatives differ from that by #num("kge.cold.contra_minus_uniform.polarity") in polarity and #num("kge.cold.contra_minus_uniform.hits10") in Hits\@10; our loss differs by #num("kge.cold.proposed_minus_uniform.polarity") and #num("kge.cold.proposed_minus_uniform.hits10"). The polarity differences are about the size of the seed spread above; the Hits\@10 cost of our loss is far larger than it.
+*The data.* We use OptimusKG @optimuskg, a _knowledge graph_ (a network of facts linking drugs, genes and diseases) with #num("bench.n_drugs") drugs and #num("bench.n_disease_nodes") diseases and related conditions. A drug--disease pair is _helpful_ if the drug is approved for the disease (#num("bench.tier.indication") pairs) and _harmful_ if the drug is listed as a contraindication for it (#num("bench.tier.contraindication_abs") absolute and #num("bench.tier.contraindication_rel") relative pairs), was withdrawn from the market (#num("bench.tier.withdrawn") pairs) or carries a boxed warning (#num("bench.tier.warning_boxed") pairs). Withdrawals and boxed warnings belong to a drug, not to one disease; @app-data explains how we attach them to diseases. These labels are imperfect (@sec-discuss).
 
-_Separate heads._ A contraindication head, with a pair scored as the indication score minus the contraindication score, is not consistent (cold drugs, one seed). It raises RotatE's polarity from #num("heads.rotate.cold.ind.polarity") to #num("heads.rotate.cold.diff.polarity") (#num("heads.rotate.cold.diff_gain.polarity")) but cuts Hits\@10 from #num("heads.rotate.cold.ind.hits10") to #num("heads.rotate.cold.diff.hits10") (#num("heads.rotate.cold.diff_gain.hits10")); with ComplEx polarity moves by #num("heads.complex.cold.diff_gain.polarity"). Where polarity rises it is paid for in ranking quality.
-#figure(jtable("heads"), kind: table, caption: [Heads ablation on unseen drugs (Tanimoto split), one seed each.])
+*The test and the scores.* For a disease, we pick a helpful and a harmful drug and check whether the model scores the helpful one higher.
+- The *overall score* is the share of such comparisons the model gets right, averaged over diseases. One half is a coin flip, one is perfect (technically an AUROC).
+- *Pair accuracy* is the same idea on #num("bench.n_matched_pairs") _matched pairs_: a helpful and a harmful drug for the same disease, chosen to be equally well connected in the graph and to have a similar number of known targets, so that popularity alone cannot win.
+- Two strict checks. The *matched score* compares only drugs with a similar number of known uses. The *same-drug score* takes drugs that help one disease and harm another and asks how often the model ranks the drug higher where it helps. A score that depends only on the drug, however popular, gets one half on this check.
 
-_Scale._ The negative-sampling grid has #num("grid.stage1.cells") cells in its first stage (one seed), #num("grid.stage2.cells") promoted cells and #num("grid.proposed.cells") variants of our loss in the second (three seeds each), #num("grid.total_runs") training runs in all, every one a RotatE model of dimension #num("grid.dim") trained for at most #num("grid.epochs") epochs with #num("grid.n_neg") negatives per positive.
+*Seen and new drugs.* A _seen_ drug is one whose other uses the model saw in training. A _new_ drug is held out completely, which is the real repurposing situation. Our main new-drug test holds out groups of chemically similar drugs so that near-copies cannot leak: #num("bench.cold.n_pairs") matched pairs over #num("cmp.test_diseases") diseases. @app-data lists three more variants.
 
-= A two-tower lead that was not a gain <sec-lead>
-A decoupled two-tower model reaches #numsd("tt.cold.decoupled.polarity") on unseen drugs, but its Hits\@10 is only #numsd("tt.cold.decoupled.hits10") and its within-drug polarity is #numsd("tt.cold.decoupled.within_drug"). Replacing each score by the drug's average over all diseases gives #numsd("x11.decoupled.drug_only"), and what is left gives #numsd("x11.decoupled.disease_part"). Part of the drug effect is the no-target cue above; restricted to drugs with a target the model still scores #numsd("x11.decoupled.both_have_targets") against #num("x11.prior_few_targets_both") for the few-targets rule, but that remainder is also drug-level. The indications-only variant has the most disease-dependent signal (#numsd("x11.ind_only.disease_part")) although its headline is lower.
+*The contenders.* Three kinds of model, plus a yardstick.
+- *Embedding models* learn a vector for every drug and disease from the graph (RotatE and ComplEx). They need the drug to be in the graph with some known uses.
+- *Two-tower models* use one small network for a drug's chemical structure and targets and another for a disease's genes, so they can score new drugs.
+- *Language models* are asked in plain English whether a drug treats a disease. We test three.
+- *Rules that ignore the disease* are the yardstick. If a model does not beat a rule that never looks at the disease, it has not learned anything about the disease. Our rules count a drug's known uses, count its known targets, or use how connected it is in the graph.
 
-= No model sees future harm coming <sec-temporal>
-We take the #num("temporal.n_pairs") drug--disease pairs that became harmful only in the newer Open Targets snapshot (#num("temporal.n_flagged_withdrawn") withdrawn and #num("temporal.n_flagged_boxed") boxed-warning drugs flagged, of which #num("temporal.n_drugs_with_pairs") produce pairs) and pair each with five plausibility-matched controls (#num("temporal.n_queries") queries over #num("temporal.n_diseases") diseases). A harm AUROC of one half means the model cannot tell them apart; below one half means it ranks the soon-to-be-harmful pair as _more_ plausible.
-#figure(jtable("temporal"), kind: table, caption: [Harm AUROC on the temporal test, cold-drug split, mean of the seeds. Intervals resample the flagged drugs and are wide because so few drugs carry the pairs.])
-The embeddings sit at #num("temporal.cold.kge_min") to #num("temporal.cold.kge_max"), below one half, which we attribute to the delta pairs sharing targets with indicated drugs by construction; the two-tower models and the priors are near one half. Contraindication negatives are no better than plain ones.
+@app-models describes the models in detail. We also trained a negative-sampling grid of #num("grid.total_runs") embedding runs; the training choices are summarised in @sec-teach.
 
-= Mechanism checks and language models <sec-mech>
-_Network proximity._ A training-free score (closest distance from a drug's targets to the disease's genes in the interaction network) reaches #numci("prox.cold.closest.polarity") on #num("prox.cold.scorable") of the #num("prox.cold.total") cold-drug test pairs (those whose drugs have targets), but a disease-blind rule that prefers fewer targets reaches #num("prox.cold.few_targets.polarity") on the same pairs, and the signal sits in direct overlap with the disease's genes (a target of the helpful drug is a disease gene in #num("prox.cold.benefit_touches") of pairs, of the harmful drug in #num("prox.cold.harm_touches")). We do not present it as mechanism evidence.
+#terms[*Key terms.* _Indication_: an approved use of a drug. _Contraindication_: a condition in which a drug should not be used. _Target_: the protein a drug acts on. _Embedding_: a list of numbers that represents a drug or disease. _Negative example_: a pair the model is taught to score low. _Seed_: one random start of training; "±" is the spread over seeds. _Hits\@10_: how often a disease's known treatments appear in the model's top ten suggestions (the usual repurposing score).]
 
-_Language models._ Each model is asked whether the drug treats the disease and the score is the log-odds of yes against no. With drug names visible, zero-shot matched-pair accuracy is #numto("llm.zeroshot_min", "llm.zeroshot_max"); with names masked it drops to #numto("llm.masked_min", "llm.masked_max"). Signed graph facts in the prompt do not help.
-#figure(jtable("llm"), kind: table, caption: [Matched-pair accuracy of three language models on the probe slice, with confidence intervals over diseases.])
-_Language models against trained models, on the same pairs._ The probe scores a slice of #num("cmp.slice_pairs") matched pairs (#num("cmp.slice_diseases") diseases), all from the cold-drug test partition, balanced across four strata, so it holds more rare-disease pairs (#num("cmp.slice_share.rare_disease") against #num("cmp.test_share.rare_disease")) than the whole partition. The accuracy is the same quantity as the matched-pair accuracy of the other models (per disease, the share of pairs where the helpful drug scores higher, ties counting half, averaged over diseases), and we scored every other model on exactly this slice. The trained models and the disease-blind rules score within a few hundredths of their accuracy on all test pairs, so the slice is a fair place to compare. There, the best language model with names (#numci("llm.qwen3_8b.zeroshot")) scores higher than every trained model and every disease-blind rule (the closest is the decoupled two-tower, whose score is a per-drug effect); with names masked all three score lower than the fewer-targets rule (#numci("cmp.prior.few_targets.slice"); the intervals overlap for the best of them) and than the plain embeddings (#numci("cmp.model.uniform_joint.slice")). The language models' signal is therefore knowledge of the named drug, not of the graph. Part of the labels come from public drug databases a language model may have seen in training; we did not test for that.
-#figure(jtable("llm_vs_models"), kind: table, caption: [Matched-pair accuracy on the language-model pairs and on all cold test pairs. The decoupled two-tower's score is a per-drug effect (previous section).])
+= Seen drugs: a high score hides a shortcut <sec-seen>
+#short[On seen drugs every model scores above #num("warm.models_min"), which looks solved. But a rule that never looks at the disease scores higher. When we compare only drugs with a similar number of known uses, the embedding models fall to chance, and the two-tower models keep some signal.]
 
-= Limitations <sec-limits>
-The labels are database-derived and imperfect. In a check of #num("labels.fda.pairs") sampled harm pairs against current US drug labels, #numci("labels.fda.harm.strict") of those whose drug has a label state the disease as a contraindication under the strict rule, against #numci("labels.fda.control.strict") of random control pairs; the rule is blunt, so these are lower bounds and a miss proves nothing. The temporal test rests on #num("temporal.n_drugs_with_pairs") flagged drugs. The drug-level check covers the Tanimoto cold split only. Harm tiers are heterogeneous, and per-tier results are needed.
-#todo[Per-tier results; the other cold splits for the drug-level check; the phase-1 results are not cited (anonymity).]
+@fig-seen shows the overall score on seen drugs. Every trained model scores between #num("warm.models_min") and #num("warm.models_max"). A rule that counts how many diseases a drug is already approved for, and never looks at the disease, scores #num("prior.warm.ind_count.polarity"), higher than every model. In our data a helpful drug usually has many known uses and a harmful one few, so counting is enough.
 
-= Reproducibility
-Every number in this paper is read from `results/` by `polarity.paper_numbers`, which records the file and path of each, and `make paper-lint` fails on a stale numbers file or a typed number. Data sources and licences are listed in the datasheet.
+#figure(jchart("seen"), caption: [Overall score on seen drugs. Embedding models are one training run each, two-tower models the mean of three. The dashed line is a coin flip.]) <fig-seen>
 
-#bibliography("refs.bib", style: "ieee")
+To see what the models learned beyond counting, we compare only drugs with a similar number of known uses (@fig-seen-fair). The rule falls to #num("prior.warm.ind_count.matched_n_ind"), as it must. The embedding models fall with it, to #numto("warm.kge_matched_min", "warm.kge_matched_max"): their high overall score was largely the same shortcut. The two-tower models keep #numto("warm.tt_matched_min", "warm.tt_matched_max"). They see a drug's targets and structure and the disease's genes, which may let them use more than popularity (we did not test this).
+
+#figure(jchart("seen_fair"), caption: [The same models after matching on the number of known uses.]) <fig-seen-fair>
+
+*Take-away.* On seen drugs a high overall score says little. The matched score is the one to trust.
+
+= Teaching with known harmful drugs <sec-teach>
+#short[The obvious fix is to show the model known harmful pairs as examples of wrong answers. This clearly raises the same-drug score (seen drugs #num("kge.warm.uniform_joint.within_drug") to #num("kge.warm.contra_a050.within_drug"), new drugs #num("kge.cold.uniform_joint.within_drug") to #num("kge.cold.contra_a050.within_drug")) at little or no cost to ranking. A more elaborate loss that we designed fails a rule written in advance: it moves some harmful drugs out of the top ten but loses too much ranking quality.]
+
+A model learns by comparing true facts with made-up _negative examples_, and the choice of negatives matters. Usually every pair that is not a known helpful pair counts as a negative. We tried *harmful-drug negatives*: half of the negative examples are known harmful pairs, so the model is told directly that these are wrong. @fig-within shows the same-drug score for the embedding models. It rises from #num("kge.warm.uniform_joint.within_drug") to #num("kge.warm.contra_a050.within_drug") on seen drugs and from #numsd("kge.cold.uniform_joint.within_drug") to #numsd("kge.cold.contra_a050.within_drug") on new drugs. The ranking score does not change on new drugs (Hits\@10 #numsd("kge.cold.uniform_joint.hits10") against #numsd("kge.cold.contra_a050.hits10")) and drops a little on seen drugs (#num("kge.warm.contra_minus_uniform.hits10")). The check covers only the #num("within.n_drugs_cold") new drugs that help one disease and harm another.
+
+#figure(jchart("within"), caption: [Same-drug score of the embedding models. Seen drugs are one run each, new drugs the mean of three.]) <fig-within>
+
+This is a real but partial gain. On new drugs the overall score hardly moves (#numsd("kge.cold.uniform_joint.polarity") to #numsd("kge.cold.contra_a050.polarity")) and neither does the score matched on how connected the drugs are (#numsd("kge.cold.uniform_joint.matched_degree") to #numsd("kge.cold.contra_a050.matched_degree")). Harmful-drug negatives teach the model something disease-specific, but not enough to make its suggestions safe (@sec-new).
+
+*Our new loss.* We then designed a more elaborate loss that scores helpful and harmful pairs separately and brings the harmful examples in gradually. _Before_ running it we wrote down a pass/fail rule, compared with the best simple harmful-drug baseline. The loss had to either raise the same-drug score by at least #num("gate.margin") without lowering the degree-matched score, or cut the share of harmful drugs in the top ten by at least that much; keep Hits\@10 within #num("gate.hits_tol"); and show its gain in at least two of three seeds. Over three seeds the same-drug score moved by #num("gate.diff.within_drug") (not enough) and the degree-matched score by #num("gate.diff.matched_degree"). The share of harmful drugs in the top ten fell by #num("gate.diff.harm10") (enough, and consistent across seeds), but Hits\@10 fell by #num("gate.diff.hits10"), far beyond what the rule allowed. The verdict is #raw(num("gate.verdict")): we report a negative result. The loss pushes some harmful drugs out of the top ten but wrecks ranking, while simple harmful-drug negatives give the same-drug gain without that cost.
+
+*Two other ideas.* Plain negatives, with three seeds, reach an overall score of #numsd("kge.cold.uniform_joint.polarity") on new drugs; harmful-drug negatives and our loss differ from that by #num("kge.cold.contra_minus_uniform.polarity") and #num("kge.cold.proposed_minus_uniform.polarity"), about the size of the seed spread. Giving the model a separate scoring head for harm raised RotatE's overall score on new drugs from #num("heads.rotate.cold.ind.polarity") to #num("heads.rotate.cold.diff.polarity") but cut Hits\@10 from #num("heads.rotate.cold.ind.hits10") to #num("heads.rotate.cold.diff.hits10"), and lowered it for ComplEx (@app-results).
+
+= New drugs <sec-new>
+#short[On new drugs, trained models are no better than rules that ignore the disease. Language models do best, but only when they can see the drug name, so they recall facts about named drugs rather than reason from biology. The one trained model that looked good was recognising certain drugs.]
+
+@fig-new compares everything on the same #num("cmp.slice_pairs") matched pairs from the new-drug test, the set the language models were scored on (@app-metrics explains why this needs care; @app-results has all #num("bench.cold.n_pairs") pairs). The score is pair accuracy.
+
+#figure(jchart("new_pairs"), caption: [Pair accuracy on new drugs, on the #num("cmp.slice_pairs") pairs the language models were scored on. Trained models are the mean of three seeds; the dashed line is a coin flip.]) <fig-new>
+
+*Trained models and rules.* The plain embedding model scores #numci("cmp.model.uniform_joint.slice"), and a rule that just prefers drugs with fewer known targets scores #numci("cmp.prior.few_targets.slice"). The models do not clearly beat the rule. The rule works because of a quirk in the data: #num("x11.harm_no_targets") of the harmful drugs in the matched pairs have no known target, against #num("x11.benefit_no_targets") of the helpful ones. We attached withdrawal and boxed-warning flags to diseases through shared targets, so harmful drugs nearly always have a target. Any benchmark built this way has the same quirk.
+
+*Language models.* With drug names visible the language models reach #numto("llm.zeroshot_min", "llm.zeroshot_max"), the best result in the figure, though the intervals of the top rows overlap. With names hidden they fall to #numto("llm.masked_min", "llm.masked_max"), below the plain embedding model and the fewer-targets rule. Adding graph facts to the prompt does not help (@app-results). So their signal is knowledge about named drugs, not the graph. Part of our labels come from public drug databases that a language model may have seen in training; we did not test for that.
+
+*The lead that vanished.* One trained model stands out in @fig-new: the two-tower model with separate heads, at #numci("cmp.model.tt_decoupled.slice"). Its overall score on new drugs is #numsd("tt.cold.decoupled.polarity"). Three checks show this is about the drug, not the disease (@fig-lead). Its Hits\@10 is only #numsd("tt.cold.decoupled.hits10"), so it can barely find a disease's real treatments. Its same-drug score is #numsd("tt.cold.decoupled.within_drug"), close to a coin flip. And if we replace each score by the drug's average score over all diseases, we keep #numsd("x11.decoupled.drug_only"), while what is left after removing that average gives #numsd("x11.decoupled.disease_part"). Part of the drug effect is the no-target quirk above. The rest is a per-drug effect that we also see after keeping only drugs with targets (#numsd("x11.decoupled.both_have_targets")), against #num("x11.prior_few_targets_both") for the fewer-targets rule.
+
+#figure(jchart("lead"), caption: [Where the decoupled two-tower model's score comes from (new drugs, mean of three seeds).]) <fig-lead>
+
+*A mechanism-based score.* As a last check we used no training at all: how close a drug's targets are to the disease's genes in the gene-interaction network. It scores #numci("prox.cold.closest.polarity") overall on the #num("prox.cold.scorable") of #num("prox.cold.total") new-drug test pairs whose drugs have targets, but the fewer-targets rule scores #num("prox.cold.few_targets.polarity") on the same pairs, and the signal sits in direct overlap with the disease's genes. We do not present it as mechanism evidence.
+
+= Future harm <sec-future>
+#short[We asked whether models trained on older data can flag drugs that regulators flagged later. None can: the embedding models rank the soon-to-be-flagged pairs as _more_ plausible than similar unflagged pairs, and the others are at chance.]
+
+We compare an older and a newer release of the Open Targets drug-warning data. #num("temporal.n_pairs") drug--disease pairs became harmful only in the newer release (#num("temporal.n_flagged_withdrawn") drugs withdrawn and #num("temporal.n_flagged_boxed") given a boxed warning were newly flagged, of which #num("temporal.n_drugs_with_pairs") produce pairs). For each pair we pick five controls: same disease, a drug that is as well connected and shares targets with the disease's drugs (so is equally plausible) and was never flagged. This gives #num("temporal.n_queries") queries over #num("temporal.n_diseases") diseases. The _harm score_ is the chance that a model ranks a control above the soon-to-be-harmful pair. One half means the model is blind; below one half means it finds the soon-to-be-harmful pair _more_ plausible.
+
+#figure(jchart("temporal"), caption: [Harm score on the temporal test (new-drug models, mean of three seeds). The dashed line means the model is blind.]) <fig-temporal>
+
+The embedding models sit at #numto("temporal.cold.kge_min", "temporal.cold.kge_max"), below one half, which we attribute to the pairs sharing targets with indicated drugs by construction. The two-tower models and the rules are close to one half. Training with harmful-drug negatives does not help. The intervals are wide, because only #num("temporal.n_drugs_with_pairs") flagged drugs carry the pairs: for example #numci("temporal.cold.degree_prior.ci") for the graph-degree rule.
+
+= What to take away <sec-discuss>
+*For anyone evaluating drug-repurposing models.*
++ Report a rule that ignores the disease, such as the count of a drug's known uses. On seen drugs it beat every model we trained.
++ Do not trust the overall score. Report the matched score and the same-drug score, and say how many drugs the latter covers.
++ Test on new drugs, and on harms flagged after the training data were frozen.
+
+*What we did and did not show.* We did not show that models can _never_ learn polarity: the two-tower models keep real signal on seen drugs, and harmful-drug negatives raise the same-drug score even on new drugs. We showed that the usual overall score cannot reveal this, that on new drugs the pair-level scores are no better than disease-blind rules, and that our attempt at a better loss failed.
+
+*Limitations.*
+- The labels are imperfect. In a check of #num("labels.fda.pairs") sampled harm pairs against current US drug labels, #numci("labels.fda.harm.strict") of those whose drug has a label state the disease as a contraindication under a strict rule, against #numci("labels.fda.control.strict") of random control pairs. The rule is blunt, so these are lower bounds, and a miss proves nothing.
+- Withdrawals and boxed warnings are flags on drugs, attached to diseases by shared targets, so they mark plausible-but-unsafe candidates, not documented contraindications.
+- The temporal test rests on #num("temporal.n_drugs_with_pairs") drugs; embedding results on seen drugs are single runs; the extra checks on new drugs cover one of four new-drug splits; the same-drug score covers only #num("within.n_drugs_cold") new drugs.
+#todo[Per-tier results; the other three new-drug splits for the drug-level check; check whether the disease-gene edges used by the mechanism score contain known-drug evidence.]
+
+*Where next.* Models need evidence that is specific to a disease, for example how a drug changes gene activity in cells compared with how the disease changes it. Our tests, in the form of matched pairs, a same-drug check and a disease-blind baseline, are cheap to add to any such work.
+
+*Related work.* Graph foundation models such as TxGNN @txgnn score both indications and contraindications. Contraindications and clinical failures have been used as negatives in knowledge-graph models @kalogianni @pharmacologykg, and negative-sampling choices have been compared for biomedical graphs @oa_kge. Degree and similar shortcuts are known to inflate link-prediction scores @leakage @bernett. Language models have been combined with graph paths for repurposing @kpaths @drugreason, and sign-aware graph models exist @rgcntd @signaware. Our work asks the narrower polarity question and adds the strict checks and the temporal test.
+#todo[Verify every citation (P4); some entries in refs.bib still lack authors.]
+
+*Reproducibility.* Every number is read from the result files by `polarity.paper_numbers`, which records the file and path of each, and `make paper-lint` fails on a stale numbers file or a typed number. The data are OptimusKG and Open Targets; licences are in the datasheet. Code is released through an anonymised archive.
+
+#bibliography("refs.bib", style: "ieee", title: [References])
+
+// ------------------------------------------------------------------------------------------------ appendices
+#counter(heading).update(0)
+#set heading(numbering: "A.", supplement: [Appendix])
+
+= Data and splits <app-data>
+*Labels.* Helpful pairs are the indications in OptimusKG. Harmful pairs come from four sources: absolute and relative contraindications, withdrawals and boxed warnings (counts in @sec-setup). Withdrawals and boxed warnings are drug-level flags from Open Targets; a flagged drug is attached to a disease only when drugs approved for that disease share a pharmacological target with it. Pairs that carry both a helpful and a harmful label are left out of training and testing; an unknown pair is never treated as safe.
+
+*Matched pairs.* For each disease we pair a helpful drug with a harmful drug of similar graph degree (within a set caliper) and similar number of known targets. There are #num("bench.n_matched_pairs") pairs over all splits. The automated leakage checks all pass (flag in the release manifest: #num("bench.leakage_all_pass")).
+
+*Splits.* A split decides which pairs the model may see in training. Each row of the table is one test setting; "what the model has never seen" is held out of training and validation entirely.
+#figure(jtable("splits"), kind: table, caption: [The five test settings. The two rightmost columns are overall scores of rules that never look at the disease; "counts known uses" has no information on unseen drugs, so it scores a coin flip there. Test pairs are matched pairs.])
+All trained models were run on seen drugs and on the Tanimoto new-drug setting. The embedding models were also run once on each of the other three new-drug settings (not shown in the main text), and the rules and the mechanism score cover all five.
+
+= Models <app-models>
+*Embedding models.* RotatE and ComplEx, written in plain PyTorch, with vectors of dimension #num("grid.dim"), trained for at most #num("grid.epochs") epochs with #num("grid.n_neg") negative examples per true fact and early stopping on a validation split. The negative-sampling grid varies where negatives come from (uniform, or part known harmful pairs), how many (the fraction of harmful negatives), whether the fraction is fixed or phased in, and whether they enter every batch or only the helpful-pair stream. #num("grid.stage1.cells") cells were run once, then #num("grid.stage2.cells") promoted cells and #num("grid.proposed.cells") variants of our loss with three seeds each.
+
+*Our loss.* A decoupled curriculum loss: separate terms for the background graph, the helpful pairs and the harmful pairs, with the share of harmful negatives inside the helpful-pair term raised gradually. The pass/fail rule was fixed in code before any run.
+
+*Two-tower models.* One tower maps a drug's fingerprint and signed target actions to a vector, the other maps a disease's genes to a vector; hidden size #num("tt.cfg.hidden"), output size #num("tt.cfg.out_dim"), up to #num("tt.cfg.epochs") epochs, learning rate #num("tt.cfg.lr"), #num("tt.cfg.neg_per_pos") negatives per positive. Three variants: indications only; harmful pairs also as negatives (joint); and separate indication and harm heads (decoupled), scoring a pair as the indication score minus the harm score.
+
+*Language models.* Qwen3 8B, MedGemma 2 (4B) and Gemma 4 (E4B), asked whether a drug treats a disease; the score is the log-odds of "yes" against "no", with no text generated. Regimes: names visible, graph facts added, and names hidden.
+
+*Rules.* Each ranks drugs by one number and never looks at the disease: number of known uses, number of known harmful uses, graph degree, number of known targets.
+
+= Scores in detail <app-metrics>
+*Overall score.* For each disease, the AUROC of "helpful drug scores above harmful drug", averaged over diseases. Intervals are percentile bootstrap over diseases; "±" is the standard deviation over seeds.
+
+*Pair accuracy.* On the matched pairs, per disease the share of pairs where the helpful drug scores higher (a tie counts half), averaged over diseases. The language-model code and the evaluation code use this same formula. The language models were scored on a slice of #num("cmp.slice_pairs") of the matched pairs (#num("cmp.slice_diseases") diseases), balanced across four groups, so it holds more rare-disease pairs (#num("cmp.slice_share.rare_disease") against #num("cmp.test_share.rare_disease")). We scored every other model on exactly the slice; they score within a few hundredths of their accuracy on all pairs, so the slice is a fair place to compare.
+
+*Matched score.* The overall score computed inside bins of one drug property (degree, or number of known uses), so a score that depends only on that property is at one half. It is undefined where the property is constant, for example known uses of unseen drugs.
+
+*Same-drug score.* For each drug that helps one disease and harms another, the share of such disease pairs in which the drug's percentile rank is higher where it helps, averaged over drugs. A drug-level score gets one half only if every disease ranks the same candidate drugs.
+
+*Harm score (temporal test).* The chance that a control pair is scored above a soon-to-be-harmful pair, with intervals that resample the flagged drugs.
+
+= Full results <app-results>
+#figure(jtable("full_warm"), kind: table, caption: [Seen drugs. Embedding models: one run (no spread); two-tower: mean ± sd over three seeds.])
+#figure(jtable("full_cold"), kind: table, caption: [New drugs (chemically similar groups held out), mean ± sd over three seeds.])
+#figure(jtable("heads"), kind: table, caption: [Separate scoring heads, new drugs, one seed each.])
+#figure(jtable("llm"), kind: table, caption: [Language models: pair accuracy on the probe slice with intervals over diseases.])
+#figure(jtable("llm_vs_models"), kind: table, caption: [Pair accuracy on the language-model pairs and on all new-drug test pairs.])

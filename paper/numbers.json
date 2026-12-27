@@ -90,6 +90,56 @@
    "s": "45,073",
    "src": "data/releases/1.0/manifest.json :: files/matched_pairs.parquet/rows"
   },
+  "bench.split.cold_drug_tanimoto.diseases": {
+   "v": 1118,
+   "s": "1,118",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_tanimoto/_n/diseases"
+  },
+  "bench.split.cold_drug_tanimoto.pairs": {
+   "v": 5258,
+   "s": "5,258",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_tanimoto/_n/matched_pairs"
+  },
+  "bench.split.cold_drug_target_atc.diseases": {
+   "v": 1185,
+   "s": "1,185",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_target_atc/_n/diseases"
+  },
+  "bench.split.cold_drug_target_atc.pairs": {
+   "v": 5252,
+   "s": "5,252",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_target_atc/_n/matched_pairs"
+  },
+  "bench.split.cold_drug_umap.diseases": {
+   "v": 1054,
+   "s": "1,054",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_umap/_n/diseases"
+  },
+  "bench.split.cold_drug_umap.pairs": {
+   "v": 5151,
+   "s": "5,151",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_umap/_n/matched_pairs"
+  },
+  "bench.split.double_cold.diseases": {
+   "v": 261,
+   "s": "261",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/double_cold/_n/diseases"
+  },
+  "bench.split.double_cold.pairs": {
+   "v": 1332,
+   "s": "1,332",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/double_cold/_n/matched_pairs"
+  },
+  "bench.split.warm.diseases": {
+   "v": 1245,
+   "s": "1,245",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/warm/_n/diseases"
+  },
+  "bench.split.warm.pairs": {
+   "v": 1993,
+   "s": "1,993",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/warm/_n/matched_pairs"
+  },
   "bench.tier.contraindication_abs": {
    "v": 11379,
    "s": "11,379",
@@ -621,6 +671,11 @@
    "s": "+0.001",
    "src": "computed from other keys"
   },
+  "kge.cold.contra_minus_uniform.matched_degree": {
+   "v": 0.004258843619510344,
+   "s": "+0.004",
+   "src": "computed from other keys"
+  },
   "kge.cold.contra_minus_uniform.pair_acc": {
    "v": 0.0036086078006500877,
    "s": "+0.004",
@@ -629,6 +684,11 @@
   "kge.cold.contra_minus_uniform.polarity": {
    "v": 0.01115649505397276,
    "s": "+0.011",
+   "src": "computed from other keys"
+  },
+  "kge.cold.contra_minus_uniform.within_drug": {
+   "v": 0.13760947472727014,
+   "s": "+0.138",
    "src": "computed from other keys"
   },
   "kge.cold.proposed.harm10": {
@@ -702,6 +762,11 @@
    "s": "−0.053",
    "src": "computed from other keys"
   },
+  "kge.cold.proposed_minus_uniform.matched_degree": {
+   "v": -0.031451664352632136,
+   "s": "−0.031",
+   "src": "computed from other keys"
+  },
   "kge.cold.proposed_minus_uniform.pair_acc": {
    "v": -0.04083192832038618,
    "s": "−0.041",
@@ -710,6 +775,11 @@
   "kge.cold.proposed_minus_uniform.polarity": {
    "v": -0.0032231757992117194,
    "s": "−0.003",
+   "src": "computed from other keys"
+  },
+  "kge.cold.proposed_minus_uniform.within_drug": {
+   "v": 0.14533482011104548,
+   "s": "+0.145",
    "src": "computed from other keys"
   },
   "kge.cold.uniform_decoupled.harm10": {
@@ -877,6 +947,17 @@
    "s_sd": "0.973",
    "s_range": "0.973"
   },
+  "kge.warm.contra_a050.matched_n_ind": {
+   "v": 0.5453865286933209,
+   "s": "0.545",
+   "src": "results/1.0/neg_sampling_grid/stage2_warm/grid_results.csv :: {'cell': 'contra_global_static_a0.50', 'partition': 'test'} :: sc_matched_n_ind",
+   "sd": null,
+   "min": 0.5453865286933209,
+   "max": 0.5453865286933209,
+   "n": 1,
+   "s_sd": "0.545",
+   "s_range": "0.545"
+  },
   "kge.warm.contra_a050.pair_acc": {
    "v": 0.9886526616138267,
    "s": "0.989",
@@ -909,6 +990,21 @@
    "n": 1,
    "s_sd": "0.903",
    "s_range": "0.903"
+  },
+  "kge.warm.contra_minus_uniform.hits10": {
+   "v": -0.016184969640370472,
+   "s": "−0.016",
+   "src": "computed from other keys"
+  },
+  "kge.warm.contra_minus_uniform.polarity": {
+   "v": 0.023383857504084338,
+   "s": "+0.023",
+   "src": "computed from other keys"
+  },
+  "kge.warm.contra_minus_uniform.within_drug": {
+   "v": 0.16611056652562417,
+   "s": "+0.166",
+   "src": "computed from other keys"
   },
   "kge.warm.proposed.harm10": {
    "v": 0.00024390243902439027,
@@ -943,6 +1039,17 @@
    "s_sd": "0.977",
    "s_range": "0.977"
   },
+  "kge.warm.proposed.matched_n_ind": {
+   "v": 0.540243910176095,
+   "s": "0.540",
+   "src": "results/1.0/neg_sampling_grid/proposed_warm/grid_results.csv :: {'cell': 'proposed_a0.25_lc0.5', 'partition': 'test'} :: sc_matched_n_ind",
+   "sd": null,
+   "min": 0.540243910176095,
+   "max": 0.540243910176095,
+   "n": 1,
+   "s_sd": "0.540",
+   "s_range": "0.540"
+  },
   "kge.warm.proposed.pair_acc": {
    "v": 0.9889940076105125,
    "s": "0.989",
@@ -976,6 +1083,21 @@
    "s_sd": "0.885",
    "s_range": "0.885"
   },
+  "kge.warm.proposed_minus_uniform.hits10": {
+   "v": -0.045475305763524015,
+   "s": "−0.045",
+   "src": "computed from other keys"
+  },
+  "kge.warm.proposed_minus_uniform.polarity": {
+   "v": 0.030867887416284545,
+   "s": "+0.031",
+   "src": "computed from other keys"
+  },
+  "kge.warm.proposed_minus_uniform.within_drug": {
+   "v": 0.14804749425226016,
+   "s": "+0.148",
+   "src": "computed from other keys"
+  },
   "kge.warm.uniform_decoupled.harm10": {
    "v": 0.0004065040650406504,
    "s": "0.000",
@@ -1008,6 +1130,17 @@
    "n": 1,
    "s_sd": "0.969",
    "s_range": "0.969"
+  },
+  "kge.warm.uniform_decoupled.matched_n_ind": {
+   "v": 0.4561333451932517,
+   "s": "0.456",
+   "src": "results/1.0/neg_sampling_grid_baselines/stage2_warm/grid_results.csv :: {'cell': 'uniform_decoupled', 'partition': 'test'} :: sc_matched_n_ind",
+   "sd": null,
+   "min": 0.4561333451932517,
+   "max": 0.4561333451932517,
+   "n": 1,
+   "s_sd": "0.456",
+   "s_range": "0.456"
   },
   "kge.warm.uniform_decoupled.pair_acc": {
    "v": 0.9738600975615538,
@@ -1074,6 +1207,17 @@
    "n": 1,
    "s_sd": "0.964",
    "s_range": "0.964"
+  },
+  "kge.warm.uniform_joint.matched_n_ind": {
+   "v": 0.4659263551074916,
+   "s": "0.466",
+   "src": "results/1.0/neg_sampling_grid_baselines/stage2_warm/grid_results.csv :: {'cell': 'uniform_joint', 'partition': 'test'} :: sc_matched_n_ind",
+   "sd": null,
+   "min": 0.4659263551074916,
+   "max": 0.4659263551074916,
+   "n": 1,
+   "s_sd": "0.466",
+   "s_range": "0.466"
   },
   "kge.warm.uniform_joint.pair_acc": {
    "v": 0.9772311534204738,
@@ -1303,6 +1447,56 @@
    "v": 0.6590656965469439,
    "s": "0.659",
    "src": "results/1.0/drug_level/summary.json :: priors/no_targets_prior/polarity_auroc"
+  },
+  "prior.split.cold_drug_tanimoto.degree": {
+   "v": 0.36156788458049827,
+   "s": "0.362",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_tanimoto/degree_prior/polarity_auroc"
+  },
+  "prior.split.cold_drug_tanimoto.ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_tanimoto/ind_count_prior/polarity_auroc"
+  },
+  "prior.split.cold_drug_target_atc.degree": {
+   "v": 0.2957880194419809,
+   "s": "0.296",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_target_atc/degree_prior/polarity_auroc"
+  },
+  "prior.split.cold_drug_target_atc.ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_target_atc/ind_count_prior/polarity_auroc"
+  },
+  "prior.split.cold_drug_umap.degree": {
+   "v": 0.3374549378883226,
+   "s": "0.337",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_umap/degree_prior/polarity_auroc"
+  },
+  "prior.split.cold_drug_umap.ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/cold_drug_umap/ind_count_prior/polarity_auroc"
+  },
+  "prior.split.double_cold.degree": {
+   "v": 0.3043667083956492,
+   "s": "0.304",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/double_cold/degree_prior/polarity_auroc"
+  },
+  "prior.split.double_cold.ind_count": {
+   "v": 0.5,
+   "s": "0.500",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/double_cold/ind_count_prior/polarity_auroc"
+  },
+  "prior.split.warm.degree": {
+   "v": 0.3326372254999777,
+   "s": "0.333",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/warm/degree_prior/polarity_auroc"
+  },
+  "prior.split.warm.ind_count": {
+   "v": 0.9405663135494315,
+   "s": "0.941",
+   "src": "results/1.0/cpu_baselines/summary.json :: priors/warm/ind_count_prior/polarity_auroc"
   },
   "prior.warm.contra_count.matched_degree": {
    "v": 0.49913680697173696,
@@ -1644,6 +1838,31 @@
    "s_sd": "0.509 ± 0.016",
    "s_range": "0.480–0.536"
   },
+  "tt.cfg.epochs": {
+   "v": 40,
+   "s": "40",
+   "src": "results/1.0/twotower/ind_only_warm_s42/result.json :: config/epochs"
+  },
+  "tt.cfg.hidden": {
+   "v": 256,
+   "s": "256",
+   "src": "results/1.0/twotower/ind_only_warm_s42/result.json :: config/hidden"
+  },
+  "tt.cfg.lr": {
+   "v": 0.001,
+   "s": "0.001",
+   "src": "results/1.0/twotower/ind_only_warm_s42/result.json :: config/lr"
+  },
+  "tt.cfg.neg_per_pos": {
+   "v": 4,
+   "s": "4",
+   "src": "results/1.0/twotower/ind_only_warm_s42/result.json :: config/neg_per_pos"
+  },
+  "tt.cfg.out_dim": {
+   "v": 128,
+   "s": "128",
+   "src": "results/1.0/twotower/ind_only_warm_s42/result.json :: config/out_dim"
+  },
   "tt.cold.decoupled.harm10": {
    "v": 0.011210494931425166,
    "s": "0.011",
@@ -1875,6 +2094,17 @@
    "s_sd": "0.928 ± 0.008",
    "s_range": "0.919–0.935"
   },
+  "tt.warm.decoupled.matched_n_ind": {
+   "v": 0.8384904477713263,
+   "s": "0.838",
+   "src": "results/1.0/twotower/decoupled_warm_s*/result.json :: metrics/test/sc_matched_n_ind (3 runs)",
+   "sd": 0.007846055115226867,
+   "min": 0.8335065278224786,
+   "max": 0.8475345819901354,
+   "n": 3,
+   "s_sd": "0.838 ± 0.008",
+   "s_range": "0.834–0.848"
+  },
   "tt.warm.decoupled.pair_acc": {
    "v": 0.873456940608046,
    "s": "0.873",
@@ -1940,6 +2170,17 @@
    "n": 3,
    "s_sd": "0.939 ± 0.003",
    "s_range": "0.937–0.942"
+  },
+  "tt.warm.ind_only.matched_n_ind": {
+   "v": 0.7430060586036636,
+   "s": "0.743",
+   "src": "results/1.0/twotower/ind_only_warm_s*/result.json :: metrics/test/sc_matched_n_ind (3 runs)",
+   "sd": 0.005559042358852219,
+   "min": 0.7374246752898989,
+   "max": 0.7485424873521362,
+   "n": 3,
+   "s_sd": "0.743 ± 0.006",
+   "s_range": "0.737–0.749"
   },
   "tt.warm.ind_only.pair_acc": {
    "v": 0.9399479862266085,
@@ -2007,6 +2248,17 @@
    "s_sd": "0.945 ± 0.003",
    "s_range": "0.942–0.948"
   },
+  "tt.warm.joint_contra.matched_n_ind": {
+   "v": 0.7779739756428059,
+   "s": "0.778",
+   "src": "results/1.0/twotower/joint_contra_warm_s*/result.json :: metrics/test/sc_matched_n_ind (3 runs)",
+   "sd": 0.009620707135695978,
+   "min": 0.7688200230714735,
+   "max": 0.7880018114966667,
+   "n": 3,
+   "s_sd": "0.778 ± 0.010",
+   "s_range": "0.769–0.788"
+  },
   "tt.warm.joint_contra.pair_acc": {
    "v": 0.9419996631926656,
    "s": "0.942",
@@ -2045,6 +2297,16 @@
    "s": "0.015",
    "src": "computed from other keys"
   },
+  "warm.kge_matched_max": {
+   "v": 0.5453865286933209,
+   "s": "0.545",
+   "src": "computed from other keys"
+  },
+  "warm.kge_matched_min": {
+   "v": 0.4659263551074916,
+   "s": "0.466",
+   "src": "computed from other keys"
+  },
   "warm.models_max": {
    "v": 0.9259959179386538,
    "s": "0.926",
@@ -2054,6 +2316,26 @@
    "v": 0.8951280305223692,
    "s": "0.895",
    "src": "computed from other keys"
+  },
+  "warm.tt_matched_max": {
+   "v": 0.8384904477713263,
+   "s": "0.838",
+   "src": "computed from other keys"
+  },
+  "warm.tt_matched_min": {
+   "v": 0.7430060586036636,
+   "s": "0.743",
+   "src": "computed from other keys"
+  },
+  "within.n_drugs_cold": {
+   "v": 183,
+   "s": "183",
+   "src": "results/1.0/twotower/decoupled_cold_drug_tanimoto_s42/result.json :: metrics/test/sc_n_within_drug"
+  },
+  "within.n_drugs_warm": {
+   "v": 353,
+   "s": "353",
+   "src": "results/1.0/twotower/decoupled_warm_s42/result.json :: metrics/test/sc_n_within_drug"
   },
   "x11.benefit_no_targets": {
    "v": 0.20197793837961203,
@@ -2214,77 +2496,140 @@
   }
  },
  "tables": {
-  "headline": {
+  "splits": {
    "header": [
-    "model",
-    "warm polarity",
-    "cold polarity",
-    "cold Hits@10",
-    "cold pair acc."
+    "test setting",
+    "what the model has never seen",
+    "test pairs",
+    "rule: counts known uses",
+    "rule: graph degree"
    ],
    "rows": [
     [
-     "KGE, uniform negatives",
-     "0.895",
+     "warm",
+     "nothing (the drug's other uses were seen in training)",
+     "1,993",
+     "0.941",
+     "0.333"
+    ],
+    [
+     "cold drug (Tanimoto)",
+     "groups of chemically similar drugs",
+     "5,258",
+     "0.500",
+     "0.362"
+    ],
+    [
+     "cold drug (UMAP)",
+     "clusters of drugs on a 2-D map of their structure",
+     "5,151",
+     "0.500",
+     "0.337"
+    ],
+    [
+     "cold drug (target/ATC)",
+     "groups of drugs with the same targets or drug class",
+     "5,252",
+     "0.500",
+     "0.296"
+    ],
+    [
+     "double cold",
+     "both unseen drugs and unseen diseases",
+     "1,332",
+     "0.500",
+     "0.304"
+    ]
+   ],
+   "align": [
+    "left",
+    "center",
+    "center",
+    "center",
+    "center"
+   ],
+   "widths": [
+    "1.5fr",
+    "3fr",
+    "0.9fr",
+    "1.1fr",
+    "1.1fr"
+   ],
+   "keys": [
+    "bench.split.cold_drug_tanimoto.pairs",
+    "bench.split.cold_drug_target_atc.pairs",
+    "bench.split.cold_drug_umap.pairs",
+    "bench.split.double_cold.pairs",
+    "bench.split.warm.pairs",
+    "prior.split.cold_drug_tanimoto.degree",
+    "prior.split.cold_drug_tanimoto.ind_count",
+    "prior.split.cold_drug_target_atc.degree",
+    "prior.split.cold_drug_target_atc.ind_count",
+    "prior.split.cold_drug_umap.degree",
+    "prior.split.cold_drug_umap.ind_count",
+    "prior.split.double_cold.degree",
+    "prior.split.double_cold.ind_count",
+    "prior.split.warm.degree",
+    "prior.split.warm.ind_count"
+   ]
+  },
+  "full_cold": {
+   "header": [
+    "model (new drugs)",
+    "overall score",
+    "matched on degree",
+    "same-drug score",
+    "Hits@10",
+    "pair accuracy"
+   ],
+   "rows": [
+    [
+     "Embedding, plain negatives",
      "0.527 ± 0.008",
+     "0.649 ± 0.019",
+     "0.689 ± 0.034",
      "0.146 ± 0.010",
      "0.641 ± 0.018"
     ],
     [
-     "KGE, 50% contraindication negatives",
-     "0.919",
+     "Embedding, harmful-drug negatives",
      "0.538 ± 0.005",
+     "0.654 ± 0.012",
+     "0.827 ± 0.023",
      "0.147 ± 0.003",
      "0.645 ± 0.012"
     ],
     [
-     "KGE, decoupled curriculum loss (ours)",
-     "0.926",
+     "Embedding, our new loss",
      "0.523 ± 0.023",
+     "0.618 ± 0.027",
+     "0.834 ± 0.019",
      "0.093 ± 0.012",
      "0.600 ± 0.040"
     ],
     [
-     "two-tower, indications only",
-     "0.913 ± 0.006",
+     "Two-tower, indications only",
      "0.584 ± 0.008",
+     "0.613 ± 0.009",
+     "0.594 ± 0.039",
      "0.034 ± 0.006",
      "0.566 ± 0.024"
     ],
     [
-     "two-tower, joint contraindication negatives",
-     "0.921 ± 0.003",
+     "Two-tower, harmful-drug negatives",
      "0.530 ± 0.065",
+     "0.577 ± 0.044",
+     "0.575 ± 0.044",
      "0.022 ± 0.009",
      "0.543 ± 0.034"
     ],
     [
-     "two-tower, decoupled heads",
-     "0.916 ± 0.008",
+     "Two-tower, separate heads",
      "0.733 ± 0.011",
+     "0.723 ± 0.005",
+     "0.548 ± 0.025",
      "0.019 ± 0.013",
      "0.733 ± 0.031"
-    ],
-    [
-     "prior: number of training indications",
-     "0.941",
-     "0.500",
-     "-",
-     "0.500"
-    ],
-    [
-     "prior: graph degree",
-     "0.333",
-     "0.362",
-     "-",
-     "0.549"
-    ],
-    [
-     "prior: no known target (disease-blind)",
-     "-",
-     "0.659",
-     "-",
-     "0.593"
     ]
    ],
    "align": [
@@ -2292,103 +2637,175 @@
     "center",
     "center",
     "center",
+    "center",
     "center"
+   ],
+   "widths": [
+    "2.6fr",
+    "1fr",
+    "1fr",
+    "1fr",
+    "1fr",
+    "1fr"
    ],
    "keys": [
     "kge.cold.contra_a050.hits10",
+    "kge.cold.contra_a050.matched_degree",
     "kge.cold.contra_a050.pair_acc",
     "kge.cold.contra_a050.polarity",
+    "kge.cold.contra_a050.within_drug",
     "kge.cold.proposed.hits10",
+    "kge.cold.proposed.matched_degree",
     "kge.cold.proposed.pair_acc",
     "kge.cold.proposed.polarity",
+    "kge.cold.proposed.within_drug",
     "kge.cold.uniform_joint.hits10",
+    "kge.cold.uniform_joint.matched_degree",
     "kge.cold.uniform_joint.pair_acc",
     "kge.cold.uniform_joint.polarity",
-    "kge.warm.contra_a050.polarity",
-    "kge.warm.proposed.polarity",
-    "kge.warm.uniform_joint.polarity",
-    "prior.cold.degree.pair_acc",
-    "prior.cold.degree.polarity",
-    "prior.cold.ind_count.pair_acc",
-    "prior.cold.ind_count.polarity",
-    "prior.cold.no_targets.pair_acc",
-    "prior.cold.no_targets.polarity",
-    "prior.warm.degree.polarity",
-    "prior.warm.ind_count.polarity",
+    "kge.cold.uniform_joint.within_drug",
     "tt.cold.decoupled.hits10",
+    "tt.cold.decoupled.matched_degree",
     "tt.cold.decoupled.pair_acc",
     "tt.cold.decoupled.polarity",
+    "tt.cold.decoupled.within_drug",
     "tt.cold.ind_only.hits10",
+    "tt.cold.ind_only.matched_degree",
     "tt.cold.ind_only.pair_acc",
     "tt.cold.ind_only.polarity",
+    "tt.cold.ind_only.within_drug",
     "tt.cold.joint_contra.hits10",
+    "tt.cold.joint_contra.matched_degree",
     "tt.cold.joint_contra.pair_acc",
     "tt.cold.joint_contra.polarity",
-    "tt.warm.decoupled.polarity",
-    "tt.warm.ind_only.polarity",
-    "tt.warm.joint_contra.polarity"
+    "tt.cold.joint_contra.within_drug"
    ]
   },
-  "temporal": {
+  "full_warm": {
    "header": [
-    "model",
-    "harm AUROC (mean of 3 seeds; 0.5 = blind)"
+    "model (seen drugs)",
+    "overall score",
+    "matched on known uses",
+    "same-drug score",
+    "Hits@10",
+    "pair accuracy"
    ],
    "rows": [
     [
-     "KGE, uniform negatives",
-     "0.434 ± 0.004"
+     "Embedding, plain negatives",
+     "0.895",
+     "0.466",
+     "0.737",
+     "0.189",
+     "0.977"
     ],
     [
-     "KGE, 50% contraindication negatives",
-     "0.437 ± 0.003"
+     "Embedding, harmful-drug negatives",
+     "0.919",
+     "0.545",
+     "0.903",
+     "0.173",
+     "0.989"
     ],
     [
-     "KGE, decoupled curriculum loss (ours)",
-     "0.433 ± 0.009"
+     "Embedding, our new loss",
+     "0.926",
+     "0.540",
+     "0.885",
+     "0.144",
+     "0.989"
     ],
     [
-     "two-tower, indications only",
-     "0.531 ± 0.019"
+     "Two-tower, indications only",
+     "0.913 ± 0.006",
+     "0.743 ± 0.006",
+     "0.743 ± 0.015",
+     "0.136 ± 0.002",
+     "0.940 ± 0.006"
     ],
     [
-     "two-tower, joint contraindication negatives",
-     "0.527 ± 0.041"
+     "Two-tower, harmful-drug negatives",
+     "0.921 ± 0.003",
+     "0.778 ± 0.010",
+     "0.856 ± 0.006",
+     "0.134 ± 0.009",
+     "0.942 ± 0.006"
     ],
     [
-     "two-tower, decoupled heads",
-     "0.459 ± 0.012"
+     "Two-tower, separate heads",
+     "0.916 ± 0.008",
+     "0.838 ± 0.008",
+     "0.893 ± 0.002",
+     "0.062 ± 0.007",
+     "0.873 ± 0.014"
     ],
     [
-     "prior: graph degree",
-     "0.504 [0.466, 0.551]"
-    ],
-    [
-     "prior: contraindication count",
-     "0.519 [0.463, 0.637]"
+     "Rule: counts the drug's known uses",
+     "0.941",
+     "0.505",
+     "-",
+     "-",
+     "0.975"
     ]
    ],
    "align": [
     "left",
+    "center",
+    "center",
+    "center",
+    "center",
     "center"
    ],
+   "widths": [
+    "2.6fr",
+    "1fr",
+    "1fr",
+    "1fr",
+    "1fr",
+    "1fr"
+   ],
    "keys": [
-    "temporal.cold.contra_a050",
-    "temporal.cold.contra_count_prior.ci",
-    "temporal.cold.degree_prior.ci",
-    "temporal.cold.proposed",
-    "temporal.cold.tt_decoupled",
-    "temporal.cold.tt_ind_only",
-    "temporal.cold.tt_joint_contra",
-    "temporal.cold.uniform_joint"
+    "kge.warm.contra_a050.hits10",
+    "kge.warm.contra_a050.matched_n_ind",
+    "kge.warm.contra_a050.pair_acc",
+    "kge.warm.contra_a050.polarity",
+    "kge.warm.contra_a050.within_drug",
+    "kge.warm.proposed.hits10",
+    "kge.warm.proposed.matched_n_ind",
+    "kge.warm.proposed.pair_acc",
+    "kge.warm.proposed.polarity",
+    "kge.warm.proposed.within_drug",
+    "kge.warm.uniform_joint.hits10",
+    "kge.warm.uniform_joint.matched_n_ind",
+    "kge.warm.uniform_joint.pair_acc",
+    "kge.warm.uniform_joint.polarity",
+    "kge.warm.uniform_joint.within_drug",
+    "prior.warm.ind_count.matched_n_ind",
+    "prior.warm.ind_count.pair_acc",
+    "prior.warm.ind_count.polarity",
+    "tt.warm.decoupled.hits10",
+    "tt.warm.decoupled.matched_n_ind",
+    "tt.warm.decoupled.pair_acc",
+    "tt.warm.decoupled.polarity",
+    "tt.warm.decoupled.within_drug",
+    "tt.warm.ind_only.hits10",
+    "tt.warm.ind_only.matched_n_ind",
+    "tt.warm.ind_only.pair_acc",
+    "tt.warm.ind_only.polarity",
+    "tt.warm.ind_only.within_drug",
+    "tt.warm.joint_contra.hits10",
+    "tt.warm.joint_contra.matched_n_ind",
+    "tt.warm.joint_contra.pair_acc",
+    "tt.warm.joint_contra.polarity",
+    "tt.warm.joint_contra.within_drug"
    ]
   },
   "llm": {
    "header": [
-    "model",
-    "zero-shot",
-    "with signed graph facts",
-    "drug names masked"
+    "language model",
+    "names visible",
+    "with graph facts added",
+    "names hidden"
    ],
    "rows": [
     [
@@ -2416,6 +2833,12 @@
     "center",
     "center"
    ],
+   "widths": [
+    "2.6fr",
+    "1fr",
+    "1fr",
+    "1fr"
+   ],
    "keys": [
     "llm.gemma4_e4b.name_masked",
     "llm.gemma4_e4b.signed",
@@ -2432,81 +2855,81 @@
    "header": [
     "scorer",
     "on the language-model pairs",
-    "on all cold test pairs"
+    "on all new-drug test pairs"
    ],
    "rows": [
     [
-     "Qwen3 8B, zero-shot",
+     "Qwen3 8B, names visible",
      "0.787 [0.750, 0.824]",
      "not scored"
     ],
     [
-     "Qwen3 8B, names masked",
+     "Qwen3 8B, names hidden",
      "0.565 [0.528, 0.602]",
      "not scored"
     ],
     [
-     "MedGemma 2 4B, zero-shot",
+     "MedGemma 2 4B, names visible",
      "0.711 [0.670, 0.751]",
      "not scored"
     ],
     [
-     "MedGemma 2 4B, names masked",
+     "MedGemma 2 4B, names hidden",
      "0.530 [0.493, 0.567]",
      "not scored"
     ],
     [
-     "Gemma 4 E4B, zero-shot",
+     "Gemma 4 E4B, names visible",
      "0.662 [0.618, 0.702]",
      "not scored"
     ],
     [
-     "Gemma 4 E4B, names masked",
+     "Gemma 4 E4B, names hidden",
      "0.524 [0.486, 0.561]",
      "not scored"
     ],
     [
-     "KGE, uniform negatives",
+     "Embedding, plain negatives",
      "0.641 [0.607, 0.676]",
      "0.641"
     ],
     [
-     "KGE, contraindication negatives",
+     "Embedding, harmful-drug negatives",
      "0.649 [0.615, 0.686]",
      "0.645"
     ],
     [
-     "KGE, decoupled curriculum loss (ours)",
+     "Embedding, our new loss",
      "0.608 [0.578, 0.639]",
      "0.600"
     ],
     [
-     "two-tower, indications only",
+     "Two-tower, indications only",
      "0.592 [0.558, 0.624]",
      "0.566"
     ],
     [
-     "two-tower, joint contraindication negatives",
+     "Two-tower, harmful-drug negatives",
      "0.571 [0.538, 0.603]",
      "0.543"
     ],
     [
-     "two-tower, decoupled heads",
+     "Two-tower, separate heads",
      "0.742 [0.711, 0.771]",
      "0.733"
     ],
     [
-     "prior: no known target",
+     "Rule: no known target",
      "0.599 [0.581, 0.618]",
      "0.615"
     ],
     [
-     "prior: fewer targets",
+     "Rule: fewer known targets",
      "0.614 [0.575, 0.652]",
      "0.649"
     ],
     [
-     "prior: graph degree",
+     "Rule: graph degree",
      "0.546 [0.509, 0.585]",
      "0.549"
     ]
@@ -2515,6 +2938,11 @@
     "left",
     "center",
     "center"
+   ],
+   "widths": [
+    "2.6fr",
+    "1fr",
+    "1fr"
    ],
    "keys": [
     "cmp.model.contra_a050.full",
@@ -2545,10 +2973,10 @@
   },
   "heads": {
    "header": [
-    "model and head (cold drugs, one seed)",
-    "polarity AUROC",
+    "model and head (new drugs, one seed)",
+    "overall score",
     "Hits@10",
-    "matched-pair acc."
+    "pair accuracy"
    ],
    "rows": [
     [
@@ -2558,7 +2986,7 @@
      "0.612"
     ],
     [
-     "RotatE, indication minus contraindication head",
+     "RotatE, indication minus harm head",
      "0.612",
      "0.041",
      "0.617"
@@ -2570,7 +2998,7 @@
      "0.546"
     ],
     [
-     "ComplEx, indication minus contraindication head",
+     "ComplEx, indication minus harm head",
      "0.539",
      "0.021",
      "0.537"
@@ -2581,6 +3009,12 @@
     "center",
     "center",
     "center"
+   ],
+   "widths": [
+    "2.6fr",
+    "1fr",
+    "1fr",
+    "1fr"
    ],
    "keys": [
     "heads.complex.cold.diff.hits10",
@@ -2595,6 +3029,728 @@
     "heads.rotate.cold.ind.hits10",
     "heads.rotate.cold.ind.pair_acc",
     "heads.rotate.cold.ind.polarity"
+   ]
+  }
+ },
+ "charts": {
+  "seen": {
+   "rows": [
+    {
+     "label": "Embedding, plain negatives",
+     "key": "kge.warm.uniform_joint.polarity",
+     "v": 0.8951280305223692,
+     "s": "0.895",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8252133842039487
+    },
+    {
+     "label": "Embedding, harmful-drug negatives",
+     "key": "kge.warm.contra_a050.polarity",
+     "v": 0.9185118880264536,
+     "s": "0.919",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8641864800440893
+    },
+    {
+     "label": "Embedding, our new loss",
+     "key": "kge.warm.proposed.polarity",
+     "v": 0.9259959179386538,
+     "s": "0.926",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8766598632310896
+    },
+    {
+     "label": "Two-tower, indications only",
+     "key": "tt.warm.ind_only.polarity",
+     "v": 0.913477054406801,
+     "s": "0.913",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8557950906780017
+    },
+    {
+     "label": "Two-tower, harmful-drug negatives",
+     "key": "tt.warm.joint_contra.polarity",
+     "v": 0.9214213456394434,
+     "s": "0.921",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8690355760657391
+    },
+    {
+     "label": "Two-tower, separate heads",
+     "key": "tt.warm.decoupled.polarity",
+     "v": 0.9157926593086237,
+     "s": "0.916",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8596544321810395
+    },
+    {
+     "label": "Rule: counts the drug's known uses",
+     "key": "prior.warm.ind_count.polarity",
+     "v": 0.9405663135494315,
+     "s": "0.941",
+     "group": "rule",
+     "gap": true,
+     "frac": 0.9009438559157192
+    }
+   ],
+   "lo": 0.4,
+   "hi": 1.0,
+   "chance": 0.16666666666666663,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.16666666666666663,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.33333333333333326,
+     "label": "0.6"
+    },
+    {
+     "frac": 0.4999999999999999,
+     "label": "0.7"
+    },
+    {
+     "frac": 0.6666666666666667,
+     "label": "0.8"
+    },
+    {
+     "frac": 0.8333333333333334,
+     "label": "0.9"
+    },
+    {
+     "frac": 1.0,
+     "label": "1.0"
+    }
+   ],
+   "legend": [
+    {
+     "group": "model",
+     "label": "Trained model"
+    },
+    {
+     "group": "rule",
+     "label": "Rule that ignores the disease"
+    }
+   ],
+   "keys": [
+    "kge.warm.contra_a050.polarity",
+    "kge.warm.proposed.polarity",
+    "kge.warm.uniform_joint.polarity",
+    "prior.warm.ind_count.polarity",
+    "tt.warm.decoupled.polarity",
+    "tt.warm.ind_only.polarity",
+    "tt.warm.joint_contra.polarity"
+   ]
+  },
+  "seen_fair": {
+   "rows": [
+    {
+     "label": "Embedding, plain negatives",
+     "key": "kge.warm.uniform_joint.matched_n_ind",
+     "v": 0.4659263551074916,
+     "s": "0.466",
+     "group": "model",
+     "gap": false,
+     "frac": 0.10987725851248595
+    },
+    {
+     "label": "Embedding, harmful-drug negatives",
+     "key": "kge.warm.contra_a050.matched_n_ind",
+     "v": 0.5453865286933209,
+     "s": "0.545",
+     "group": "model",
+     "gap": false,
+     "frac": 0.24231088115553487
+    },
+    {
+     "label": "Embedding, our new loss",
+     "key": "kge.warm.proposed.matched_n_ind",
+     "v": 0.540243910176095,
+     "s": "0.540",
+     "group": "model",
+     "gap": false,
+     "frac": 0.2337398502934916
+    },
+    {
+     "label": "Two-tower, indications only",
+     "key": "tt.warm.ind_only.matched_n_ind",
+     "v": 0.7430060586036636,
+     "s": "0.743",
+     "group": "model",
+     "gap": false,
+     "frac": 0.5716767643394394
+    },
+    {
+     "label": "Two-tower, harmful-drug negatives",
+     "key": "tt.warm.joint_contra.matched_n_ind",
+     "v": 0.7779739756428059,
+     "s": "0.778",
+     "group": "model",
+     "gap": false,
+     "frac": 0.6299566260713432
+    },
+    {
+     "label": "Two-tower, separate heads",
+     "key": "tt.warm.decoupled.matched_n_ind",
+     "v": 0.8384904477713263,
+     "s": "0.838",
+     "group": "model",
+     "gap": false,
+     "frac": 0.7308174129522105
+    },
+    {
+     "label": "Rule: counts the drug's known uses",
+     "key": "prior.warm.ind_count.matched_n_ind",
+     "v": 0.5048174967411481,
+     "s": "0.505",
+     "group": "rule",
+     "gap": true,
+     "frac": 0.1746958279019134
+    }
+   ],
+   "lo": 0.4,
+   "hi": 1.0,
+   "chance": 0.16666666666666663,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.16666666666666663,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.33333333333333326,
+     "label": "0.6"
+    },
+    {
+     "frac": 0.4999999999999999,
+     "label": "0.7"
+    },
+    {
+     "frac": 0.6666666666666667,
+     "label": "0.8"
+    },
+    {
+     "frac": 0.8333333333333334,
+     "label": "0.9"
+    },
+    {
+     "frac": 1.0,
+     "label": "1.0"
+    }
+   ],
+   "legend": [
+    {
+     "group": "model",
+     "label": "Trained model"
+    },
+    {
+     "group": "rule",
+     "label": "Rule that ignores the disease"
+    }
+   ],
+   "keys": [
+    "kge.warm.contra_a050.matched_n_ind",
+    "kge.warm.proposed.matched_n_ind",
+    "kge.warm.uniform_joint.matched_n_ind",
+    "prior.warm.ind_count.matched_n_ind",
+    "tt.warm.decoupled.matched_n_ind",
+    "tt.warm.ind_only.matched_n_ind",
+    "tt.warm.joint_contra.matched_n_ind"
+   ]
+  },
+  "within": {
+   "rows": [
+    {
+     "label": "Seen drugs, plain negatives",
+     "key": "kge.warm.uniform_joint.within_drug",
+     "v": 0.7370678311012823,
+     "s": "0.737",
+     "group": "model",
+     "gap": false,
+     "frac": 0.5617797185021371
+    },
+    {
+     "label": "Seen drugs, harmful-drug negatives",
+     "key": "kge.warm.contra_a050.within_drug",
+     "v": 0.9031783976269064,
+     "s": "0.903",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8386306627115108
+    },
+    {
+     "label": "Seen drugs, our new loss",
+     "key": "kge.warm.proposed.within_drug",
+     "v": 0.8851153253535424,
+     "s": "0.885",
+     "group": "model",
+     "gap": false,
+     "frac": 0.808525542255904
+    },
+    {
+     "label": "New drugs, plain negatives",
+     "key": "kge.cold.uniform_joint.within_drug",
+     "v": 0.6890205120263371,
+     "s": "0.689",
+     "group": "model",
+     "gap": true,
+     "frac": 0.48170085337722846
+    },
+    {
+     "label": "New drugs, harmful-drug negatives",
+     "key": "kge.cold.contra_a050.within_drug",
+     "v": 0.8266299867536072,
+     "s": "0.827",
+     "group": "model",
+     "gap": false,
+     "frac": 0.7110499779226787
+    },
+    {
+     "label": "New drugs, our new loss",
+     "key": "kge.cold.proposed.within_drug",
+     "v": 0.8343553321373826,
+     "s": "0.834",
+     "group": "model",
+     "gap": false,
+     "frac": 0.7239255535623043
+    }
+   ],
+   "lo": 0.4,
+   "hi": 1.0,
+   "chance": 0.16666666666666663,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.16666666666666663,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.33333333333333326,
+     "label": "0.6"
+    },
+    {
+     "frac": 0.4999999999999999,
+     "label": "0.7"
+    },
+    {
+     "frac": 0.6666666666666667,
+     "label": "0.8"
+    },
+    {
+     "frac": 0.8333333333333334,
+     "label": "0.9"
+    },
+    {
+     "frac": 1.0,
+     "label": "1.0"
+    }
+   ],
+   "legend": [
+    {
+     "group": "model",
+     "label": "Trained model"
+    }
+   ],
+   "keys": [
+    "kge.cold.contra_a050.within_drug",
+    "kge.cold.proposed.within_drug",
+    "kge.cold.uniform_joint.within_drug",
+    "kge.warm.contra_a050.within_drug",
+    "kge.warm.proposed.within_drug",
+    "kge.warm.uniform_joint.within_drug"
+   ]
+  },
+  "new_pairs": {
+   "rows": [
+    {
+     "label": "Qwen3 8B, names visible",
+     "key": "llm.qwen3_8b.zeroshot",
+     "v": 0.7868985126859143,
+     "s": "0.787",
+     "group": "llm",
+     "gap": false,
+     "frac": 0.7737970253718285
+    },
+    {
+     "label": "MedGemma 2, names visible",
+     "key": "llm.medgemma2_e4b.zeroshot",
+     "v": 0.7110861142357204,
+     "s": "0.711",
+     "group": "llm",
+     "gap": false,
+     "frac": 0.6221722284714408
+    },
+    {
+     "label": "Gemma 4, names visible",
+     "key": "llm.gemma4_e4b.zeroshot",
+     "v": 0.6617829021372329,
+     "s": "0.662",
+     "group": "llm",
+     "gap": false,
+     "frac": 0.5235658042744658
+    },
+    {
+     "label": "Qwen3 8B, names hidden",
+     "key": "llm.qwen3_8b.name_masked",
+     "v": 0.5646262967129109,
+     "s": "0.565",
+     "group": "llm",
+     "gap": true,
+     "frac": 0.3292525934258217
+    },
+    {
+     "label": "MedGemma 2, names hidden",
+     "key": "llm.medgemma2_e4b.name_masked",
+     "v": 0.530180602424697,
+     "s": "0.530",
+     "group": "llm",
+     "gap": false,
+     "frac": 0.26036120484939396
+    },
+    {
+     "label": "Gemma 4, names hidden",
+     "key": "llm.gemma4_e4b.name_masked",
+     "v": 0.5240532433445819,
+     "s": "0.524",
+     "group": "llm",
+     "gap": false,
+     "frac": 0.2481064866891638
+    },
+    {
+     "label": "Embedding, plain negatives",
+     "key": "cmp.model.uniform_joint.slice",
+     "v": 0.6414656501270676,
+     "s": "0.641",
+     "group": "model",
+     "gap": true,
+     "frac": 0.4829313002541351
+    },
+    {
+     "label": "Embedding, harmful-drug negatives",
+     "key": "cmp.model.contra_a050.slice",
+     "v": 0.6487855684706079,
+     "s": "0.649",
+     "group": "model",
+     "gap": false,
+     "frac": 0.4975711369412157
+    },
+    {
+     "label": "Embedding, our new loss",
+     "key": "cmp.model.proposed.slice",
+     "v": 0.6081823105445153,
+     "s": "0.608",
+     "group": "model",
+     "gap": false,
+     "frac": 0.4163646210890306
+    },
+    {
+     "label": "Two-tower, indications only",
+     "key": "cmp.model.tt_ind_only.slice",
+     "v": 0.5917791526059242,
+     "s": "0.592",
+     "group": "model",
+     "gap": false,
+     "frac": 0.3835583052118483
+    },
+    {
+     "label": "Two-tower, harmful-drug negatives",
+     "key": "cmp.model.tt_joint_contra.slice",
+     "v": 0.5712056826230054,
+     "s": "0.571",
+     "group": "model",
+     "gap": false,
+     "frac": 0.3424113652460108
+    },
+    {
+     "label": "Two-tower, separate heads",
+     "key": "cmp.model.tt_decoupled.slice",
+     "v": 0.7417645710952796,
+     "s": "0.742",
+     "group": "model",
+     "gap": false,
+     "frac": 0.6835291421905592
+    },
+    {
+     "label": "Rule: no known target",
+     "key": "cmp.prior.no_targets.slice",
+     "v": 0.5986673540807399,
+     "s": "0.599",
+     "group": "rule",
+     "gap": true,
+     "frac": 0.39733470816147975
+    },
+    {
+     "label": "Rule: fewer known targets",
+     "key": "cmp.prior.few_targets.slice",
+     "v": 0.6141982252218472,
+     "s": "0.614",
+     "group": "rule",
+     "gap": false,
+     "frac": 0.42839645044369434
+    }
+   ],
+   "lo": 0.4,
+   "hi": 0.9,
+   "chance": 0.19999999999999996,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.19999999999999996,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.3999999999999999,
+     "label": "0.6"
+    },
+    {
+     "frac": 0.5999999999999999,
+     "label": "0.7"
+    },
+    {
+     "frac": 0.8,
+     "label": "0.8"
+    },
+    {
+     "frac": 1.0,
+     "label": "0.9"
+    }
+   ],
+   "legend": [
+    {
+     "group": "llm",
+     "label": "Language model"
+    },
+    {
+     "group": "model",
+     "label": "Trained model"
+    },
+    {
+     "group": "rule",
+     "label": "Rule that ignores the disease"
+    }
+   ],
+   "keys": [
+    "cmp.model.contra_a050.slice",
+    "cmp.model.proposed.slice",
+    "cmp.model.tt_decoupled.slice",
+    "cmp.model.tt_ind_only.slice",
+    "cmp.model.tt_joint_contra.slice",
+    "cmp.model.uniform_joint.slice",
+    "cmp.prior.few_targets.slice",
+    "cmp.prior.no_targets.slice",
+    "llm.gemma4_e4b.name_masked",
+    "llm.gemma4_e4b.zeroshot",
+    "llm.medgemma2_e4b.name_masked",
+    "llm.medgemma2_e4b.zeroshot",
+    "llm.qwen3_8b.name_masked",
+    "llm.qwen3_8b.zeroshot"
+   ]
+  },
+  "lead": {
+   "rows": [
+    {
+     "label": "Whole score",
+     "key": "tt.cold.decoupled.polarity",
+     "v": 0.7332128447675323,
+     "s": "0.733",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8330321119188308
+    },
+    {
+     "label": "Drug part only",
+     "key": "x11.decoupled.drug_only",
+     "v": 0.741921447470227,
+     "s": "0.742",
+     "group": "model",
+     "gap": false,
+     "frac": 0.8548036186755675
+    },
+    {
+     "label": "Disease part only",
+     "key": "x11.decoupled.disease_part",
+     "v": 0.5192602346830703,
+     "s": "0.519",
+     "group": "model",
+     "gap": false,
+     "frac": 0.2981505867076756
+    }
+   ],
+   "lo": 0.4,
+   "hi": 0.8,
+   "chance": 0.24999999999999994,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.24999999999999994,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.4999999999999999,
+     "label": "0.6"
+    },
+    {
+     "frac": 0.7499999999999998,
+     "label": "0.7"
+    },
+    {
+     "frac": 1.0,
+     "label": "0.8"
+    }
+   ],
+   "legend": [
+    {
+     "group": "model",
+     "label": "Trained model"
+    }
+   ],
+   "keys": [
+    "tt.cold.decoupled.polarity",
+    "x11.decoupled.disease_part",
+    "x11.decoupled.drug_only"
+   ]
+  },
+  "temporal": {
+   "rows": [
+    {
+     "label": "Embedding, plain negatives",
+     "key": "temporal.cold.uniform_joint",
+     "v": 0.43368730747448786,
+     "s": "0.434",
+     "group": "model",
+     "gap": false,
+     "frac": 0.33421826868621973
+    },
+    {
+     "label": "Embedding, harmful-drug negatives",
+     "key": "temporal.cold.contra_a050",
+     "v": 0.4369512798004535,
+     "s": "0.437",
+     "group": "model",
+     "gap": false,
+     "frac": 0.34237819950113385
+    },
+    {
+     "label": "Embedding, our new loss",
+     "key": "temporal.cold.proposed",
+     "v": 0.4325189526083146,
+     "s": "0.433",
+     "group": "model",
+     "gap": false,
+     "frac": 0.33129738152078647
+    },
+    {
+     "label": "Two-tower, indications only",
+     "key": "temporal.cold.tt_ind_only",
+     "v": 0.5314005538817393,
+     "s": "0.531",
+     "group": "model",
+     "gap": false,
+     "frac": 0.5785013847043484
+    },
+    {
+     "label": "Two-tower, harmful-drug negatives",
+     "key": "temporal.cold.tt_joint_contra",
+     "v": 0.5272032293754773,
+     "s": "0.527",
+     "group": "model",
+     "gap": false,
+     "frac": 0.5680080734386932
+    },
+    {
+     "label": "Two-tower, separate heads",
+     "key": "temporal.cold.tt_decoupled",
+     "v": 0.45889052282546244,
+     "s": "0.459",
+     "group": "model",
+     "gap": false,
+     "frac": 0.3972263070636562
+    },
+    {
+     "label": "Rule: graph degree",
+     "key": "temporal.cold.degree_prior",
+     "v": 0.5035191813676363,
+     "s": "0.504",
+     "group": "rule",
+     "gap": true,
+     "frac": 0.5087979534190908
+    },
+    {
+     "label": "Rule: counts known harmful uses",
+     "key": "temporal.cold.contra_count_prior",
+     "v": 0.5185470818239308,
+     "s": "0.519",
+     "group": "rule",
+     "gap": false,
+     "frac": 0.5463677045598272
+    }
+   ],
+   "lo": 0.3,
+   "hi": 0.7,
+   "chance": 0.5000000000000001,
+   "ticks": [
+    {
+     "frac": 0.0,
+     "label": "0.3"
+    },
+    {
+     "frac": 0.2500000000000001,
+     "label": "0.4"
+    },
+    {
+     "frac": 0.5000000000000001,
+     "label": "0.5"
+    },
+    {
+     "frac": 0.75,
+     "label": "0.6"
+    },
+    {
+     "frac": 1.0,
+     "label": "0.7"
+    }
+   ],
+   "legend": [
+    {
+     "group": "model",
+     "label": "Trained model"
+    },
+    {
+     "group": "rule",
+     "label": "Rule that ignores the disease"
+    }
+   ],
+   "keys": [
+    "temporal.cold.contra_a050",
+    "temporal.cold.contra_count_prior",
+    "temporal.cold.degree_prior",
+    "temporal.cold.proposed",
+    "temporal.cold.tt_decoupled",
+    "temporal.cold.tt_ind_only",
+    "temporal.cold.tt_joint_contra",
+    "temporal.cold.uniform_joint"
    ]
   }
  }

@@ -99,6 +99,28 @@ def test_row_interval_and_count_read_single_rows_intervals_and_distinct_runs(tmp
         N.row("two", "r/grid.csv", {"cell": "A"}, "polarity_auroc")  # several rows match
 
 
+def test_a_chart_holds_bar_fractions_on_its_axis_and_where_the_coin_flip_line_goes(tmp_path):
+    N = _results(tmp_path)
+    N.json("a", "r/a.json", "x", "k.with.dots")  # 0.1234
+    N.json("n", "r/a.json", "rate")  # 0.125
+    N.json("d", "r/a.json", "d")  # -0.036
+    N.chart("c", [("one", "a", "model"), ("two", "n", "rule", True), ("below the axis", "d", "model")], lo=0.0, hi=0.5, chance=0.25, ticks=(0.0, 0.25, 0.5),
+            legend=[("model", "Trained model")])
+    c = N.charts["c"]
+    assert [r["frac"] for r in c["rows"]] == [pytest.approx(0.2468), pytest.approx(0.25), 0.0]  # a value below the axis is clipped to zero
+    assert c["chance"] == 0.5 and [t["label"] for t in c["ticks"]] == ["0.0", "0.2", "0.5"] and c["legend"] == [{"group": "model", "label": "Trained model"}]
+    assert [r["gap"] for r in c["rows"]] == [False, True, False] and c["keys"] == ["a", "d", "n"]
+    assert c["rows"][1]["s"] == "0.125" and c["rows"][2]["s"] == "\u22120.036"
+
+
+def test_table_widths_default_to_a_wide_first_column(tmp_path):
+    N = _results(tmp_path)
+    N.json("a", "r/a.json", "rate")
+    N.table("t", ["name", "v"], [["x", "@a"]])
+    N.table("u", ["name", "v"], [["x", "@a"]], widths=["auto", "2fr"])
+    assert N.tables["t"]["widths"] == ["2.6fr", "1fr"] and N.tables["u"]["widths"] == ["auto", "2fr"]
+
+
 # ----------------------------------------------------------------------------- lint
 
 
@@ -126,9 +148,9 @@ def test_lint_checks_both_keys_of_a_range():
     assert P.lint_typst('#numto("good", "good")', known_keys={"good"}) == []
 
 
-def test_lint_checks_keys_and_tables_against_the_numbers_file():
-    text = '#num("good") #numsd("bad") #jtable("t") #jtable("missing")'
-    assert P.lint_typst(text, known_keys={"good"}, known_tables={"t"}) == ["unknown number key 'bad'", "unknown table 'missing'"]
+def test_lint_checks_keys_tables_and_charts_against_the_numbers_file():
+    text = '#num("good") #numsd("bad") #jtable("t") #jtable("missing") #jchart("c") #jchart("nope")'
+    assert P.lint_typst(text, known_keys={"good"}, known_tables={"t"}, known_charts={"c"}) == ["unknown number key 'bad'", "unknown table 'missing'", "unknown chart 'nope'"]
 
 
 def test_lint_skips_a_nested_todo_block_but_not_the_text_after_it():
@@ -147,7 +169,7 @@ def test_numbers_file_matches_the_result_files_and_the_paper_has_no_typed_number
     built = P.write(REPO, "1.0")
     on_disk = json.loads((REPO / "paper/numbers.json").read_text(encoding="utf-8"))
     assert built == on_disk, "paper/numbers.json is stale: run python -m polarity.paper_numbers"
-    assert P.lint_typst((REPO / "paper/paper.typ").read_text(encoding="utf-8"), on_disk["values"], on_disk["tables"]) == []
+    assert P.lint_typst((REPO / "paper/paper.typ").read_text(encoding="utf-8"), on_disk["values"], on_disk["tables"], on_disk["charts"]) == []
 
 
 @needs_results
@@ -155,4 +177,5 @@ def test_every_number_records_where_it_came_from_and_no_cell_is_missing():
     data = json.loads((REPO / "paper/numbers.json").read_text(encoding="utf-8"))
     assert all(e["src"] and e["s"] != "n/a" for e in data["values"].values())
     assert all(all(cell and cell != "n/a" for row in t["rows"] for cell in row) for t in data["tables"].values())
+    assert all(all(0.0 <= r["frac"] <= 1.0 for r in c["rows"]) and c["rows"] for c in data["charts"].values())
     assert set(data["sources"]) >= {"results/1.0/decision_gate.json", "data/releases/1.0/manifest.json"}

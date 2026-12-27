@@ -72,6 +72,7 @@ class Numbers:
         self.root = Path(root) if root else Path(".")
         self.entries: dict[str, dict[str, Any]] = {}
         self.tables: dict[str, dict[str, Any]] = {}
+        self.charts: dict[str, dict[str, Any]] = {}
         self.read_files: dict[str, str] = {}
         self._json: dict[Path, Any] = {}
         self._csv: dict[Path, list[dict[str, str]]] = {}
@@ -189,7 +190,8 @@ class Numbers:
     def calc(self, key: str, fn: Callable[["Numbers"], float | str], spec: str = "f3") -> None:
         self._put(key, fn(self), spec, "computed from other keys")
 
-    def table(self, name: str, header: Sequence[str], rows: Sequence[Sequence[str]], align: Sequence[str] | None = None) -> None:
+    def table(self, name: str, header: Sequence[str], rows: Sequence[Sequence[str]], align: Sequence[str] | None = None,
+              widths: Sequence[str] | None = None) -> None:
         """A table whose cells are keys (``"@kge.cold.x.polarity"`` takes ``s_sd`` of that key as ``"@kge.cold.x.polarity:sd"``)."""
         cells, used = [], []
         for r in rows:
@@ -203,11 +205,28 @@ class Numbers:
                 else:
                     out.append(c)
             cells.append(out)
-        self.tables[name] = {"header": list(header), "rows": cells, "align": list(align or ["left"] + ["center"] * (len(header) - 1)), "keys": sorted(set(used))}
+        self.tables[name] = {"header": list(header), "rows": cells, "align": list(align or ["left"] + ["center"] * (len(header) - 1)),
+                             "widths": list(widths or ["2.6fr"] + ["1fr"] * (len(header) - 1)), "keys": sorted(set(used))}
+
+    def chart(self, name: str, rows: Sequence[Sequence[Any]], lo: float, hi: float, chance: float | None = None,
+              ticks: Sequence[float] = (), legend: Sequence[tuple[str, str]] = ()) -> None:
+        """A horizontal bar chart. ``rows`` are ``(label, key, group[, gap])``; the bar is the key's value on the axis ``lo`` to ``hi``.
+
+        ``group`` picks the colour in ``lib.typ`` (model, rule or llm); ``gap`` leaves a little space above the row. The
+        paper draws it with ``#jchart("name")``, so a chart holds no number the paper typed.
+        """
+        out = []
+        for label, key, group, *rest in rows:
+            e = self.entries[key]
+            out.append({"label": label, "key": key, "v": e["v"], "s": e["s"], "group": group, "gap": bool(rest and rest[0]),
+                        "frac": min(1.0, max(0.0, (e["v"] - lo) / (hi - lo)))})
+        self.charts[name] = {"rows": out, "lo": lo, "hi": hi, "chance": None if chance is None else (chance - lo) / (hi - lo),
+                             "ticks": [{"frac": (t - lo) / (hi - lo), "label": fmt(t, "f1")} for t in ticks],
+                             "legend": [{"group": g, "label": text} for g, text in legend], "keys": sorted({r["key"] for r in out})}
 
     def to_json(self, manifest: Mapping[str, Any]) -> dict[str, Any]:
         return {"release": manifest.get("version"), "manifest_files": {k: v["sha256"] for k, v in manifest.get("files", {}).items()},
-                "sources": dict(sorted(self.read_files.items())), "values": dict(sorted(self.entries.items())), "tables": self.tables}
+                "sources": dict(sorted(self.read_files.items())), "values": dict(sorted(self.entries.items())), "tables": self.tables, "charts": self.charts}
 
 
 # ----------------------------------------------------------------------------- the catalogue
@@ -275,10 +294,28 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
         for split, tag in (("warm", "warm"), ("cold_drug_tanimoto", "cold")):
             for col, name in metrics:
                 N.runs(f"tt.{tag}.{variant}.{name}", f"{R}/twotower/{variant}_{split}_s*", col)
+    for fam in warm_sources:
+        N.rows(f"kge.warm.{fam}.matched_n_ind", [(_grid(d), {"cell": c, "partition": "test"}) for d, c in warm_sources[fam]], "sc_matched_n_ind")
+    for variant in TT_VARIANTS:
+        N.runs(f"tt.warm.{variant}.matched_n_ind", f"{R}/twotower/{variant}_warm_s*", "sc_matched_n_ind")
+    N.json("within.n_drugs_cold", f"{R}/twotower/decoupled_cold_drug_tanimoto_s42/result.json", "metrics", "test", "sc_n_within_drug", spec="int")
+    N.json("within.n_drugs_warm", f"{R}/twotower/decoupled_warm_s42/result.json", "metrics", "test", "sc_n_within_drug", spec="int")
+    for cfg in ("hidden", "out_dim", "epochs", "neg_per_pos"):
+        N.json(f"tt.cfg.{cfg}", f"{R}/twotower/ind_only_warm_s42/result.json", "config", cfg, spec="int")
+    N.json("tt.cfg.lr", f"{R}/twotower/ind_only_warm_s42/result.json", "config", "lr")
+    for split in ("warm", "cold_drug_tanimoto", "cold_drug_umap", "cold_drug_target_atc", "double_cold"):
+        N.json(f"bench.split.{split}.pairs", f"{R}/cpu_baselines/summary.json", "priors", split, "_n", "matched_pairs", spec="int")
+        N.json(f"bench.split.{split}.diseases", f"{R}/cpu_baselines/summary.json", "priors", split, "_n", "diseases", spec="int")
+        for prior, name in (("ind_count_prior", "ind_count"), ("degree_prior", "degree")):
+            N.json(f"prior.split.{split}.{name}", f"{R}/cpu_baselines/summary.json", "priors", split, prior, "polarity_auroc")
     warm_polarity = [e["v"] for k, e in N.entries.items() if re.fullmatch(r"(kge|tt)\.warm\.\w+\.polarity", k)]
     N.calc("warm.models_min", lambda n: min(warm_polarity))
     N.calc("warm.models_max", lambda n: max(warm_polarity))
     N.calc("warm.gap_to_ind_count", lambda n: n.v("prior.warm.ind_count.polarity") - max(warm_polarity))
+    for tag, fams in (("kge", ("uniform_joint", "contra_a050", "proposed")), ("tt", tuple(TT_VARIANTS))):
+        vals = [N.v(f"{tag}.warm.{f}.matched_n_ind") for f in fams]
+        N.calc(f"warm.{tag}_matched_min", lambda n, v=vals: min(v))
+        N.calc(f"warm.{tag}_matched_max", lambda n, v=vals: max(v))
     cold_kge = [e["v"] for k, e in N.entries.items() if re.fullmatch(r"kge\.cold\.\w+\.polarity", k)]
     N.calc("cold.kge_min", lambda n: min(cold_kge))
     N.calc("cold.kge_max", lambda n: max(cold_kge))
@@ -307,8 +344,10 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
     N.json("grid.epochs", f"{R}/neg_sampling_grid/stage2/contra_global_static_a0.50_s42/result.json", "config", "epochs", spec="int")
     N.json("grid.n_neg", f"{R}/neg_sampling_grid/stage2/contra_global_static_a0.50_s42/result.json", "config", "n_neg", spec="int")
     for other, name in (("contra_a050", "contra_minus_uniform"), ("proposed", "proposed_minus_uniform")):
-        for col in ("polarity", "hits10", "pair_acc"):
+        for col in ("polarity", "hits10", "pair_acc", "within_drug", "matched_degree"):
             N.calc(f"kge.cold.{name}.{col}", lambda n, o=other, c=col: n.v(f"kge.cold.{o}.{c}") - n.v(f"kge.cold.uniform_joint.{c}"), spec="sgn3")
+        for col in ("polarity", "hits10", "within_drug"):
+            N.calc(f"kge.warm.{name}.{col}", lambda n, o=other, c=col: n.v(f"kge.warm.{o}.{c}") - n.v(f"kge.warm.uniform_joint.{c}"), spec="sgn3")
     heads = f"{R}/kge_heads/heads_results.csv"
     for model in ("rotate", "complex"):
         for split, tag in (("warm", "warm"), ("cold_drug_tanimoto", "cold")):
@@ -397,35 +436,54 @@ def build(root: Path | str = ".", release: str = "1.0") -> Numbers:
         N.json_ci(f"labels.fda.control.{kind}", fda, "controls", "all", kind, "rate", spec="pct1", ci=("controls", "all", kind, "ci95"))
     N.json("labels.fda.pairs", fda, "pairs", "all", "pairs", spec="int")
 
-    # -- tables
-    rows = []
-    for fam, label in (("uniform_joint", "KGE, uniform negatives"), ("contra_a050", "KGE, 50% contraindication negatives"), ("proposed", "KGE, decoupled curriculum loss (ours)")):
-        rows.append([label, f"@kge.warm.{fam}.polarity", f"@kge.cold.{fam}.polarity:sd", f"@kge.cold.{fam}.hits10:sd", f"@kge.cold.{fam}.pair_acc:sd"])
-    for variant, label in TT_VARIANTS.items():
-        rows.append([label, f"@tt.warm.{variant}.polarity:sd", f"@tt.cold.{variant}.polarity:sd", f"@tt.cold.{variant}.hits10:sd", f"@tt.cold.{variant}.pair_acc:sd"])
-    for prior, label in (("ind_count", "prior: number of training indications"), ("degree", "prior: graph degree")):
-        rows.append([label, f"@prior.warm.{prior}.polarity", f"@prior.cold.{prior}.polarity", "-", f"@prior.cold.{prior}.pair_acc"])
-    rows.append(["prior: no known target (disease-blind)", "-", "@prior.cold.no_targets.polarity", "-", "@prior.cold.no_targets.pair_acc"])
-    N.table("headline", ["model", "warm polarity", "cold polarity", "cold Hits@10", "cold pair acc."], rows)
-    rows = [[label, f"@temporal.cold.{fam}:sd"] for fam, label in (("uniform_joint", "KGE, uniform negatives"), ("contra_a050", "KGE, 50% contraindication negatives"),
-                                                                    ("proposed", "KGE, decoupled curriculum loss (ours)"), ("tt_ind_only", "two-tower, indications only"),
-                                                                    ("tt_joint_contra", "two-tower, joint contraindication negatives"), ("tt_decoupled", "two-tower, decoupled heads"))]
-    rows += [["prior: graph degree", "@temporal.cold.degree_prior.ci:ci"], ["prior: contraindication count", "@temporal.cold.contra_count_prior.ci:ci"]]
-    N.table("temporal", ["model", "harm AUROC (mean of 3 seeds; 0.5 = blind)"], rows)
-    rows = [[label, f"@llm.{m}.zeroshot:ci", f"@llm.{m}.signed:ci", f"@llm.{m}.name_masked:ci"] for m, label in LLM_MODELS.items()]
-    N.table("llm", ["model", "zero-shot", "with signed graph facts", "drug names masked"], rows)
+    # -- charts and tables
+    KGE3 = (("uniform_joint", "Embedding, plain negatives"), ("contra_a050", "Embedding, harmful-drug negatives"), ("proposed", "Embedding, our new loss"))
+    TT3 = (("ind_only", "Two-tower, indications only"), ("joint_contra", "Two-tower, harmful-drug negatives"), ("decoupled", "Two-tower, separate heads"))
+
+    def models(tag: str, col: str) -> list[tuple[str, str, str]]:
+        return [(label, f"kge.{tag}.{fam}.{col}", "model") for fam, label in KGE3] + [(label, f"tt.{tag}.{v}.{col}", "model") for v, label in TT3]
+
+    t06 = (0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
+    L_RULE, L_MODEL, L_LLM = ("rule", "Rule that ignores the disease"), ("model", "Trained model"), ("llm", "Language model")
+    N.chart("seen", models("warm", "polarity") + [("Rule: counts the drug's known uses", "prior.warm.ind_count.polarity", "rule", True)], 0.4, 1.0, 0.5, t06, [L_MODEL, L_RULE])
+    N.chart("seen_fair", models("warm", "matched_n_ind") + [("Rule: counts the drug's known uses", "prior.warm.ind_count.matched_n_ind", "rule", True)], 0.4, 1.0, 0.5, t06, [L_MODEL, L_RULE])
+    rows = [(f"Seen drugs, {label.split(', ')[1]}", f"kge.warm.{fam}.within_drug", "model", False) for fam, label in KGE3]
+    rows += [(f"New drugs, {label.split(', ')[1]}", f"kge.cold.{fam}.within_drug", "model", i == 0) for i, (fam, label) in enumerate(KGE3)]
+    N.chart("within", rows, 0.4, 1.0, 0.5, t06, [L_MODEL])
+    rows = [("Qwen3 8B, names visible", "llm.qwen3_8b.zeroshot", "llm"), ("MedGemma 2, names visible", "llm.medgemma2_e4b.zeroshot", "llm"), ("Gemma 4, names visible", "llm.gemma4_e4b.zeroshot", "llm"),
+            ("Qwen3 8B, names hidden", "llm.qwen3_8b.name_masked", "llm", True), ("MedGemma 2, names hidden", "llm.medgemma2_e4b.name_masked", "llm"), ("Gemma 4, names hidden", "llm.gemma4_e4b.name_masked", "llm")]
+    rows += [(label, f"cmp.model.{fam}.slice", "model", i == 0) for i, (fam, label) in enumerate([*KGE3, ("tt_ind_only", TT3[0][1]), ("tt_joint_contra", TT3[1][1]), ("tt_decoupled", TT3[2][1])])]
+    rows += [("Rule: no known target", "cmp.prior.no_targets.slice", "rule", True), ("Rule: fewer known targets", "cmp.prior.few_targets.slice", "rule")]
+    N.chart("new_pairs", rows, 0.4, 0.9, 0.5, (0.4, 0.5, 0.6, 0.7, 0.8, 0.9), [L_LLM, L_MODEL, L_RULE])
+    N.chart("lead", [("Whole score", "tt.cold.decoupled.polarity", "model"), ("Drug part only", "x11.decoupled.drug_only", "model"), ("Disease part only", "x11.decoupled.disease_part", "model")],
+            0.4, 0.8, 0.5, (0.4, 0.5, 0.6, 0.7, 0.8), [L_MODEL])
+    rows = [(label, f"temporal.cold.{fam}", "model") for fam, label in (("uniform_joint", KGE3[0][1]), ("contra_a050", KGE3[1][1]), ("proposed", KGE3[2][1]), ("tt_ind_only", TT3[0][1]), ("tt_joint_contra", TT3[1][1]), ("tt_decoupled", TT3[2][1]))]
+    rows += [("Rule: graph degree", "temporal.cold.degree_prior", "rule", True), ("Rule: counts known harmful uses", "temporal.cold.contra_count_prior", "rule")]
+    N.chart("temporal", rows, 0.3, 0.7, 0.5, (0.3, 0.4, 0.5, 0.6, 0.7), [L_MODEL, L_RULE])
+
+    desc = {"warm": "nothing (the drug's other uses were seen in training)", "cold_drug_tanimoto": "groups of chemically similar drugs", "cold_drug_umap": "clusters of drugs on a 2-D map of their structure",
+            "cold_drug_target_atc": "groups of drugs with the same targets or drug class", "double_cold": "both unseen drugs and unseen diseases"}
+    N.table("splits", ["test setting", "what the model has never seen", "test pairs", "rule: counts known uses", "rule: graph degree"],
+            [[SPLIT_LABELS[sp], desc[sp], f"@bench.split.{sp}.pairs", f"@prior.split.{sp}.ind_count", f"@prior.split.{sp}.degree"] for sp in desc],
+            widths=["1.5fr", "3fr", "0.9fr", "1.1fr", "1.1fr"])
+    N.table("full_cold", ["model (new drugs)", "overall score", "matched on degree", "same-drug score", "Hits@10", "pair accuracy"],
+            [[label, f"@kge.cold.{fam}.polarity:sd", f"@kge.cold.{fam}.matched_degree:sd", f"@kge.cold.{fam}.within_drug:sd", f"@kge.cold.{fam}.hits10:sd", f"@kge.cold.{fam}.pair_acc:sd"] for fam, label in KGE3]
+            + [[label, f"@tt.cold.{v}.polarity:sd", f"@tt.cold.{v}.matched_degree:sd", f"@tt.cold.{v}.within_drug:sd", f"@tt.cold.{v}.hits10:sd", f"@tt.cold.{v}.pair_acc:sd"] for v, label in TT3])
+    N.table("full_warm", ["model (seen drugs)", "overall score", "matched on known uses", "same-drug score", "Hits@10", "pair accuracy"],
+            [[label, f"@kge.warm.{fam}.polarity:sd", f"@kge.warm.{fam}.matched_n_ind:sd", f"@kge.warm.{fam}.within_drug:sd", f"@kge.warm.{fam}.hits10:sd", f"@kge.warm.{fam}.pair_acc:sd"] for fam, label in KGE3]
+            + [[label, f"@tt.warm.{v}.polarity:sd", f"@tt.warm.{v}.matched_n_ind:sd", f"@tt.warm.{v}.within_drug:sd", f"@tt.warm.{v}.hits10:sd", f"@tt.warm.{v}.pair_acc:sd"] for v, label in TT3]
+            + [["Rule: counts the drug's known uses", "@prior.warm.ind_count.polarity", "@prior.warm.ind_count.matched_n_ind", "-", "-", "@prior.warm.ind_count.pair_acc"]])
+    N.table("llm", ["language model", "names visible", "with graph facts added", "names hidden"],
+            [[label, f"@llm.{m}.zeroshot:ci", f"@llm.{m}.signed:ci", f"@llm.{m}.name_masked:ci"] for m, label in LLM_MODELS.items()])
     rows = []
     for m, label in LLM_MODELS.items():
-        rows += [[f"{label}, zero-shot", f"@llm.{m}.zeroshot:ci", "not scored"], [f"{label}, names masked", f"@llm.{m}.name_masked:ci", "not scored"]]
-    for fam, label in (("uniform_joint", "KGE, uniform negatives"), ("contra_a050", "KGE, contraindication negatives"), ("proposed", "KGE, decoupled curriculum loss (ours)"),
-                       ("tt_ind_only", "two-tower, indications only"), ("tt_joint_contra", "two-tower, joint contraindication negatives"), ("tt_decoupled", "two-tower, decoupled heads")):
-        rows.append([label, f"@cmp.model.{fam}.slice:ci", f"@cmp.model.{fam}.full"])
-    for name, label in (("no_targets", "prior: no known target"), ("few_targets", "prior: fewer targets"), ("degree", "prior: graph degree")):
-        rows.append([label, f"@cmp.prior.{name}.slice:ci", f"@cmp.prior.{name}.full"])
-    N.table("llm_vs_models", ["scorer", "on the language-model pairs", "on all cold test pairs"], rows)
-    rows = [[f"{label}, {head_label}", f"@heads.{model}.{tag}.{head}.polarity", f"@heads.{model}.{tag}.{head}.hits10", f"@heads.{model}.{tag}.{head}.pair_acc"]
-            for model, label in (("rotate", "RotatE"), ("complex", "ComplEx")) for tag in ("cold",) for head, head_label in (("ind", "indication head"), ("diff", "indication minus contraindication head"))]
-    N.table("heads", ["model and head (cold drugs, one seed)", "polarity AUROC", "Hits@10", "matched-pair acc."], rows)
+        rows += [[f"{label}, names visible", f"@llm.{m}.zeroshot:ci", "not scored"], [f"{label}, names hidden", f"@llm.{m}.name_masked:ci", "not scored"]]
+    rows += [[label, f"@cmp.model.{fam}.slice:ci", f"@cmp.model.{fam}.full"] for fam, label in [*KGE3, ("tt_ind_only", TT3[0][1]), ("tt_joint_contra", TT3[1][1]), ("tt_decoupled", TT3[2][1])]]
+    rows += [[label, f"@cmp.prior.{name}.slice:ci", f"@cmp.prior.{name}.full"] for name, label in (("no_targets", "Rule: no known target"), ("few_targets", "Rule: fewer known targets"), ("degree", "Rule: graph degree"))]
+    N.table("llm_vs_models", ["scorer", "on the language-model pairs", "on all new-drug test pairs"], rows)
+    N.table("heads", ["model and head (new drugs, one seed)", "overall score", "Hits@10", "pair accuracy"],
+            [[f"{label}, {head_label}", f"@heads.{model}.cold.{head}.polarity", f"@heads.{model}.cold.{head}.hits10", f"@heads.{model}.cold.{head}.pair_acc"]
+             for model, label in (("rotate", "RotatE"), ("complex", "ComplEx")) for head, head_label in (("ind", "indication head"), ("diff", "indication minus harm head"))])
     return N
 
 
@@ -462,10 +520,10 @@ NUMBER_PATTERNS = (("decimal", re.compile(r"(?<![\w.])\d+\.\d+")), ("thousands",
                    ("percentage", re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*\\?%")), ("whole number", re.compile(r"(?<![\w.])\d{2,}(?![\w.])")))
 
 
-def lint_typst(text: str, known_keys: Iterable[str] = (), known_tables: Iterable[str] = ()) -> list[str]:
+def lint_typst(text: str, known_keys: Iterable[str] = (), known_tables: Iterable[str] = (), known_charts: Iterable[str] = ()) -> list[str]:
     """Typed numbers and unknown ``num("...")`` keys in a Typst source, one message per problem."""
     problems = []
-    keys, tables = set(known_keys), set(known_tables)
+    keys, tables, charts = set(known_keys), set(known_tables), set(known_charts)
     for m in re.finditer(r'#?\b(?:num|numsd|numrange|numci)\(\s*"([^"]+)"', text):
         if keys and m.group(1) not in keys:
             problems.append(f"unknown number key {m.group(1)!r}")
@@ -474,6 +532,9 @@ def lint_typst(text: str, known_keys: Iterable[str] = (), known_tables: Iterable
     for m in re.finditer(r'#?\bjtable\(\s*"([^"]+)"', text):
         if tables and m.group(1) not in tables:
             problems.append(f"unknown table {m.group(1)!r}")
+    for m in re.finditer(r'#?\bjchart\(\s*"([^"]+)"', text):
+        if charts and m.group(1) not in charts:
+            problems.append(f"unknown chart {m.group(1)!r}")
     body = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     body = _strip_balanced(body, "#todo[")
     body = re.sub(r"\$[^$]*\$", "", body)
@@ -511,10 +572,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     root = Path(".")
     if a.lint is not None:
         files = a.lint or [Path("paper/paper.typ")]
-        have = json.loads(a.out.read_text(encoding="utf-8")) if a.out.exists() else {"values": {}, "tables": {}}
+        have = json.loads(a.out.read_text(encoding="utf-8")) if a.out.exists() else {"values": {}, "tables": {}, "charts": {}}
         bad = 0
         for f in files:
-            for p in lint_typst(f.read_text(encoding="utf-8"), have["values"], have["tables"]):
+            for p in lint_typst(f.read_text(encoding="utf-8"), have["values"], have["tables"], have.get("charts", {})):
                 print(f"{f}: {p}")
                 bad += 1
         print("lint ok" if not bad else f"{bad} problem(s)")
@@ -525,11 +586,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not a.out.exists() or a.out.read_text(encoding="utf-8") != text:
             print(f"{a.out} is out of date: run `python -m polarity.paper_numbers`")
             return 1
-        print(f"{a.out} is up to date ({len(data['values'])} numbers, {len(data['tables'])} tables)")
+        print(f"{a.out} is up to date ({len(data['values'])} numbers, {len(data['tables'])} tables, {len(data['charts'])} charts)")
         return 0
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(text, encoding="utf-8")
-    print(f"wrote {a.out}: {len(data['values'])} numbers, {len(data['tables'])} tables, {len(data['sources'])} source files")
+    print(f"wrote {a.out}: {len(data['values'])} numbers, {len(data['tables'])} tables, {len(data['charts'])} charts, {len(data['sources'])} source files")
     return 0
 
 

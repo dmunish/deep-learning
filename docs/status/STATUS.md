@@ -2,7 +2,7 @@
 
 *Generated from `plan/plan.yaml`. Do not edit.*
 
-Updated 2026-12-26. done 44, todo 7, blocked 1, deferred 1.
+Updated 2026-12-26. done 45, todo 6, blocked 1, deferred 1.
 
 ## Gates
 
@@ -10,7 +10,7 @@ Updated 2026-12-26. done 44, todo 7, blocked 1, deferred 1.
 |---|---|---|
 | **G1** Data frozen (release 1.0 built, verified, published) | 7/7 | D1, D2, D3, D4, D5, D6, D7 |
 | **G2** Experiments rerun on release 1.0 | 15/15 | X1, X2, X2b, X9, X10, X11, X12, X3, X4, X5, X6, X7, L1, L2, L3 |
-| **G3** Paper and talk | 1/5 | P1, P2, P3, P4, P5 |
+| **G3** Paper and talk | 2/5 | P1, P2, P3, P4, P5 |
 | **GE** Engineering base | 5/6 | E1, E2, E3, E4, E5, E6 |
 | **GH** Arms ready to hand to the GPU people | 12/12 | E6, E9, E10, E11, E12, E13, E14, N1, N2, A2, A3, A4 |
 | **GV** Label validity evidence without human reviewers (DEC-036) | 2/2 | D6, D9 |
@@ -35,9 +35,9 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 - **E5** Pin the environment (locked requirements) and document setup (any, ~1 h, cpu)
 - **E7** Retire the old branches; open the PR that replaces main with this tree (any, ~1 h, cpu)
 - **X8** Re-score the saved Phase 1 predictions with the strict metrics on Phase 1's own test set (T3, ~2 h, cpu)
-- **P2** Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot (any, ~4 h, cpu)
 - **P3** Final figures from locked results (any, ~1.5 h, cpu)
 - **P4** Citation audit and anonymity checklist (any, ~2 h, cpu)
+- **P5** Slides for the course presentation (any, ~3 h, cpu)
 
 ## Engineering
 
@@ -117,9 +117,9 @@ Work that needs a decision does not start until it is settled (recorded in `docs
 | ID | Task | Owner | Status | Est. h | Compute | Depends on | Needs |
 |---|---|---|---|---|---|---|---|
 | P1 | Make the paper read its numbers from result files (no typed numbers) | any | DONE | 3 | cpu | X3, X5 |  |
-| P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | TODO | 4 | cpu | P1, D9 |  |
+| P2 | Rewrite around the shortcut story: mechanism, strict metrics, gate outcome, temporal test, pilot labelled as pilot | any | DONE | 4 | cpu | P1, D9 |  |
 | P3 | Final figures from locked results | any | TODO | 1.5 | cpu | X7, L3 |  |
 | P4 | Citation audit and anonymity checklist | any | TODO | 2 | cpu |  |  |
 | P5 | Slides for the course presentation | any | TODO | 3 | cpu | P2 |  |
 
-Estimated hours still open: 15.5 on a CPU (work and short jobs), 0 GPU hours.
+Estimated hours still open: 11.5 on a CPU (work and short jobs), 0 GPU hours.
