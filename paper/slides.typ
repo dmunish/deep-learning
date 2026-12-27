@@ -12,6 +12,7 @@
 //  6. Show the honest result, including the failures and the limits.
 //  7. Nothing below 18pt. No section dividers, no agenda, no recap slides: the story carries itself.
 //  8. The page is about 29.7 by 16.7 cm: if a slide overflows, cut words, do not shrink the type.
+#set document(title: "Cure or Cause? A Reality Check on Drug-Repurposing Models", author: ("Danish Munib", "Abdur Rehman Shafique", "Mohammad Taimoor Asad"))
 #import "slides_lib.typ": *
 #import "lib.typ": num, numsd, numci, numto
 
@@ -45,12 +46,12 @@
 }
 
 #align(horizon)[
-  #text(size: 72pt, weight: "bold")[Helps or Harms?]
+  #text(size: 72pt, weight: "bold")[Cure or Cause?]
 
   #text(size: 32pt)[Can a computer tell a medicine that helps a disease from one that harms it?]
 
   #v(0.6cm)
-  #text(size: 28pt)[*Short answer: mostly not.* Every high score we found had a shortcut behind it.]
+  #text(size: 22pt)[Danish~Munib~(461050) · Abdur~Rehman~Shafique~(453956) · Mohammad~Taimoor~Asad~(458118)] // lint-ok
 ]
 
 = One medicine, two diseases
