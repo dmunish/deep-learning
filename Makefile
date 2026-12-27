@@ -1,7 +1,7 @@
 PYTHON ?= python
 
 .PHONY: help setup test check status data-status fetch subgraph build verify pull publish \
-        baselines symbolic temporal audit mechanism datasheet figures paper clean
+        baselines symbolic temporal audit mechanism datasheet figures paper paper-numbers paper-lint clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -49,7 +49,14 @@ datasheet:       ## datasheet generated from the release manifest
 	$(PYTHON) -m polarity.data.datasheet
 figures:         ## figures from result files
 	$(PYTHON) -m polarity.reporting
-paper:           ## compile paper/paper.typ
+paper-numbers:   ## write paper/numbers.json from results/ (every number in the paper)
+	$(PYTHON) -m polarity.paper_numbers
+paper-lint:      ## fail on a stale numbers file, a typed number or an unknown key in paper.typ
+	$(PYTHON) -m polarity.paper_numbers --check
+	$(PYTHON) -m polarity.paper_numbers --lint
+paper:           ## compile paper/paper.typ (after paper-lint)
+	$(PYTHON) -m polarity.paper_numbers --check
+	$(PYTHON) -m polarity.paper_numbers --lint
 	$(PYTHON) -c "import typst; typst.compile('paper/paper.typ', root='.', output='paper/paper.pdf')"
 
 clean:

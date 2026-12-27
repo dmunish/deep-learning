@@ -1,4 +1,4 @@
-### cold_drug_tanimoto (test): 1118 diseases, 5258 matched pairs
+### cold_drug_tanimoto (test): polarity AUROC averaged over 1118 diseases that have both a helpful and a harmful drug; 5258 matched pairs
 
 No known target: 20.2% of the benefit drugs and 1.7% of the harm drugs in the matched pairs; exactly one drug of the pair has none in 20.7%. A disease-blind rule scores 0.593 (no targets means benefit) or 0.604 (fewer targets means benefit) matched-pair accuracy.
 

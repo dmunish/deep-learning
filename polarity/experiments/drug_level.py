@@ -91,7 +91,7 @@ def analyse(frame: pl.DataFrame, scores: pl.DataFrame) -> dict:
                  "disease_part_auroc": macro_auroc(joined, "disease_part")[0]}
     both = joined.filter(pl.col("has_target"))
     out["both_have_targets_auroc"], out["n_diseases_both_have_targets"] = macro_auroc(both, "score")
-    per_drug = joined.group_by("drug_id").agg(pl.col("drug_part").first(), pl.col("has_target").first())
+    per_drug = joined.group_by("drug_id").agg(pl.col("drug_part").first(), pl.col("has_target").first()).sort("drug_id")  # sorted: float sums repeat exactly
     x, y = per_drug["drug_part"].to_numpy(), per_drug["has_target"].cast(pl.Float64).to_numpy()
     out["corr_drug_score_has_target"] = None if x.std() == 0 or y.std() == 0 else float(np.corrcoef(x, y)[0, 1])
     return out
@@ -164,7 +164,7 @@ def to_markdown(res: dict) -> str:
         return "-" if v is None else f"{v:.3f}"
 
     pa = res["pair_asymmetry"]
-    lines = [f"### {res['split']} (test): {res['diseases']} diseases, {res['pairs']} matched pairs", "",
+    lines = [f"### {res['split']} (test): polarity AUROC averaged over {res['diseases']} diseases that have both a helpful and a harmful drug; {res['pairs']} matched pairs", "",
              f"No known target: {pa['benefit_drug_no_targets']:.1%} of the benefit drugs and {pa['harm_drug_no_targets']:.1%} of the harm drugs "
              f"in the matched pairs; exactly one drug of the pair has none in {pa['exactly_one_no_targets']:.1%}. A disease-blind rule "
              f"scores {pa['no_targets_prior_matched_pair_acc']:.3f} (no targets means benefit) or "

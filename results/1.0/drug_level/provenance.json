@@ -15,6 +15,19 @@
         "training.yaml": "f51b81fe5cdfb140"
       },
       "split": "cold_drug_tanimoto"
+    },
+    {
+      "command": "polarity.experiments.drug_level",
+      "git_commit": "79ddd39be04231cadbdf6e1cd0119c36c7d4bb3e",
+      "git_dirty": true,
+      "config_sha256": {
+        "benchmark.yaml": "6d4358e27821e8f2",
+        "llm.yaml": "abd34ff34b42a2ae",
+        "project.yaml": "a02fc923e4fe0cb4",
+        "sources.yaml": "cf46c26d0dd53666",
+        "training.yaml": "f51b81fe5cdfb140"
+      },
+      "split": "cold_drug_tanimoto"
     }
   ]
 }
