@@ -66,14 +66,23 @@ Timolol is an eye medicine. In our data it is approved for open-angle glaucoma, 
   text(size: 20pt)[
     *Repurposing* finds a new job for an old drug. The facts form a *map* of drugs, genes (which build the proteins drugs act on) and diseases: #num("bench.n_drugs") drugs and #num("bench.n_disease_nodes") diseases.
 
-    Three kinds of line: *targets*, *linked to* and *treats*.
+    Three kinds of line (simplified): *targets*, *linked to* and *treats*.
 
-    We hide some "treats" lines and ask, for each disease, which drugs probably treat it. A good model ranks the real treatments near the top.
+    We hide some "treats" lines and ask which drugs probably treat each disease. A good model ranks the real treatments first.
   ])
 
-= Look-alike drugs: one helps, one harms
-#neighbourhood(signs: true)
-#cap[A drug that harms a disease often acts on the same biology as one that helps it, so the two sit in the same neighbourhood of the map. A model that learns "close means good" cannot tell them apart. We call the missing skill *polarity*: does a link point towards benefit, or towards harm?]
+= One receptor, opposite verdicts
+#real-snippet()
+#cap[A real piece of the OptimusKG graph. Timolol blocks two receptors, shown here by their genes. Glaucoma is linked to both, emphysema to the second, so the map shows the same neighbourhood for a disease the drug helps and one it harms. We call the missing skill *polarity*: does a link point towards benefit, or towards harm?]
+
+= Nothing in the map says which way to push
+#cap[*Lines from a drug carry a direction.* "Antagonist" or "inhibitor" says the drug turns a gene down.
+
+*Lines from a disease do not.* "Linked to" says a gene is involved, not whether the disease needs more of it or less. Timolol turns down the second receptor; the map cannot say whether that helps or hurts.
+
+*The verdicts are not on the map.* Plain training sees only the "treats" lines. Harm labels reach a model only if we hand them over as wrong answers.
+
+So a cleverer architecture cannot find the answer by looking harder: the direction is not in its input. We tested embedding and two-tower models, not graph neural networks, so for those this is an argument, not a result.]
 
 = Our question
 #v(0.4cm)

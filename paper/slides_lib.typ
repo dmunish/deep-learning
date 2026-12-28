@@ -210,30 +210,29 @@
   for n in ("X", "Y") { at(..P.at(n), node("dis", "Disease " + n, size: 20pt)) }
 })
 
-// two look-alike drugs next to one disease: the same genes link them to it. signs: show which one helps and which one harms
-#let neighbourhood(signs: false) = canvas(22, 7.4, {
-  let A = (2.8, 2.1)
-  let B = (2.8, 5.3)
-  let G1 = (10.6, 2.4)
-  let G2 = (10.6, 5.0)
-  let X = (18.6, 3.7)
-  for g in (G1, G2) {
-    ln(A, g, c: muted, t: 1.8pt)
-    ln(B, g, c: muted, t: 1.8pt)
-    ln(g, X, c: muted, t: 1.8pt, dash: "dashed")
-  }
-  at(..G1, node("gene", "Gene 1"))
-  at(..G2, node("gene", "Gene 2"))
-  at(..X, node("dis", "Disease X", size: 24pt))
-  if signs {
-    at(..A, node("drug", "Drug A", size: 24pt, color: good))
-    at(..B, node("drug", "Drug B", size: 24pt, color: bad))
-    tag(A.at(0), A.at(1) - 1.25, helps[helps], size: 26pt)
-    tag(B.at(0), B.at(1) + 1.25, harms[harms], size: 26pt)
-  } else {
-    at(..A, node("drug", "Drug A", size: 24pt))
-    at(..B, node("drug", "Drug B", size: 24pt))
-  }
+// a real piece of OptimusKG: timolol blocks the genes of two receptors; glaucoma is linked to both, emphysema to one of them.
+// The helps/harms verdicts are labels, not lines of the map, so they are only marked by colour.
+#let real-snippet() = canvas(22, 6.4, {
+  let T = (2.2, 3.2)
+  let G1 = (11.6, 1.4)
+  let G2 = (11.6, 5.0)
+  let D1 = (19.6, 1.9)
+  let D2 = (19.6, 5.0)
+  ln((4.5, 3.0), (9.4, 1.6), c: ink, t: 2.4pt)
+  ln((4.5, 3.4), (9.4, 4.8), c: ink, t: 2.4pt)
+  ln((13.9, 1.5), (17.8, 1.8), c: muted, t: 1.8pt, dash: "dashed")
+  ln((13.9, 4.8), (17.8, 2.1), c: muted, t: 1.8pt, dash: "dashed")
+  ln((13.9, 5.0), (17.6, 5.0), c: muted, t: 1.8pt, dash: "dashed")
+  tag(6.9, 1.9, "antagonist", size: 20pt)
+  tag(6.9, 4.5, "antagonist", size: 20pt)
+  tag(15.8, 3.5, "linked to", color: muted, size: 20pt)
+  at(..T, node("drug", "timolol", size: 24pt))
+  at(..G1, node("gene", "beta-1 (ADRB1)", size: 20pt))
+  at(..G2, node("gene", "beta-2 (ADRB2)", size: 20pt))
+  at(..D1, node("dis", "glaucoma", size: 22pt, color: good))
+  at(..D2, node("dis", "emphysema", size: 22pt, color: bad))
+  tag(D1.at(0), D1.at(1) - 1.1, helps[helps], size: 22pt)
+  tag(D2.at(0), D2.at(1) + 1.1, harms[harms], size: 22pt)
 })
 
 // one test item: a disease and two drugs, one that helps and one that harms
